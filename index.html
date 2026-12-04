@@ -106,6 +106,36 @@
       color:var(--maroon);
     }
 
+    /* V2 dashboard: no new framework or external script. */
+    .project-dashboard{padding:22px 18px;border-bottom:1px solid var(--line);background:#fff}
+    .project-dashboard h2{margin-bottom:6px}
+    .journey-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:12px 0 18px}
+    .journey-choice{text-align:left;white-space:normal;line-height:1.55;border:1px solid var(--line);border-radius:10px;background:var(--panel);padding:12px 14px;cursor:pointer;color:var(--text);font:inherit}
+    .journey-choice strong{display:block;color:var(--maroon);font-family:Poppins,system-ui,sans-serif}
+    .journey-choice[aria-pressed="true"]{border:2px solid var(--maroon);background:var(--maroon-15);padding:11px 13px}
+    .dash-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:12px 0}
+    .dash-metric{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px;min-width:0;overflow-wrap:anywhere}
+    .dash-metric span{display:block;font-size:.88rem;color:var(--muted);line-height:1.4}
+    .dash-metric strong{display:block;font:600 1.25rem/1.5 Poppins,system-ui,sans-serif;color:var(--maroon);font-variant-numeric:tabular-nums}
+    .dash-next{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+    .dash-next p{margin:0;flex:1;min-width:180px}
+    .dash-negative{color:#b00020!important}
+    .project-dashboard button:focus-visible,.btn:focus-visible,.tab:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+    @media(max-width:680px){
+      .app{margin:0;border:0;border-radius:0}
+      .journey-grid{grid-template-columns:minmax(0,1fr);gap:8px}
+      .dash-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+      .project-dashboard,.main,.side{padding:16px 12px}
+      .dash-next .btn{width:100%}
+      .tabs{padding:10px 12px}
+      .main .row>div{min-width:0!important;flex:1 1 100%!important}
+      .main .row{flex-wrap:wrap}
+      input,select,textarea{font-size:16px!important}
+      button,.tab{min-height:44px}
+      .card{padding:12px;overflow-wrap:anywhere}
+      table{font-size:.85rem}
+      .report-wrap{overflow-x:auto}
+    }
     /* Tabs */
     .tabs{
       display:flex;
@@ -378,6 +408,19 @@
       </div>
     </div>
 
+    <section class="project-dashboard no-print" aria-label="Projectdashboard">
+      <h2>Wat wil je bereiken?</h2>
+      <p class="muted" style="margin:0">Kies je situatie. Je kunt altijd wisselen, alle ingevulde gegevens blijven behouden.</p>
+      <div class="journey-grid" id="journeyChoices">
+        <button type="button" class="journey-choice" data-journey="explore" aria-pressed="false"><strong>Ik overweeg een gîte</strong>Haalbaarheid, aankoop en rendement.</button>
+        <button type="button" class="journey-choice" data-journey="start" aria-pressed="false"><strong>Ik ga een gîte starten</strong>Begroting, formaliteiten en voorbereiding.</button>
+        <button type="button" class="journey-choice" data-journey="operate" aria-pressed="false"><strong>Ik exploiteer al een gîte</strong>Opbrengst, kosten en verbeterkansen.</button>
+      </div>
+      <h2>Jouw exploitatiescenario</h2>
+      <div id="dashMetrics" class="dash-grid"></div>
+      <div id="dashNote" class="mini muted"></div>
+      <div class="alert dash-next"><p id="dashNext"></p><button id="dashGo" class="btn btn-primary" type="button">Volgende stap</button></div>
+    </section>
     <nav class="tabs no-print" role="tablist" aria-label="Modules">
       <button class="tab" role="tab" aria-selected="true" data-tab="t1"><span class="st todo" id="st1">1</span> Profiel</button>
       <button class="tab" role="tab" aria-selected="false" data-tab="t2"><span class="st todo" id="st2">2</span> Strategie</button>
@@ -490,7 +533,11 @@
             <h3>Capaciteit & indeling</h3>
             <div class="grid2">
               <div>
-                <label for="pax">Capaciteit (personen)</label>
+                <label for="unitCount">Aantal vergelijkbare verhuureenheden</label>
+                <input id="unitCount" type="number" min="1" max="50" step="1" value="1">
+                <div class="mini">Reken met één of meerdere eenheden met dezelfde gemiddelde prijs, bezetting en eigen gebruik. Bij sterk verschillende eenheden zijn aparte berekeningen nodig.</div>
+              </div><div>
+                <label for="pax">Capaciteit per verhuureenheid (personen)</label>
                 <input id="pax" type="number" min="1" step="1" value="4" />
               </div>
               <div>
@@ -514,7 +561,7 @@
             <h3>Gebruiksmix</h3>
             <div class="grid2">
               <div>
-                <label for="eigenGebruik">Eigen gebruik (% van dagen)</label>
+                <label for="eigenGebruik">Eigen gebruik (% van dagen per verhuureenheid)</label>
                 <input id="eigenGebruik" type="number" min="0" max="100" step="1" value="10" />
               </div>
               <div>
@@ -585,6 +632,12 @@
             <h3>3A) Investeringen (CAPEX)</h3>
             <div class="grid2">
               <div>
+                <label for="purchase">Aankoopprijs (0 = reeds in bezit)</label><input id="purchase" type="number" min="0" step="1000" value="0">
+              </div><div>
+                <label for="purchaseCosts">Aankoopkosten / notaris / overige opstartkosten</label><input id="purchaseCosts" type="number" min="0" step="100" value="0">
+              </div><div>
+                <label for="reserve">Liquiditeitsreserve bij start</label><input id="reserve" type="number" min="0" step="100" value="0">
+              </div><div>
                 <label for="capexRenov">Renovatie (totaal)</label>
                 <input id="capexRenov" type="number" min="0" step="100" value="0">
               </div>
@@ -602,10 +655,11 @@
               </div>
             </div>
 
+            <div class="alert" id="budgetSummary" style="margin-top:12px"></div>
             <details class="help">
               <summary>Fiscale nuance (V1)</summary>
               <div class="muted">
-                In régime réel kunnen bepaalde investeringen via afschrijving doorwerken. V1 rekent dit alleen indicatief (Tab 4) op basis van een simpele “afschrijving-inschatting”.
+                In régime réel kunnen bepaalde investeringen via afschrijving doorwerken. De tool rekent dit alleen indicatief (Tab 4) op basis van de bestaande renovatie- en inrichtingsposten. Aankoopprijs, aankoopkosten en reserve worden niet automatisch fiscaal afgeschreven.
               </div>
             </details>
           </div>
@@ -832,7 +886,7 @@
 
             <div class="grid2">
               <div>
-                <label for="avgPrice">Gemiddelde prijs per nacht (€)</label>
+                <label for="avgPrice">Gemiddelde prijs per verhuureenheid per nacht (€)</label>
                 <input id="avgPrice" type="number" min="0" step="1" value="120">
               </div>
               <div>
@@ -849,7 +903,7 @@
 
             <div class="grid2">
               <div><label for="avgStayNights">Gemiddelde verblijfsduur (nachten)</label><input id="avgStayNights" type="number" min="1" step="1" value="5"></div>
-              <div><label for="blockDays">Geblokkeerde dagen (onderhoud/privé)</label><input id="blockDays" type="number" min="0" step="1" value="0"></div>
+              <div><label for="blockDays">Geblokkeerde dagen per eenheid (exclusief reeds opgegeven eigen gebruik)</label><input id="blockDays" type="number" min="0" step="1" value="0"></div>
             </div>
           </div>
 
@@ -866,6 +920,7 @@
 
           <div class="card">
             <h3>Checklist (dynamisch)</h3>
+            <div id="mairieLookup" class="alert warn"><span id="mairieResult">Bevestig eerst de locatie in Tab 1.</span><div style="margin-top:8px"><button id="btnMairie" class="btn" type="button">Zoek officiële mairie-contactgegevens</button></div></div>
             <div id="complianceList"></div>
           </div>
 
@@ -942,7 +997,7 @@
 <script>
 (function(){
   const GK = window.GK_CONFIG;
-  const VERSION = "V2-ontwikkeling.2";
+  const VERSION = "V2-ontwikkeling.3";
   const fmtEUR = (n) => {
     const x = Number.isFinite(n) ? n : 0;
     return "€ " + x.toLocaleString("nl-NL",{maximumFractionDigits:0});
@@ -956,16 +1011,17 @@
 
   // --- State ---
   const state = {
+    journey:"",
     context: {
       residentie:"", sociaal:"", activiteit:"", start:"",
       groep8:"no", adres:"", commune:"", insee:"", dep:"", confirmedAddress:""
     },
     project: {
-      pax:4, kamers:2, badkamers:1, jaarrond:"mixed", eigenGebruik:10,
+      unitCount:1, pax:4, kamers:2, badkamers:1, jaarrond:"mixed", eigenGebruik:10,
       zwembad:"no", ev:"no", toeg:"no", huisdieren:"no", strategieNote:"", confirmed:"no"
     },
     financials: {
-      capexRenov:0, capexMeubilair:0, capexApp:0, capexZwembad:0,
+      purchase:0, purchaseCosts:0, reserve:0, capexRenov:0, capexMeubilair:0, capexApp:0, capexZwembad:0,
       opexEnergie:0, opexInternet:0, opexVerz:0, opexSchoon:0, opexOnderhoud:0, opexAdmin:0, opexCFE:0, opexOverig:0,
       finEigen:0, finLening:0, finRente:3.5, finJaren:20, confirmed:"no"
     },
@@ -1006,12 +1062,16 @@
   tabs.forEach(b=>b.addEventListener("click", ()=>setTab(b.dataset.tab)));
 
   // --- Bind inputs to state ---
+  const journeyButtons=Array.from(document.querySelectorAll("[data-journey]"));
+  journeyButtons.forEach(b=>b.addEventListener("click",()=>{state.journey=b.dataset.journey;renderAll();}));
+  let nextTab="t1";
+  $("dashGo").addEventListener("click",()=>{setTab(nextTab);$("main").scrollIntoView?.({behavior:"smooth",block:"start"});});
   function applyInput(root,key,value){
     const previous=state[root][key];
     if(previous===value) return;
     state[root][key]=value;
     if(["project","financials","marketing"].includes(root) && key!=="confirmed") state[root].confirmed="no";
-    if(root==="project" && ["eigenGebruik","jaarrond"].includes(key)) state.marketing.confirmed="no";
+    if(root==="project" && ["unitCount","eigenGebruik","jaarrond"].includes(key)) state.marketing.confirmed="no";
     if(root==="tax" && ["omzet","kanaalKosten"].includes(key) && state.tax.omzetBron==="manual") state.tax.omzetBron="";
     if(root==="tax" && key==="zfrrVoorwaarden") state.tax.zfrrConfirmedV2=value==="yes";
     if(root==="context" && ["residentie","sociaal","activiteit","start"].includes(key)) state.tax.socialMode="";
@@ -1049,6 +1109,7 @@
   bind("groep8","context.groep8");
   let lookupSequence=0;
   function clearLocation(){
+    mairieSequence++;mairieCode="";$("mairieResult").textContent="Bevestig eerst de locatie in Tab 1.";
     Object.assign(state.context,{commune:"",insee:"",dep:"",confirmedAddress:""});
     state.tax.zfrrOk="no";state.tax.zfrrVoorwaarden="unknown";state.tax.zfrrConfirmedV2=false;
   }
@@ -1058,6 +1119,7 @@
   });
 
   // Tab2
+  bind("unitCount","project.unitCount",v=>Number(v||0));
   bind("pax","project.pax",(v)=>Number(v||0));
   bind("kamers","project.kamers",(v)=>Number(v||0));
   bind("badkamers","project.badkamers",(v)=>Number(v||0));
@@ -1071,7 +1133,7 @@
   bind("strategieNote","project.strategieNote");
 
   // Tab3 CAPEX
-  ["capexRenov","capexMeubilair","capexApp","capexZwembad"].forEach(id=>bind(id, "financials."+id, v=>Number(v||0)));
+  ["purchase","purchaseCosts","reserve","capexRenov","capexMeubilair","capexApp","capexZwembad"].forEach(id=>bind(id, "financials."+id, v=>Number(v||0)));
   // Tab3 OPEX
   ["opexEnergie","opexInternet","opexVerz","opexSchoon","opexOnderhoud","opexAdmin","opexCFE","opexOverig"].forEach(id=>bind(id, "financials."+id, v=>Number(v||0)));
   // Tab3 Financing
@@ -1128,6 +1190,33 @@
     }catch(e){if(seq===lookupSequence){box.className="alert danger";box.textContent="IGN-adresdienst tijdelijk niet beschikbaar. Geen locatie bevestigd.";}}
   });
 
+  // --- Official mairie directory lookup, on demand, never a legal verification ---
+  let mairieSequence=0,mairieCode="";
+  $("btnMairie").addEventListener("click",async()=>{
+    const out=$("mairieResult"),seq=++mairieSequence,code=String(state.context.insee||"");
+    if(!hasLocation()||!/^\d{2}[\dAB]\d{2}$/.test(code)&&!/^2[AB]\d{3}$/.test(code)){out.textContent="Bevestig eerst een geldige INSEE-code.";return;}
+    mairieCode=code;out.textContent="Zoeken in de officiële DILA-annuaire…";
+    const fallback=()=>{out.innerHTML='Geen automatisch bevestigde mairie-contactgegevens. <a href="https://lannuaire.service-public.gouv.fr/" target="_blank" rel="noopener">Zoek zelf op de officiële annuaire</a>.';};
+    try{
+      const where='code_insee_commune="'+code+'" AND pivot="mairie"';
+      const url="https://api-lannuaire.service-public.gouv.fr/api/explore/v2.1/catalog/datasets/api-lannuaire-administration/records?where="+encodeURIComponent(where)+"&limit=5";
+      const r=await fetch(url);if(!r.ok)throw Error("HTTP "+r.status);
+      const data=await r.json();if(seq!==mairieSequence||code!==state.context.insee)return;
+      const records=(Array.isArray(data.results)?data.results:[]).filter(x=>/^mairie\b/i.test(x.nom||""));
+      if(!records.length){fallback();return;}
+      out.textContent="";
+      records.forEach(x=>{
+        const div=document.createElement("div"),name=document.createElement("strong");name.textContent=x.nom;div.appendChild(name);
+        const u=String(x.url_service_public||"");
+        if(/^https:\/\/lannuaire\.service-public\.gouv\.fr\//.test(u)){
+          const a=document.createElement("a");a.href=u;a.target="_blank";a.rel="noopener";a.textContent=" — officiële contactgegevens";div.appendChild(a);
+        }
+        out.appendChild(div);
+      });
+      const p=document.createElement("p");p.textContent="Bron: DILA-annuaire. Contactgegevens gevonden; lokale verhuurregels niet automatisch gecontroleerd.";out.appendChild(p);
+    }catch(e){if(seq===mairieSequence&&code===state.context.insee)fallback();}
+  });
+
   // --- Reset / Print ---
   $("btnReset").addEventListener("click", ()=>{
     localStorage.removeItem("gitekompas_v1");
@@ -1148,6 +1237,7 @@
       if(!raw) return;
       const s = JSON.parse(raw);
       if(s && s.context && s.project && s.financials && s.tax && s.marketing){
+        if(["explore","start","operate"].includes(s.journey)) state.journey=s.journey;
         Object.assign(state.context, s.context);
         Object.assign(state.project, s.project);
         Object.assign(state.financials, s.financials);
@@ -1167,7 +1257,7 @@
     return !!(state.context.commune && state.context.insee && state.context.confirmedAddress && state.context.confirmedAddress===state.context.adres);
   }
   function hasTab2(){
-    return state.project.confirmed==="yes" && Number(state.project.pax||0)>0;
+    return state.project.confirmed==="yes" && Number.isInteger(state.project.unitCount) && state.project.unitCount>=1 && state.project.unitCount<=50 && Number(state.project.pax||0)>0;
   }
   function hasTab3(){
     const f=state.financials;
@@ -1395,7 +1485,7 @@
     const interest = loanInterestYear1(f.finLening, f.finRente, f.finJaren);
     const dep = sumCapex() * (Number(state.tax.depPct||0)/100);
     const lmnp = state.tax.status !== "lmp";
-    const eigenDagen = 365*u;
+    const eigenDagen = 365*unitCount()*u;
     const valeurLocative = lmnp ? eigenDagen * huurwaardePerNacht() : 0;
     const biz = lmnp ? 1 : 1-u;
     const beforeDep = omzet + valeurLocative - (opex+interest)*biz;
@@ -1498,11 +1588,12 @@
     };
   }
 
+  function unitCount(){return clamp(Math.floor(Number(state.project.unitCount)||1),1,50);}
   function marketingCompute(){
     const m = state.marketing;
     const ownUsePct = clamp(Number(state.project.eigenGebruik||0),0,100);
     const blocked = clamp(Number(m.blockDays||0),0,365);
-    const availableDays = clamp(Math.round(365*(1-ownUsePct/100) - blocked),0,365);
+    const availableDays = unitCount()*clamp(Math.round(365*(1-ownUsePct/100) - blocked),0,365);
 
     const avgPrice = Math.max(0, Number(m.avgPrice||0));
     const avgStay = Math.max(1, Number(m.avgStayNights||1));
@@ -1589,18 +1680,55 @@
     const check=l?"LMNP/LMP-toets: "+l.toUpperCase()+(l!==state.tax.status?" — wijkt af van gekozen status; controleer.":"."):"LMNP/LMP-toets: niet vastgesteld of niet van toepassing.";
     return "<strong>"+escapeHtml(check)+"</strong><br>"+(s.amount===null?"Sociale lasten: niet vastgesteld.":(s.kind==="micro"?"Cotisations (indicatief): ":"Prélèvements sociaux (indicatief): ")+fmtEUR(s.amount)+" ("+(s.rate*100).toLocaleString("nl-NL")+"%)")+"<br><span class=\"mini\">"+escapeHtml(s.reason)+"</span>";
   }
+  function budgetCompute(){
+    const f=state.financials,total=f.purchase+f.purchaseCosts+f.reserve+sumCapex(),sources=f.finEigen+f.finLening;
+    return {total,sources,gap:total-sources,ownNeeded:Math.max(0,total-f.finLening)};
+  }
+  function breakEvenCompute(){
+    const m=state.marketing,r=marketingCompute();
+    const fixed=sumOpex()+cashflowCompute({gross:0,fees:0}).debt;
+    const contribution=(Math.max(0,m.avgPrice)+Math.max(0,m.cleaningPerStay)/Math.max(1,m.avgStayNights))*(1-r.weightedFeePct);
+    if(!marketingReady()||!hasTab2()||!hasTab3()||r.availableDays<=0||contribution<=0)return null;
+    const nights=Math.ceil(fixed/contribution);
+    return {nights,occ:100*nights/r.availableDays,possible:nights<=r.availableDays};
+  }
+  function budgetHtml(){
+    const b=budgetCompute();
+    const label=b.gap>0?"Nog te financieren":b.gap<0?"Financiering boven startbudget":"Startbudget sluit aan";
+    return "<strong>Totale startbegroting:</strong> "+fmtEUR(b.total)+"<br>Eigen middelen + lening: "+fmtEUR(b.sources)+"<br><strong>"+label+":</strong> "+fmtEUR(Math.abs(b.gap))+"<br><span class=\"mini\">Aankoopprijs, aankoopkosten, inrichting/renovatie en liquiditeitsreserve. Geen waardering van al aanwezige gebouwen.</span>";
+  }
+  function renderDashboard(){
+    journeyButtons.forEach(b=>b.setAttribute("aria-pressed",String(state.journey===b.dataset.journey)));
+    const ready=revenueReady()&&hasTab3(),cf=cashflowCompute(),sc=socialCompute(),be=breakEvenCompute();
+    const metrics=[["Brutojaaromzet",revenueReady()?cf.gross:null],["Jaarlijkse bedrijfskosten incl. kanalen",ready?cf.opex+cf.fees:null],["Financieringslast (jaar)",hasTab3()?cf.debt:null],["Cashflow vóór heffingen",ready?cf.cash:null]];
+    $("dashMetrics").innerHTML=metrics.map(([k,v])=>'<div class="dash-metric"><span>'+escapeHtml(k)+'</span><strong'+(v!==null&&v<0?' class="dash-negative"':'')+'>'+(v===null?'Nog open':fmtEUR(v))+'</strong></div>').join("");
+    const n=[];
+    if(ready)n.push("Omzetbron: "+revenueCompute().label+".");
+    if(sc.amount!==null)n.push("Na berekende sociale heffing, vóór inkomstenbelasting en overige heffingen: "+fmtEUR(cf.cash-sc.amount)+".");
+    if(be)n.push("Indicatieve break-evenbezetting vóór heffingen: "+be.occ.toFixed(1).replace(".",",")+"%"+(be.possible?".":" — niet haalbaar binnen de beschikbare nachten."));
+    n.push("Netto na alle heffingen is niet vastgesteld.");
+    $("dashNote").textContent=n.join(" ");
+    const needs={t1:!hasTab1()||!hasLocation(),t2:!hasTab2(),t3:!hasTab3(),t4:!revenueReady()||state.tax.socialMode==="",t5:!marketingReady(),t6:true};
+    const orders={explore:["t1","t2","t5","t3","t4","t6"],start:["t1","t2","t3","t4","t5","t6"],operate:["t1","t3","t2","t5","t4","t6"]};
+    const copy={t1:"Leg je profiel en locatie vast.",t2:"Bevestig capaciteit, eigen gebruik en verhuureenheden.",t3:"Maak je begroting en controleer alle kosten.",t4:"Kies een omzetbron en controleer het fiscale en sociale regime.",t5:"Controleer prijzen, bezetting en verkoopkanalen.",t6:"Controleer de verplichtingen bij de bevoegde instanties; je kunt daarna het rapport openen."};
+    nextTab=(orders[state.journey]||orders.explore).find(k=>needs[k])||"t7";
+    $("dashNext").textContent=(state.journey?"Aanbevolen volgende stap: ":"Kies hierboven je situatie of begin bij het profiel. ")+(copy[nextTab]||"Bekijk je rapport.");
+    $("dashGo").textContent=nextTab==="t7"?"Open rapport":"Ga naar "+({t1:"profiel",t2:"strategie",t3:"financiën",t4:"fiscaliteit",t5:"marketing",t6:"compliance"}[nextTab]||"module");
+  }
   function cashflowHtml(){
     const rev=revenueCompute(), c=cashflowCompute(rev), m=marketingCompute();
     const ready=revenueReady()&&hasTab3();
     const social=socialCompute();
     const rows=[["Brutoomzet",c.gross],["Kanaalkosten",-c.fees],["Overige jaarlijkse kosten",-c.opex],["Exploitatieoverschot vóór financiering",c.operating],["Aflossing en rente eerste volledige leningjaar",-c.debt],["Cashflow vóór inkomstenbelasting en sociale lasten",c.cash]];
     if(social.amount!==null){rows.push(["Berekende sociale heffing (indicatief)",-social.amount],["Cashflow na berekende sociale heffing, vóór IR en overige heffingen",c.cash-social.amount]);}
+    const be=breakEvenCompute();
+    const breakEven=be?'<p class="mini"><strong>Break-even (indicatief, vóór heffingen):</strong> '+be.nights+' verkochte eenheidsnachten · '+be.occ.toFixed(1).replace(".",",")+'% bezetting'+(be.possible?'.':' — niet haalbaar binnen beschikbare nachten.')+' Kosten constant; variabele schoonmaakkosten en afronding per verblijf kunnen afwijken.</p>':'<p class="mini">Break-even: eerst marketing en kosten bevestigen.</p>';
     return '<div class="alert '+(ready?'':'warn')+'"><strong>'+escapeHtml(rev.label)+'</strong> · '+(ready?'Bevestigde invoer; uitkomst blijft indicatief.':'Voorbeeld / onvolledige invoer; geen besluit op baseren.')+'</div>'+
       '<table><tbody>'+rows.map(([k,v])=>'<tr><td>'+escapeHtml(k)+'</td><td class="r">'+fmtEUR(v)+'</td></tr>').join('')+'</tbody></table>'+
       '<p class="mini"><strong>Netto na alle fiscale en sociale lasten: niet vastgesteld.</strong> Geen investeringsuitgaven, btw-afdracht of wijzigingen in werkkapitaal in deze jaarlijkse kasstroom. Kosten zijn constant in de drie scenario’s; pas ze bij afwijkende bezetting aan.</p>'+
       '<table><thead><tr><th>Marketing-scenario</th><th class="r">Cashflow vóór heffingen</th></tr></thead><tbody>'+
       [["Conservatief",m.low],["Realistisch",m.mid],["Optimistisch",m.high]].map(([k,s])=>'<tr><td>'+k+'</td><td class="r">'+fmtEUR(cashflowCompute({gross:s.grossTotal,fees:s.channelFees}).cash)+'</td></tr>').join('')+
-      '</tbody></table><p class="mini">Marketing-scenario’s zijn '+(marketingReady()&&hasTab2()&&hasTab3()?'bevestigde aannames, geen voorspellingen.':'nog niet volledig bevestigd.')+'</p>';
+      '</tbody></table><p class="mini">Marketing-scenario’s zijn '+(marketingReady()&&hasTab2()&&hasTab3()?'bevestigde aannames, geen voorspellingen.':'nog niet volledig bevestigd.')+'</p>'+breakEven;
   }
 
   // --- Render ---
@@ -1667,6 +1795,7 @@
     const P = Number(f.finLening||0);
     const pay = loanMonthlyPayment(P, Number(f.finRente||0), Number(f.finJaren||1));
     const year = pay*12;
+    $("budgetSummary").innerHTML=budgetHtml();
     $("finSummary").innerHTML = `
       <strong>Scenario leninglast:</strong> ${fmtEUR(pay)} per maand (${fmtEUR(year)} per jaar).<br>
       <span class="mini">Indicatief, excl. verzekeringen/fees. Doel: cashflow-gevoel, geen bankadvies.</span>
@@ -1837,7 +1966,7 @@
     $("mktResult").innerHTML = `
       ${adv}
       <div class="mini">
-        <b>Beschikbare dagen:</b> ${r.availableDays} (na eigen gebruik en geblokkeerde dagen)<br>
+        <b>Beschikbare eenheidsnachten:</b> ${r.availableDays} (na eigen gebruik en geblokkeerde dagen)<br>
         <b>Prijs per nacht:</b> ${fmtEUR(Number(m.avgPrice||0))} · <b>Gem. verblijf:</b> ${Math.max(1,Number(m.avgStayNights||1))} nachten
       </div>
       <table style="margin-top:10px">
@@ -1845,7 +1974,7 @@
           <tr>
             <th>Scenario</th>
             <th class="r">Bezetting</th>
-            <th class="r">Verkochte nachten</th>
+            <th class="r">Verkochte eenheidsnachten</th>
             <th class="r">Omzet</th>
             <th class="r">Kanaalkosten</th>
             <th class="r">Netto na fees</th>
@@ -1862,6 +1991,8 @@
   function renderCompliance(){
     const c = state.context;
     const list = [];
+    $("btnMairie").disabled=!hasLocation();
+    if(hasLocation()&&mairieCode!==String(c.insee))$("mairieResult").textContent="Locatie bevestigd: "+c.commune+". Zoek de officiële contactgegevens; gemeentelijke regels zijn nog niet getoetst.";
 
     // Basic admin
     list.push("Kies en documenteer je regime (micro vs réel) en houd bewijs van kosten/investeringen bij.");
@@ -1875,12 +2006,13 @@
       list.push("Chambre d’hôtes: operationaliseer service (ontbijt, ontvangst, schoonmaakfrequentie) en maak dit expliciet in je aanbod.");
     }
     if(c.activiteit==="meuble_non" || c.activiteit==="meuble_classe"){
-      list.push("Meublé de tourisme: check verplichtingen rond registratie/nummer, maximale verhuurdagen (waar relevant) en platform-regels per gemeente.");
+      list.push("Meublé de tourisme: controleer registratie/nummer, maximale verhuurdagen en zo nodig changement d’usage, DPE en platformregels bij de mairie.");
     }
     if(c.activiteit==="meuble_classe"){
       list.push("Geclassificeerd: weeg classificatie-kosten/inspectie af tegen fiscale/marketing voordelen en doelgroep (kwaliteitssignaal).");
     }
 
+    if(c.activiteit==="own_home")list.push("Eigen woning: controleer of het juridisch om de hoofdwoning gaat, toepasselijke verhuurdaglimiet, registratie en eventuele toestemming.");
     // Non-resident hints
     if(c.residentie==="non"){
       list.push("Niet-resident: maak onderscheid tussen Franse inkomsten en wereldinkomen (voor scenario-berekeningen) en leg je sociaal-stelselstatus vast.");
@@ -1892,7 +2024,7 @@
     }
 
     const html = `<ul style="padding-left:20px">${list.map(x=>`<li>${escapeHtml(x)}</li>`).join("")}</ul>`;
-    $("complianceList").innerHTML = html+`<p class="mini">Officiële controles: <a href="https://formalites.entreprises.gouv.fr/" target="_blank" rel="noopener">Guichet unique</a> · <a href="https://entreprendre.service-public.gouv.fr/vosdroits/R14321" target="_blank" rel="noopener">Verhuuraangifte</a> · <a href="https://entreprendre.service-public.gouv.fr/vosdroits/F743" target="_blank" rel="noopener">Taxe de séjour</a> · <a href="https://entreprendre.service-public.gouv.fr/vosdroits/F39451" target="_blank" rel="noopener">Fiscale en sociale regels 2026</a>. Gemeentelijke regels zijn niet automatisch gecontroleerd.</p>`;
+    $("complianceList").innerHTML = html+`<p class="mini">Officiële controles: <a href="https://entreprendre.service-public.gouv.fr/vosdroits/F35336" target="_blank" rel="noopener">Changement d’usage/destination</a> ·  <a href="https://formalites.entreprises.gouv.fr/" target="_blank" rel="noopener">Guichet unique</a> · <a href="https://entreprendre.service-public.gouv.fr/vosdroits/R14321" target="_blank" rel="noopener">Verhuuraangifte</a> · <a href="https://entreprendre.service-public.gouv.fr/vosdroits/F743" target="_blank" rel="noopener">Taxe de séjour</a> · <a href="https://entreprendre.service-public.gouv.fr/vosdroits/F39451" target="_blank" rel="noopener">Fiscale en sociale regels 2026</a>. Gemeentelijke regels zijn niet automatisch gecontroleerd.</p>`;
 
     // Timeline
     const t = [];
@@ -1927,7 +2059,7 @@
       <div><b>Profiel</b>${c.residentie==="fr"?"FR-resident":c.residentie==="non"?"Niet-resident":"Niet vastgesteld"} · ${escapeHtml(c.sociaal||"—")}</div>
       <div><b>Activiteit</b>${escapeHtml(actLabel)} · Start: ${escapeHtml(c.start||"—")}</div>
       <div><b>Locatie</b>${escapeHtml(loc)}</div>
-      <div><b>Capaciteit</b>${Number(p.pax||0)} pax · ${Number(p.kamers||0)} kamers · ${Number(p.badkamers||0)} badkamers</div>
+      <div><b>Capaciteit</b>${unitCount()} verhuureenheid/heden · ${Number(p.pax||0)} personen per eenheid · ${Number(p.kamers||0)} kamers · ${Number(p.badkamers||0)} badkamers</div>
       <div><b>Kenmerken</b>Zwembad: ${p.zwembad==="yes"?"Ja":"Nee"} · Groep≥8: ${c.groep8==="yes"?"Ja":"Nee"} · EV: ${p.ev==="yes"?"Ja":"Nee"}</div>
       <div><b>Gebruik</b>Eigen gebruik: ${clamp(Number(p.eigenGebruik||0),0,100)}% · Profiel: ${escapeHtml(p.jaarrond||"—")}</div>
     `;
@@ -1970,7 +2102,9 @@
       <table>
         <thead><tr><th>Post</th><th class="r">Bedrag</th></tr></thead>
         <tbody>
-          <tr><td>CAPEX totaal</td><td class="r">${fmtEUR(capex)}</td></tr>
+          <tr><td>CAPEX totaal (renovatie/inrichting)</td><td class="r">${fmtEUR(capex)}</td></tr>
+          <tr><td>Startbudget incl. aankoop en reserve</td><td class="r">${fmtEUR(budgetCompute().total)}</td></tr>
+          <tr><td>Financieringstekort (negatief = boven budget)</td><td class="r">${fmtEUR(budgetCompute().gap)}</td></tr>
           <tr><td>OPEX totaal (jaarlijks)</td><td class="r">${fmtEUR(opex)}</td></tr>
           <tr><td>Leninglast (jaarlijks, scenario)</td><td class="r">${fmtEUR(loanY)}</td></tr>
         </tbody>
@@ -2011,7 +2145,7 @@
     ];
     $("reportMkt").innerHTML = `
       <div class="mini">
-        <b>Beschikbare dagen:</b> ${mkt.availableDays} · <b>Gewogen kanaalfee:</b> ${(mkt.weightedFeePct*100).toFixed(1)}% · <b>Prijs/nacht:</b> ${fmtEUR(Number(state.marketing.avgPrice||0))}
+        <b>Beschikbare eenheidsnachten:</b> ${mkt.availableDays} · <b>Gewogen kanaalfee:</b> ${(mkt.weightedFeePct*100).toFixed(1)}% · <b>Prijs/nacht:</b> ${fmtEUR(Number(state.marketing.avgPrice||0))}
       </div>
       <table style="margin-top:10px">
         <thead><tr><th>Scenario</th><th class="r">Omzet</th><th class="r">Kanaalkosten</th><th class="r">Netto na fees</th></tr></thead>
@@ -2085,6 +2219,7 @@
     renderCompliance();
     renderReport();
     renderSide();
+    renderDashboard();
   }
 
   function syncInputsFromState(){
@@ -2107,6 +2242,7 @@
     if($("adres").value !== (state.context.adres||"")) $("adres").value = state.context.adres||"";
 
     // Tab2
+    setNum("unitCount",state.project.unitCount);
     setNum("pax", state.project.pax);
     setNum("kamers", state.project.kamers);
     setNum("badkamers", state.project.badkamers);
@@ -2120,7 +2256,7 @@
     if($("strategieNote").value !== state.project.strategieNote) $("strategieNote").value = state.project.strategieNote;
 
     // Tab3
-    ["capexRenov","capexMeubilair","capexApp","capexZwembad",
+    ["purchase","purchaseCosts","reserve","capexRenov","capexMeubilair","capexApp","capexZwembad",
      "opexEnergie","opexInternet","opexVerz","opexSchoon","opexOnderhoud","opexAdmin","opexCFE","opexOverig",
      "finEigen","finLening","finRente","finJaren"
     ].forEach(id=>setNum(id, state.financials[id]));
