@@ -66,12 +66,12 @@ check("minimumabattement: omzet 100 = 0", run((s) => { s.context.activiteit = "m
   const t4 = run((s) => { s.context.activiteit = "meuble_classe"; s.tax.omzet = 80000; s.tax.omzetVorig = 88000; s.tax.omzetVorig2 = 70000; s.tax.regime = "micro"; });
   check("N-2 onder de grens: micro toegestaan", t4.microAllowed, true);
   const t5 = run((s) => { s.context.activiteit = "meuble_non"; s.tax.omzet = 12000; });
-  check("standaard N-1 = omzet dit jaar: geen melding onder de grens", t5.microAccess.note, null);
+  check("historische omzet ontbreekt: toegang niet vastgesteld", t5.microAccess.uncertain && !!t5.microAccess.note, true);
 }
 
 // 4. ZFRR alleen met hotelachtige diensten, en meegenomen in het regime-advies
 {
-  const basis = (s) => { s.context.activiteit = "meuble_classe"; s.tax.regime = "reel"; s.tax.omzet = 20000; s.tax.zfrrOk = "yes"; s.tax.zfrrYear = 1; s.project.eigenGebruik = 0; }; // zonder eigen gebruik (bij LMNP telt dat als opbrengst, zie 5)
+  const basis = (s) => { Object.assign(s.context,{activiteit:"meuble_classe",start:"2025-01",adres:"test",confirmedAddress:"test",commune:"test",insee:"12345"}); s.tax.regime = "reel"; s.tax.omzet = 20000; s.tax.omzetVorig=10000; s.tax.zfrrOk = "yes"; s.tax.zfrrVoorwaarden="yes";s.tax.zfrrConfirmedV2=true; s.tax.zfrrYear = 1; s.project.eigenGebruik = 0; }; // zonder eigen gebruik (bij LMNP telt dat als opbrengst, zie 5)
   check("ZFRR zonder diensten: geen vrijstelling", run((s) => { basis(s); }).zP, 0);
   check("ZFRR zonder diensten: basis 20.000", run((s) => { basis(s); }).chosenBase, 20000);
   check("ZFRR met diensten, jaar 1: belastbaar 0", run((s) => { basis(s); s.tax.zfrrDiensten = "yes"; }).chosenBase, 0);
@@ -169,12 +169,13 @@ check("minimumabattement: omzet 100 = 0", run((s) => { s.context.activiteit = "m
 
 // R3. ZFRR: oprichtingsperiode 1-7-2024 tot en met 31-12-2029 en minder dan 11 werknemers (art. 44 quindecies A, I B en V)
 {
-  const basis = (s) => { s.context.activiteit = "meuble_classe"; s.tax.regime = "reel"; s.tax.omzet = 20000; s.tax.zfrrOk = "yes"; s.tax.zfrrDiensten = "yes"; s.tax.zfrrYear = 1; s.project.eigenGebruik = 0; }; // zonder eigen gebruik (bij LMNP telt dat als opbrengst, zie 5)
-  check("ZFRR standaard (voorwaarden ja): belastbaar 0", run(basis).chosenBase, 0);
+  const basis = (s) => { Object.assign(s.context,{activiteit:"meuble_classe",start:"2025-01",adres:"test",confirmedAddress:"test",commune:"test",insee:"12345"}); s.tax.regime = "reel"; s.tax.omzet = 20000; s.tax.zfrrOk = "yes"; s.tax.zfrrDiensten = "yes"; s.tax.zfrrYear = 1; s.project.eigenGebruik = 0; }; // zonder eigen gebruik (bij LMNP telt dat als opbrengst, zie 5)
+  check("ZFRR standaard (voorwaarden onbekend): belastbaar 20.000", run(basis).chosenBase, 20000);
+  check("ZFRR alle voorwaarden bevestigd: belastbaar 0", run((s)=>{basis(s);s.tax.zfrrVoorwaarden="yes";s.tax.zfrrConfirmedV2=true;}).chosenBase,0);
   check("ZFRR voorwaarden nee: 20.000", run((s) => { basis(s); s.tax.zfrrVoorwaarden = "no"; }).chosenBase, 20000);
-  check("ZFRR start juni 2024: buiten periode, 20.000", run((s) => { basis(s); s.context.start = "2024-06"; }).chosenBase, 20000);
-  check("ZFRR start juli 2024: binnen periode, 0", run((s) => { basis(s); s.context.start = "2024-07"; }).chosenBase, 0);
-  check("ZFRR start januari 2030: buiten periode, 20.000", run((s) => { basis(s); s.context.start = "2030-01"; }).chosenBase, 20000);
+  check("ZFRR start juni 2024: buiten periode, 20.000", run((s) => { basis(s); s.tax.zfrrVoorwaarden="yes"; s.tax.zfrrConfirmedV2=true; s.context.start = "2024-06"; }).chosenBase, 20000);
+  check("ZFRR start juli 2024: binnen periode, 0", run((s) => { basis(s); s.tax.zfrrVoorwaarden="yes"; s.tax.zfrrConfirmedV2=true; s.context.start = "2024-07"; }).chosenBase, 0);
+  check("ZFRR start januari 2030: buiten periode, 20.000", run((s) => { basis(s); s.tax.zfrrVoorwaarden="yes"; s.tax.zfrrConfirmedV2=true; s.context.start = "2030-01"; }).chosenBase, 20000);
 }
 
 console.log(fouten ? `\n${fouten} van ${n} controles mislukt.` : `\nAlle ${n} rekencontroles komen overeen met de wettelijke uitkomst.`);

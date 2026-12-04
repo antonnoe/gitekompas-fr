@@ -34,7 +34,8 @@
   const ZFRR_REEKS = { jaar1tm5: 1.0, jaar6: 0.75, jaar7: 0.50, jaar8: 0.25, daarna: 0 };
 
   // Peil-label. Zolang PEIL_LABEL_AAN false is, toont de tool niets over Peil.
-  const PEIL_STAND = "2026-10-26";
+  const SOCIAL = {"patrimoine":0.186,"solidarite":0.075,"thresholdMeuble":23000,"thresholdCdh":6248,"microClasse":0.06,"microCdh":0.212,"lmpThreshold":23000};
+  const PEIL_STAND = "2026-12-01";
   const PEIL_LABEL_AAN = true;
   const PEIL_UITLEG_URL = "https://infofrankrijk.com/ons-manifest-hoe-wij-werken/";
   // Toolkaart van deze tool; de Peil-stempel linkt hiernaartoe (het manifest blijft de link in de voettekstalinea).
@@ -63,8 +64,8 @@
   }
   function peilVoetHtml() {
     if (!PEIL_LABEL_AAN) return "";
-    return `${PEIL_MERK}<strong>Over de bedragen in deze tool.</strong> Alle wettelijke tarieven, bedragen en grenzen komen uit Peil, het register waarin wij deze gegevens bijhouden. Elk daarvan is gecontroleerd bij de officiële bron, de laatste controle was op ${escapeHtml(peilStandNl())}. Waar de tool met een aanname of schatting rekent, staat dat bij de uitkomst. <a href="${PEIL_UITLEG_URL}" target="_blank" rel="noopener">Lees in ons manifest hoe wij werken</a>`;
+    return `${PEIL_MERK}<strong>Over de bedragen in deze tool.</strong> Alle wettelijke tarieven, bedragen en grenzen komen uit Peil, het register waarin wij deze gegevens bijhouden. Stand van de gebruikte registerkopie: ${escapeHtml(peilStandNl())}; de afzonderlijke verificatiedata kunnen verschillen. Waar de tool met een aanname of schatting rekent, staat dat bij de uitkomst. <a href="${PEIL_UITLEG_URL}" target="_blank" rel="noopener">Lees in ons manifest hoe wij werken</a>`;
   }
 
-  g.GK_CONFIG = { MICRO, MICRO_JAAR, MICRO_MIN_ABATT, MINHEFFING, IR_SCHIJVEN, ZFRR_REEKS, PEIL_STAND, PEIL_LABEL_AAN, PEIL_UITLEG_URL, PEIL_KAART_URL, peilStandNl, peilStandKort, peilRegelHtml, peilRegelMd, peilVoetHtml };
+  g.GK_CONFIG = { MICRO, MICRO_JAAR, MICRO_MIN_ABATT, MINHEFFING, IR_SCHIJVEN, ZFRR_REEKS, SOCIAL, PEIL_STAND, PEIL_LABEL_AAN, PEIL_UITLEG_URL, PEIL_KAART_URL, peilStandNl, peilStandKort, peilRegelHtml, peilRegelMd, peilVoetHtml };
 })(typeof window !== "undefined" ? window : globalThis);

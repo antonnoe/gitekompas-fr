@@ -16,3 +16,9 @@ jobs:
           node-version: 22
       - name: Bedragen tegen Peil
         run: node tests/peil.test.mjs
+      - name: Bestaande fiscale en marketingrekenregels
+        run: node tests/rekenregels.test.mjs
+      - name: V2 regressiecontroles
+        run: node tests/v2.test.mjs
+      - name: V2 dashboard en init
+        run: node tests/ui.test.mjs

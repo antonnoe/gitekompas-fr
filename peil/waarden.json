@@ -1,7 +1,7 @@
 {
-  "stand": "2026-10-26",
-  "registerversie": "1.12.1",
-  "toelichting": "Kopie van de waarden uit Peil, het parameterregister van Communities Abroad. Wordt bijgewerkt door de Peil-agent; tests/peil.test.mjs vergelijkt peil-config.js hiermee.",
+  "stand": "2026-12-01",
+  "registerversie": "1.18.21",
+  "toelichting": "Kopie van uitsluitend de gebruikte, vastgestelde parameters uit Peil. Stand is de peildatum van de registerkopie; verificatiedata staan per parameter. Tests bewaken de koppeling.",
   "parameters": [
     {
       "id": "p.fr.gite.degressieve_reeks",
@@ -95,6 +95,74 @@
       },
       "waarde_weergave": "Inkomsten 2025: 15.000 euro bij 30 procent (non classé), 77.700 euro bij 50 procent (overig); inkomsten 2026: plafond overig 83.600 euro",
       "bron_url": "https://www.impots.gouv.fr/www2/fichiers/documentation/brochure/ir_2026/pdf_integral/Brochure-IR-2026.pdf",
+      "verificatiedatum": "2026-10-19"
+    },
+    {
+      "id": "p.fr.ps.taux_lmnp",
+      "naam": "Prélèvements sociaux op gemeubileerde verhuur door een particuliere verhuurder (LMNP, niet bij de Urssaf aangesloten)",
+      "waarde": {
+        "inkomsten_2025": 0.186,
+        "inkomsten_2026": 0.186,
+        "grondslag": "recettes min abattement micro-BIC (minimaal 305 euro); bij régime réel het belastbare resultaat"
+      },
+      "waarde_weergave": "18,6 procent (CSG 10,6 plus CRDS 0,5 plus prélèvement de solidarité 7,5) over het belastbare bedrag na het micro-abattement, voor inkomsten 2025 en 2026. Geen cotisations zolang de verhuurder niet bij de Urssaf is aangesloten.",
+      "bron_url": "https://www.impots.gouv.fr/www2/fichiers/documentation/brochure/ir_2026/pdf_integral/Brochure-IR-2026.pdf",
+      "verificatiedatum": "2026-10-22"
+    },
+    {
+      "id": "p.xb.deruyter.prelevement_solidarite",
+      "naam": "Prélèvement de solidarité bij De Ruyter",
+      "waarde": 0.075,
+      "waarde_weergave": "7,5 procent",
+      "bron_url": "https://bofip.impots.gouv.fr/bofip/7508-PGP.html/identifiant=BOI-RFPI-PVINR-20-20-20220629",
+      "verificatiedatum": "2026-10-20"
+    },
+    {
+      "id": "p.fr.urssaf.drempel_meuble_tourisme",
+      "naam": "Urssaf-drempel kortetermijnverhuur gemeubeld (location meublée de courte durée)",
+      "waarde": 23000,
+      "waarde_weergave": "23.000 euro ontvangsten per jaar; erboven valt kortetermijnverhuur onder de cotisations van de Urssaf, tot en met dit bedrag alleen onder de prélèvements sociaux",
+      "bron_url": "https://www.impots.gouv.fr/www2/fichiers/documentation/brochure/ir_2026/pdf_integral/Brochure-IR-2026.pdf",
+      "verificatiedatum": "2026-10-22"
+    },
+    {
+      "id": "p.fr.urssaf.drempel_chambres_hotes",
+      "naam": "Urssaf-drempel chambres d'hôtes",
+      "waarde": 6248,
+      "waarde_weergave": "6.248 euro belastbaar inkomen in 2026 (13 procent van het PASS), bij micro-BIC gelijk aan 12.496 euro omzet",
+      "bron_url": "https://entreprendre.service-public.gouv.fr/vosdroits/F39451",
+      "verificatiedatum": "2026-11-11"
+    },
+    {
+      "id": "p.fr.sociaal.lasten_winst_verhuur",
+      "naam": "Sociale bijdragen micro-entrepreneur gemeubileerde verhuur (% van de omzet)",
+      "waarde": {
+        "location_habitation_meublee": 0.212,
+        "meubles_de_tourisme": 0.06,
+        "ventes_en_logement": 0.123
+      },
+      "waarde_weergave": "21,2 procent van de omzet voor verhuur van een gemeubileerde woning (location d'habitation meublée); 6 procent voor verhuur van gemeubileerde logementen voor toerisme (location de logements meublés de tourisme); 12,3 procent voor verkoop van goederen en levering van logies buiten die twee",
+      "bron_url": "https://entreprendre.service-public.gouv.fr/vosdroits/F36232",
+      "verificatiedatum": "2026-10-22"
+    },
+    {
+      "id": "p.fr.sociaal.lasten_winst_diensten",
+      "naam": "Sociale bijdragen micro-entrepreneur diensten (% van de omzet)",
+      "waarde": {
+        "bic_prestations": 0.212,
+        "bnc_niet_gereglementeerd": 0.256,
+        "bnc_cipav": 0.232
+      },
+      "waarde_weergave": "21,2 procent van de omzet (prestations BIC); BNC 25,6 procent, Cipav 23,2 procent",
+      "bron_url": "https://entreprendre.service-public.gouv.fr/vosdroits/F36232",
+      "verificatiedatum": "2026-10-19"
+    },
+    {
+      "id": "p.fr.lmp.drempel",
+      "naam": "LMP-drempel",
+      "waarde": 23000,
+      "waarde_weergave": "ontvangsten meubelverhuur boven 23.000 euro per jaar en hoger dan de overige beroepsinkomsten van het fiscale huishouden",
+      "bron_url": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000053544949",
       "verificatiedatum": "2026-10-19"
     }
   ]

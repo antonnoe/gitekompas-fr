@@ -61,6 +61,13 @@ const KOPPELING = {
   },
   // Vastgesteld in Peil (sinds 1.11.0): volledige vrijstelling tot het einde van de 59e maand, daarna 75, 50 en 25 procent vrijgesteld
   // in drie perioden van twaalf maanden (art. 44 quindecies A, I E CGI). De tool rekent per exploitatiejaar: jaar 1 tot en met 5 volledig, jaar 6, 7 en 8 de afbouw.
+  "p.fr.ps.taux_lmnp": {constante:"SOCIAL.patrimoine",vergelijk:w=>[["patrimoine",C.SOCIAL.patrimoine,w.inkomsten_2026]]},
+  "p.xb.deruyter.prelevement_solidarite": {constante:"SOCIAL.solidarite",vergelijk:w=>[["solidarite",C.SOCIAL.solidarite,w]]},
+  "p.fr.urssaf.drempel_meuble_tourisme": {constante:"SOCIAL.thresholdMeuble",vergelijk:w=>[["thresholdMeuble",C.SOCIAL.thresholdMeuble,w]]},
+  "p.fr.urssaf.drempel_chambres_hotes": {constante:"SOCIAL.thresholdCdh",vergelijk:w=>[["thresholdCdh",C.SOCIAL.thresholdCdh,w]]},
+  "p.fr.sociaal.lasten_winst_verhuur": {constante:"SOCIAL.microClasse",vergelijk:w=>[["microClasse",C.SOCIAL.microClasse,w.meubles_de_tourisme]]},
+  "p.fr.sociaal.lasten_winst_diensten": {constante:"SOCIAL.microCdh",vergelijk:w=>[["microCdh",C.SOCIAL.microCdh,w.bic_prestations]]},
+  "p.fr.lmp.drempel": {constante:"SOCIAL.lmpThreshold",vergelijk:w=>[["lmpThreshold",C.SOCIAL.lmpThreshold,w]]},
   "p.fr.gite.degressieve_reeks": {
     constante: "ZFRR_REEKS (art. 44 quindecies A, I E CGI)",
     vergelijk: (w, kop) => [
@@ -93,7 +100,7 @@ const KOPPELING = {
   if (!h.includes("Gecontroleerd tegen Peil</span>") || !h.includes(`stand ${kort}<span class="peil-pijl" aria-hidden="true">&#8599;</span></span>`)) fout("Stempel mist de twee korte regels met pijltje.");
   if ((h.match(/<a /g) || []).length !== 1 || !h.includes("<svg") || (h.match(/#800000/g) || []).length < 3) fout("Stempel moet één link met inline svg in #800000 zijn.");
   const v = C.peilVoetHtml();
-  if (!v.startsWith('<span class="peil-merk"') || !v.includes("<strong>Over de bedragen in deze tool.</strong> Alle wettelijke tarieven, bedragen en grenzen komen uit Peil, het register waarin wij deze gegevens bijhouden. Elk daarvan is gecontroleerd bij de officiële bron, de laatste controle was op " + nl + ". Waar de tool met een aanname of schatting rekent, staat dat bij de uitkomst. <a href=\"" + UITLEG_URL + "\" target=\"_blank\" rel=\"noopener\">Lees in ons manifest hoe wij werken</a>")) fout("Voettekstalinea wijkt af van het goedgekeurde ontwerp.");
+  if (!v.startsWith('<span class="peil-merk"') || !v.includes("<strong>Over de bedragen in deze tool.</strong> Alle wettelijke tarieven, bedragen en grenzen komen uit Peil, het register waarin wij deze gegevens bijhouden. Stand van de gebruikte registerkopie: " + nl + "; de afzonderlijke verificatiedata kunnen verschillen. Waar de tool met een aanname of schatting rekent, staat dat bij de uitkomst. <a href=\"" + UITLEG_URL + "\" target=\"_blank\" rel=\"noopener\">Lees in ons manifest hoe wij werken</a>")) fout("Voettekstalinea wijkt af van het goedgekeurde ontwerp.");
   // Plaatsing in index.html
   if (!/<script src="peil-config\.js"><\/script>/.test(indexHtml)) fout("index.html laadt peil-config.js niet.");
   if (!/Franse accountant\/notaris\.\s*<\/div>\s*<div id="reportPeil"><\/div>/.test(indexHtml)) fout("De stempel (reportPeil) moet direct onder de disclaimer staan.");
