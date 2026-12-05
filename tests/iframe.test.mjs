@@ -59,7 +59,7 @@ try {
     await fr.locator("#stap-0").waitFor();
     ok(await fr.locator("#stap-0").isVisible(), w + ": tool laadt in iframe (voorblad)");
     const dims = () => frame.evaluate(() => ({ sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth, sh: document.documentElement.scrollHeight, ch: document.documentElement.clientHeight }));
-    for (const tab of [0, 2, 5, 6, 7]) {
+    for (const tab of [0, 1, 2, 3, 4, 5, 6, 7]) {
       await gaNaarStap(fr, tab);
       const d = await dims();
       ok(d.sw <= d.cw + 1, `${w}: stap ${tab} geen horizontale scroll in het iframe (${d.sw} > ${d.cw})`);
@@ -75,6 +75,26 @@ try {
     // Een externe link opent veilig in een nieuw tabblad.
     const ext = await frame.evaluate(() => [...document.querySelectorAll('a[target="_blank"]')].every(a => /noopener/.test(a.rel)));
     ok(ext, w + ": alle links met target=_blank hebben rel=noopener in de DOM");
+    // Alle externe links (http) in het voorblad en het dossier openen veilig: rel=noopener en nieuw tabblad.
+    for (const tab of [0, 7]) {
+      await gaNaarStap(fr, tab);
+      const links = await frame.evaluate(() => [...document.querySelectorAll('a[href^="http"]')].map(a => ({ href: a.href, rel: a.rel, target: a.target })));
+      ok(links.every(l => /noopener/.test(l.rel) && l.target === "_blank"), `${w}: stap ${tab}: alle externe links hebben target=_blank en rel=noopener: ` + links.filter(l => !/noopener/.test(l.rel)).map(l => l.href).join(", "));
+    }
+    // Navigatie werkt vanaf stap 0 en stap 7: de volgende of vorige stap komt in beeld en krijgt aria-current.
+    await gaNaarStap(fr, 0);
+    ok(await fr.locator("#stap-0").isVisible() && !(await fr.locator("#stap-7").isVisible()), w + ": navigatie naar stap 0 toont alleen het voorblad");
+    await gaNaarStap(fr, 7);
+    ok(await fr.locator("#stap-7").isVisible() && !(await fr.locator("#stap-0").isVisible()), w + ": navigatie naar stap 7 toont alleen het dossier");
+    await gaNaarStap(fr, 3);
+    ok(await fr.locator("#stap-3").isVisible() && (await fr.locator('#nav [data-stap="3"]').getAttribute("aria-current")) === "step", w + ": navigatie naar stap 3 vanaf stap 7 werkt en markeert de huidige stap");
+    // Print: de navigatie, de balk en de zijbalk verdwijnen; alleen het dossier blijft.
+    await gaNaarStap(fr, 7);
+    await page.emulateMedia({ media: "print" });
+    const pr = await frame.evaluate(() => { const vis = id => { const e = document.getElementById(id); return !!e && getComputedStyle(e).display !== "none"; }; return { nav: vis("nav"), bar: vis("bar"), skip: vis("skipLink"), dossier: vis("report"), stap0: vis("stap-0"), stap3: vis("stap-3"), sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth }; });
+    ok(!pr.nav && !pr.bar && !pr.skip, w + ": print-CSS verbergt navigatie, balk en skip-link");
+    ok(pr.dossier && !pr.stap0 && !pr.stap3, w + ": print toont alleen het dossier");
+    await page.emulateMedia({ media: "screen" });
     ok(errs.length === 0, w + ": geen scriptfouten: " + errs.join("; "));
     await ctx.close();
 
