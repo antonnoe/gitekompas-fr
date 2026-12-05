@@ -160,6 +160,14 @@
       #nav .brand{display:none}
       .stap-acties .btn{width:100%}
     }
+    /* Ingebed op Infofrankrijk (klasse is-ingebed op html): de iframe volgt de hoogte van de tool, dus niets is fixed en niets hangt aan de viewporthoogte. */
+    .alleen-ingebed{display:none}
+    .is-ingebed .alleen-ingebed{display:block}
+    .alleen-ingebed a{display:inline-flex;align-items:center;min-height:44px;font-weight:700}
+    @media(max-width:699px){
+      .is-ingebed .bar{position:static}
+      .is-ingebed #nav{position:static;top:auto;left:auto;right:auto;bottom:auto;z-index:auto;max-height:none;overflow:visible;overscroll-behavior:auto}
+    }
     /* Navigatie: zijbalk vanaf 700 px, balk met knop Stappen eronder */
     #nav{
       background:#fff;
@@ -1248,6 +1256,7 @@
           <button class="btn btn-primary" type="button" id="btnPrint">Print / PDF</button>
           <button class="btn" type="button" id="btnKopieer">Kopieer als tekst</button>
         </div>
+        <div class="mini muted no-print alleen-ingebed"><a href="https://gitekompas-fr.vercel.app/#stap-7" target="_blank" rel="noopener">Open op volledige pagina</a><br>Afdrukken werkt soms beter op een volledige pagina; je invoer is daar alleen zichtbaar als je browser die deelt.</div>
         <p class="mini muted no-print" id="kopieerUitleg">Plak de tekst in een document of in je dossier op DossierFrankrijk; er is geen automatische koppeling.</p>
         <p id="kopieerMelding" class="mini no-print" role="status" aria-live="polite"></p>
         <div class="card no-print" id="kopieerVal" hidden>
@@ -1746,6 +1755,32 @@
   // Eén dataconstante: navigatie, voorblad, sectiekoppen en de testen lezen allemaal STAPPEN. De velden staan als id's; de DOM-sectie van de stap (stap-N) bevat ze.
   // De hash-code loopt via één bewaakte helper: in de Node-tests is window een leeg object zonder location, history of navigator.
   const W = (typeof window!=="undefined" && window && typeof window.addEventListener==="function") ? window : null;
+  // Ingebed in een iframe (Infofrankrijk): één keer bepalen bij het laden; een fout bij het vergelijken (cross-origin) geldt als ingebed.
+  const INGEBED = (()=>{ if(!W) return false; try{ return W.self!==W.top; }catch(e){ return true; } })();
+  try{ if(INGEBED&&document.documentElement&&document.documentElement.classList) document.documentElement.classList.add("is-ingebed"); }catch(e){}
+  // Berichten naar de ouderpagina: alleen {bron,type,hoogte} of {bron,type:"boven"}; nooit invoer of andere velden.
+  let laatsteHoogte=null, hoogteRaf=0;
+  function stuurBericht(m){ if(!INGEBED) return; try{ W.parent.postMessage(m,"*"); }catch(e){} }
+  function meetHoogte(){
+    // De hoogte van de inhoud (body), niet van het iframe: documentElement.scrollHeight is nooit kleiner dan het iframe en zou een eerder gezette hoogte laten plakken.
+    try{
+      const b=document.body, h=b&&typeof b.offsetHeight==="number"?b.offsetHeight:document.documentElement.scrollHeight;
+      return Math.ceil(Number(h)||0);
+    }catch(e){ return 0; }
+  }
+  function stuurHoogte(){
+    hoogteRaf=0;
+    const h=meetHoogte();
+    if(!(h>0)) return;
+    if(laatsteHoogte!==null&&Math.abs(h-laatsteHoogte)<=2) return;
+    laatsteHoogte=h;
+    stuurBericht({bron:"gitekompas",type:"hoogte",hoogte:h});
+  }
+  function planHoogte(){
+    if(!INGEBED||hoogteRaf) return;
+    try{ hoogteRaf=(typeof W.requestAnimationFrame==="function")?W.requestAnimationFrame(stuurHoogte):W.setTimeout(stuurHoogte,16); }
+    catch(e){ hoogteRaf=0; }
+  }
   const STAPPEN = [
     {nr:0,naam:"Voorblad",regel:"",doel:"",vragen:[]},
     {nr:1,naam:"Situatie",regel:"Waar woon je fiscaal en waar ben je sociaal verzekerd?",
@@ -2057,7 +2092,7 @@
     $("barTitle").textContent = huidig===0 ? "Voorblad" : "Stap "+huidig+" van 7";
     $("barSub").textContent = huidig===0 ? "GîteKompas" : STAPPEN[huidig].naam;
   }
-  function sluitNav(){ $("nav").classList.remove("open"); $("barBtn").setAttribute("aria-expanded","false"); }
+  function sluitNav(){ $("nav").classList.remove("open"); $("barBtn").setAttribute("aria-expanded","false"); planHoogte(); }
   // Toont één stap. Zonder opties: hash bijwerken, naar boven scrollen en de focus op de kop van de stap (voor schermlezers en toetsenbord). stil: alleen tonen (starten); vanHash: de hash is al goed; focus:false: de aanroeper zet de focus zelf.
   function toonStap(n,o){
     o=o||{};
@@ -2075,7 +2110,9 @@
         try{ W.scrollTo(0,0); }catch(e){}
         if(o.focus!==false){ try{ $("stap-"+n+"-kop").focus({preventScroll:true}); }catch(e){} }
       }
+      stuurBericht({bron:"gitekompas",type:"boven"});
     }
+    planHoogte();
     return true;
   }
   // Alias voor de oude tab-ids (t1 t/m t7).
@@ -2128,6 +2165,7 @@
     const nav=$("nav"), open=!nav.classList.contains("open");
     if(open) nav.classList.add("open"); else nav.classList.remove("open");
     $("barBtn").setAttribute("aria-expanded",String(open));
+    planHoogte();
   });
 
   // --- Bind inputs to state ---
@@ -4717,6 +4755,12 @@
   load();
   setTab("t1");
   renderAll();
+  // Hoogte doorgeven aan de ouderpagina: bij laden, bij elke afmetingsverandering van de pagina en na het openen of sluiten van een keuzehulp.
+  if(INGEBED){
+    try{ if(typeof W.ResizeObserver==="function") new W.ResizeObserver(planHoogte).observe(document.documentElement); }catch(e){}
+    try{ document.addEventListener("toggle",planHoogte,true); }catch(e){}
+    planHoogte();
+  }
 
 })();
 </script>

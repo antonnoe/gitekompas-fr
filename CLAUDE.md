@@ -35,10 +35,11 @@ Het permanente productieadres is https://gitekompas-fr.vercel.app/ (productie = 
   - v16: controlelijsten als invoer, afleiding ZFRR, Weet ik niet is Nog onbekend, links met rel=noopener
   - v17: dossier (dossierHtml en dossierTekst als pure weergaven van één dossierModel)
   - v18: herstelronde na keuring (stap 7 en dashboard volgen open punten en fiscale poort, mobiele tabelbijschriften, versielabel, teruggezet-melding btwBasis)
+  - v19: ingebed op Infofrankrijk (detectie, berichten met alleen bron, type en hoogte, niets buiten een iframe, debounce, boven na stapwissel, link naar volledige pagina)
   - stappen.test.mjs: bedragen byte-identiek aan de momentopname tests/fixtures/bedragen-38ea2a0.json (nooit herschrijven)
   - stapkaders.test.mjs: stapkaders, stapbevestiging, terugzetten met melding, schema 4 en migratie
   - browser.test.mjs: echte browser (Playwright, Chromium)
-  - iframe.test.mjs: Playwright, de tool als iframe van 390 en 1280 px (stap 0 t/m 7, geen horizontale scroll, navigatie, print-CSS, localStorage geblokkeerd in sandbox-iframe, alle externe links rel=noopener)
+  - iframe.test.mjs: Playwright, de tool als iframe van 390 en 1280 px (stap 0 t/m 7, ouderpagina die naar postMessage luistert en de iframe-hoogte zet: geen verticale of horizontale scrollbalk in het iframe, balk en paneel op mobiel in de stroom, navigatie, print-CSS, localStorage geblokkeerd in sandbox-iframe, alle externe links rel=noopener)
 
 ## Techniek
 Statisch, zonder framework, zonder package.json en zonder bouwstap. Node 22 in de workflow. Alleen browser.test.mjs en iframe.test.mjs hebben het pakket playwright en een Chromium nodig; de workflow installeert die per run (`npm install --no-save playwright@1.63.0`, `npx playwright install --with-deps chromium`) en lokaal draai je `node tests/browser.test.mjs`. Voor een axe-controle: `npm i --no-save axe-core playwright` buiten de repo of zonder package.json aan te maken.
@@ -65,6 +66,15 @@ Alle begeleiding is data in `const HULP` in index.html (vragen, voorwaarden, uit
 
 ## Dossier (stap 7)
 dossierModel() bouwt één model uit dezelfde functies als het scherm; dossierHtml(m) en dossierTekst(m) zijn pure weergaven daarvan (dossierTekst geeft markdown voor Kopieer als tekst, via navigator.clipboard met terugval en een role=status-melding). Het dossier bevat samenvatting per stap, beslissingen en status met legenda, aannames en onzekerheden, cijfers, compliance en tijdlijn, bronnen met datum en disclaimer. Bij een dichte fiscale poort staat overal Niet vastgesteld. Print/PDF: @media print toont alleen het dossier (navigatie, balk, skip-link, stappen 0 t/m 6 en knoppen verborgen). Geen koppeling met DossierFrankrijk.
+
+## Ingebed op Infofrankrijk
+GîteKompas staat als iframe in een bericht op https://infofrankrijk.com/ (slug /gitekompas/). Buiten een iframe werkt de tool exact als voorheen.
+- Detectie: één keer bij het laden (`INGEBED`: window.self !== window.top, een fout geldt als ingebed). Dan staat de klasse `is-ingebed` op het html-element.
+- Berichten naar de ouder (alleen in ingebedde modus, `parent.postMessage(m,"*")`, nooit gebruikersinvoer of andere velden): `{bron:"gitekompas",type:"hoogte",hoogte:<geheel getal px>}` en `{bron:"gitekompas",type:"boven"}`. Hoogte = inhoudshoogte van de body (niet documentElement.scrollHeight, want die blijft nooit kleiner dan het iframe en laat een eerder gezette hoogte plakken); verstuurd bij laden, via ResizeObserver op documentElement, na elke stapwissel, na openen of sluiten van een keuzehulp en van het stappenpaneel; requestAnimationFrame-debounce en alleen als de hoogte meer dan 2 px veranderd is. `boven` volgt op elke stapwissel (niet bij het starten); focus en schermlezer-aankondiging blijven gelijk.
+- Ouderpagina: accepteert alleen berichten van origin https://gitekompas-fr.vercel.app (en bij voorkeur e.source === iframe.contentWindow) met bron "gitekompas"; zet de iframe-hoogte uit `hoogte` en scrolt bij `boven` naar de bovenkant van de iframe. Geen vaste iframe-hoogte.
+- Mobiel (onder 700 px) in ingebedde modus: de balk met de knop Stappen is static en staat in de stroom boven de stapinhoud; het stappenpaneel opent in de documentstroom direct onder de balk (niet fixed); Escape sluit het en geeft de focus terug. Er is in ingebedde modus geen zichtbaar fixed element en geen vh-eenheid (geen min-height:100vh-lus).
+- Stap 7: alleen in ingebedde modus staat naast Print/PDF de link "Open op volledige pagina" (https://gitekompas-fr.vercel.app/#stap-7, target=_blank, rel=noopener) met een korte zin dat afdrukken daar soms beter werkt en de invoer er alleen zichtbaar is als de browser die deelt. Opslagmodel ongewijzigd.
+- Testregel: tests/v19.test.mjs (detectie, berichtvorm, niets buiten een iframe, debounce) en tests/iframe.test.mjs (ouderpagina met luisteraar op 390 en 1280 px). Nieuwe code die iets naar de ouder stuurt, gaat uitsluitend via stuurBericht.
 
 ## Peil-verzoeken
 Waarden die alleen als tekst in de keuzehulp staan (HULP_DREMPELS, nooit in een berekening) en die de Peil-agent moet opnemen:
