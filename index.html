@@ -2109,18 +2109,27 @@
     };
   }
 
+  // Kanttekeningen bij elke vergelijking van micro-BIC en régime réel: de grondslag alleen zegt niets over het netto voordeel.
+  const REGIME_KANTTEKENINGEN = [
+    "De kosten zijn je eigen invoer (Tab 3 en Tab 4). Onbekende of vergeten posten maken de réel-grondslag te hoog.",
+    "Régime réel vraagt een boekhouding met bewijsstukken. Kosten van een comptable staan alleen in de berekening als je ze invult.",
+    "Afschrijvingen verlagen de grondslag nu, maar verhogen later de meerwaarde bij verkoop (LMNP: herneming van afschrijvingen bij verkoop vanaf 15 februari 2025).",
+    "Een LMNP-verlies is alleen verrekenbaar met LMNP-winst van hetzelfde jaar en de tien volgende jaren, niet met je overige inkomen.",
+    "De sociale grondslag kan anders uitvallen dan de fiscale grondslag; zie de rij sociale lasten."
+  ];
+  // Regelt alleen welk regime de tool rekent bij "Laat tool adviseren" (recommended); de tekst is een neutrale vergelijking op grondslag, geen advies.
   function adviseRegime(omzet, opexTotal){
-    // heuristic: compare micro basis vs real basis
     const mp = microParams();
-    if(!mp) return { recommended:"micro", reason:"Geen micro-parameters bekend; default micro." };
+    const factoren = REGIME_KANTTEKENINGEN;
+    if(!mp) return { recommended:"micro", reason:"Geen micro-parameters bekend; de tool rekent met micro-BIC.", factoren };
     const microBase = microBaseFor(omzet, mp);
     const realBase = realCompute(omzet, opexTotal).real;
     const acc = microAccess(omzet, mp);
-    if(!acc.allowed) return { recommended:"reel", reason:acc.note };
-    if(acc.uncertain) return { recommended:"reel", reason:"Micro-toegang niet bepaald; régime réel is hier een indicatief scenario, geen fiscaal resultaat." };
-    // Choose lower taxable base
-    if(realBase < microBase) return { recommended:"reel", reason:"Régime réel geeft (met jouw kosteninput) een lagere belastbare basis." };
-    return { recommended:"micro", reason:"Micro-BIC geeft (met huidige aannames) een lagere of vergelijkbare belastbare basis en is administratief eenvoudiger." };
+    if(!acc.allowed) return { recommended:"reel", reason:acc.note, factoren };
+    if(acc.uncertain) return { recommended:"reel", reason:"Micro-toegang niet bepaald; régime réel is hier een indicatief scenario, geen fiscaal resultaat.", factoren };
+    const staart = " Dat is een rekenuitkomst op grondslag alleen, geen advies: boekhouding, afschrijvingen en meerwaarde, verliesverrekening, onzekere kosten en de sociale grondslag wegen ook mee (zie de kanttekeningen).";
+    if(realBase < microBase) return { recommended:"reel", reason:"Op grondslag alleen komt régime réel (met jouw kosteninvoer) uit op een lagere belastbare grondslag dan micro-BIC."+staart, factoren };
+    return { recommended:"micro", reason:"Op grondslag alleen komt micro-BIC (met de huidige aannames) uit op een gelijke of lagere belastbare grondslag dan régime réel."+staart, factoren };
   }
 
   // Barème per part over een bedrag (zonder décote en zonder plafonnering quotient familial).
@@ -2321,6 +2330,41 @@
       return {amount:t.omzet*rate,kind:"micro",rate,reason:"Indicatieve cotisations op bruto-omzet; CFP, eventuele ACRE, bijzondere bijdragen of correcties niet verwerkt."};
     }
     return unknown("Toepasselijk sociaal regime niet bevestigd of complex.");
+  }
+  // Vergelijking micro-BIC en régime réel met identieke aannames: alleen het regime verschilt (via runAs); alle bedragen komen uit taxCompute en socialCompute.
+  function regimeVergelijking(){
+    const per=reg=>runAs({tax:{regime:reg}},()=>{ const t=taxCompute(); return {t,soc:socialCompute(t),toegestaan:reg==="reel"||t.microAllowed}; });
+    const mi=per("micro"), re=per("reel"), t=re.t, onbekend=opexOnbekend();
+    const onzeker={micro:[],reel:[]};
+    if(t.mp&&t.mp.aanname) onzeker.micro.push("De eigen woning rekent met het tarief voor een niet-geclassificeerd meublé (aanname).");
+    if(t.microAccess.uncertain) onzeker.micro.push("Toegang tot micro-BIC is onzeker.");
+    if(proratieTekst()){ onzeker.micro.push("Startjaar: naar rato van de exploitatiedagen."); onzeker.reel.push("Startjaar: kosten, rente en afschrijving naar rato van de exploitatiedagen."); }
+    if(onbekend.length) onzeker.reel.push("Kostenposten op Dat weet ik nog niet: "+onbekend.map(k=>OPEX_LABEL[k]).join(", ")+". De grondslag is onvolledig.");
+    if(sumCapex()>0&&!(Number(state.tax.depPct)>0)) onzeker.reel.push("Afschrijving is niet ingevuld (Tab 4): de grondslag is berekend zonder afschrijving.");
+    if(t.rc.depCarry>0) onzeker.reel.push("Een deel van de afschrijving schuift door naar volgende jaren.");
+    if(t.rc.verlies>0) onzeker.reel.push("De kosten liggen boven de omzet: het verlies schuift door of wordt door je comptable beoordeeld.");
+    if(t.zP>0) onzeker.reel.push("ZFRR is toegepast en vraagt een afzonderlijke toetsing van de voorwaarden.");
+    return {ok:t.gate.ok,reden:t.gate.ok?"":gateTekst(t.gate),t,mi,re,onzeker,kostenOnvolledig:onbekend.length>0};
+  }
+  function regimeVergelijkingHtml(){
+    const v=regimeVergelijking(), t=v.t, NV="Niet vastgesteld", ok=v.ok, mp=t.mp;
+    const bedrag=(x,extra)=>ok?fmtEUR(x)+(extra?" "+extra:""):NV;
+    const soc=r=>r.soc.amount!==null?fmtEUR(r.soc.amount)+" (indicatief)":"Geen bedrag: "+r.soc.reason.replace(/^Niet vastgesteld: /,"");
+    const microTekst=!t.microAllowed?"Niet toegestaan volgens je omzetgegevens.":t.microAccess.startjaar?"Toegestaan: startjaar of jaar na het startjaar.":t.microAccess.uncertain?"Onzeker, zie de melding.":"Lijkt toegestaan (omzet vorig jaar of twee jaar geleden binnen de grens).";
+    const rc=t.rc;
+    const aftrekReel=`Werkelijke kosten: kosten incl. kanaalkosten ${fmtEUR(t.opex)}, rente ${fmtEUR(rc.interest)}, afschrijving ${fmtEUR(rc.depAllowed)}${rc.depCarry>0?" (plus "+fmtEUR(rc.depCarry)+" die doorschuift)":""}${v.kostenOnvolledig?" (onvolledig)":""}.`;
+    const lijst=a=>a.length?a.map(x=>escapeHtml(x)).join("<br>"):"Geen bijzonderheden bekend.";
+    const rows=[
+      ["Belastbare grondslag",`<td class="r">${escapeHtml(v.mi.toegestaan?bedrag(t.microBase):"Niet toegestaan")}</td>`,`<td class="r">${escapeHtml(bedrag(t.realBase,v.kostenOnvolledig?"(onvolledig)":""))}</td>`],
+      ["Aftrek",`<td>${escapeHtml(mp?`Forfaitair abattement ${Math.round(mp.abatt*100)}% (minimaal ${fmtEUR(GK.MICRO_MIN_ABATT)}); geen werkelijke kosten.`:"Micro-parameters ontbreken.")}</td>`,`<td>${escapeHtml(aftrekReel)}</td>`],
+      ["Administratie",`<td>Beperkt: je houdt je ontvangsten bij en geeft de omzet aan.</td>`,`<td>Volledige boekhouding met bewijsstukken; een comptable of CGA is gebruikelijk. De kosten daarvan staan alleen in de berekening als je ze invult.</td>`],
+      ["Toegankelijkheid",`<td>${escapeHtml(microTekst)}</td>`,`<td>Altijd mogelijk, via een schriftelijke optie bij het SIE; die geldt een jaar en wordt stilzwijgend verlengd.</td>`],
+      ["Bekende onzekerheden",`<td>${lijst(v.onzeker.micro)}</td>`,`<td>${lijst(v.onzeker.reel)}</td>`],
+      ["Sociale lasten (indicatief)",`<td>${escapeHtml(v.mi.toegestaan?soc(v.mi):"Niet toegestaan")}</td>`,`<td>${escapeHtml(soc(v.re))}</td>`]
+    ];
+    if(state.context.residentie==="non") rows.push(["Minimumheffing niet-residenten (art. 197 A CGI)",`<td class="r">${escapeHtml(v.mi.toegestaan&&ok&&v.mi.t.minTax?fmtEUR(v.mi.t.minTax.amount):v.mi.toegestaan?NV:"Niet toegestaan")}</td>`,`<td class="r">${escapeHtml(ok&&v.re.t.minTax?fmtEUR(v.re.t.minTax.amount):NV)}</td>`]);
+    const reden=ok?"":`<p class="mini">${escapeHtml("Bedragen niet vastgesteld: "+v.reden+".")}</p>`;
+    return `<div id="regimeVergelijking"><h4>Vergelijking micro-BIC en régime réel</h4><table><caption class="mini" style="text-align:left">Zelfde aannames, alleen het regime verschilt. Geen advies.</caption><thead><tr><th scope="col">Onderdeel</th><th scope="col">Micro-BIC</th><th scope="col">Régime réel</th></tr></thead><tbody>${rows.map(r=>`<tr><th scope="row" style="text-align:left;font-weight:600">${escapeHtml(r[0])}</th>${r[1]}${r[2]}</tr>`).join("")}</tbody></table>${reden}<p class="mini"><strong>Kanttekeningen:</strong></p><ul class="mini">${REGIME_KANTTEKENINGEN.map(x=>`<li>${escapeHtml(x)}</li>`).join("")}</ul><p class="mini">Bij Laat tool adviseren rekent de tool met het regime met de laagste grondslag. Dat is een rekenregel om een uitkomst te tonen, geen advies. Beslissingen horen bij een comptable.</p></div>`;
   }
   function socialHtml(t=taxCompute()){
     const s=socialCompute(t),l=lmpCheck(t);
@@ -2796,9 +2840,9 @@
     const gate = t.gate, fo = gate.ok;
     const inputReady = revenueReady() && hasTab3() && hasTab1() && hasTab2();
     const adviceBox = fo ? `<div class="alert warn">
-      <strong>Vergelijking belastbare grondslag:</strong> ${t.advice.recommended==="micro"?"Micro-BIC":"Régime réel"}<br>
+      <strong>Op grondslag alleen lager of gelijk:</strong> ${t.advice.recommended==="micro"?"Micro-BIC":"Régime réel"}<br>
       <span class="mini">${escapeHtml(t.advice.reason)}</span>
-    </div>` : `<div class="alert warn"><strong>Vergelijking belastbare grondslag:</strong> Niet vastgesteld</div>`;
+    </div>` : `<div class="alert warn"><strong>Op grondslag alleen lager of gelijk:</strong> Niet vastgesteld</div>`;
     const NV = "Niet vastgesteld";
     const fx = (v)=> fo ? fmtEUR(v) : NV;
     // Alleen micro-toegang ontbreekt: de réel-berekening blijft bestaan als indicatief scenario, nadrukkelijk geen fiscaal resultaat.
@@ -2874,6 +2918,7 @@
       <div class="mini"><b>Activiteit:</b> ${escapeHtml(actLabel)}<br>${escapeHtml(microLine)}<br><b>Micro status:</b> ${escapeHtml(microAllowedTxt)}<br><b>${escapeHtml(zTxt)}</b></div>
       ${voorgenomenNoot()?`<div class="alert warn" id="classificatieNoot"><strong>Voorgenomen:</strong> ${escapeHtml(voorgenomenNoot())}</div>`:""}${gateHtml(gate)}
       ${adviceBox}
+      ${regimeVergelijkingHtml()}
       ${warnHtml}
       ${baseTable}
       ${carryTxt}
