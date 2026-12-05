@@ -750,6 +750,7 @@
                   <option value="start">Ja, dit is het startjaar</option>
                   <option value="na">Nee, het jaar na het startjaar</option>
                 </select>
+                <div class="mini" id="startjaarHint" aria-live="polite" style="display:none;margin-top:6px"></div>
                 <div class="alert warn" id="startjaarWarn" aria-live="polite" style="display:none;margin-top:8px"></div>
               </div>
               <div>
@@ -1448,11 +1449,14 @@
   }
 
   // --- Calculations ---
-  function sumOpex(){
+  // Ingevoerde jaarlijkse kosten (volledig jaar).
+  function sumOpexJaar(){
     const f = state.financials;
     return Number(f.opexEnergie||0)+Number(f.opexInternet||0)+Number(f.opexVerz||0)+Number(f.opexSchoon||0)+
            Number(f.opexOnderhoud||0)+Number(f.opexAdmin||0)+Number(f.opexCFE||0)+Number(f.opexOverig||0);
   }
+  // Kosten voor de berekening: in het startjaar met proratie naar rato van de exploitatiedagen (dagen/365).
+  function sumOpex(){ return sumOpexJaar()*proratieFactor(); }
 
   function sumCapex(){
     const f = state.financials;
@@ -1532,20 +1536,44 @@
     const m = /(\d{4})/.exec(String(GK.MICRO_JAAR||""));
     return m ? Number(m[1]) : null;
   }
-  // Startjaar afgeleid uit de startmaand (tab 1) en het inkomstenjaar: "start" (startmaand in het inkomstenjaar),
-  // "na" (het jaar ervoor), "nee" (eerder) of null (geen startmaand, of start na het inkomstenjaar).
-  function afgeleidStartjaar(){
-    const m = /^(\d{4})-(\d{2})$/.exec(String(state.context.start||"")), ij = inkomstenjaar();
-    if(!m || !ij) return null;
-    const y = Number(m[1]);
-    return y===ij ? "start" : y===ij-1 ? "na" : y<ij-1 ? "nee" : null;
+  // Proratie in het startjaar: alleen als het veld "startjaar" (tab 4) op "start" staat, op basis van de startmaand in tab 1
+  // (startmaand t/m 31 december van het jaar van die startmaand, ongeacht welk jaar dat is). Bij "nee" of "na" nooit.
+  function proratieDagen(){
+    if(state.tax.startjaar!=="start") return null;
+    const d = startjaarDagen();
+    return (d!==null && d<365) ? d : null;
+  }
+  function proratieFactor(){ const d = proratieDagen(); return d===null ? 1 : d/365; }
+  function proratieTekst(){
+    const d = proratieDagen();
+    return d===null ? "" : `Kosten en leninglast zijn voor het startjaar naar rato van ${d} dagen gerekend; pas aan als dat niet klopt.`;
   }
   // Waarschuwing als het veld "startjaar" (tab 4) en de startmaand (tab 1) elkaar tegenspreken; er wordt niets gewijzigd.
   function startjaarConflict(){
-    const d = afgeleidStartjaar(), v = state.tax.startjaar;
-    if(!d || d===v) return null;
-    const naam = {start:"het startjaar",na:"het jaar na het startjaar",nee:"een later jaar"};
-    return `Tegenstrijdige invoer: de startmaand ${state.context.start} (tab 1) valt bij inkomsten ${inkomstenjaar()} in ${naam[d]}, maar bij "Is dit het startjaar?" (tab 4) staat ${v==="start"?"Ja, startjaar":v==="na"?"Nee, het jaar na het startjaar":"Nee"}. Er is niets aangepast; controleer beide velden.${d==="start"?" De omzet is wel naar de exploitatiedagen vanaf de startmaand gerekend.":""}`;
+    const m = /^(\d{4})-(\d{2})$/.exec(String(state.context.start||""));
+    if(!m) return null;
+    const y = Number(m[1]), cur = new Date().getFullYear(), mj = inkomstenjaar(), v = state.tax.startjaar;
+    const stand = v==="start" ? "Ja, dit is het startjaar" : v==="na" ? "Nee, het jaar na het startjaar" : "Nee";
+    if(v!=="start" && (y===cur || (mj!==null && y===mj))){
+      return `Tegenstrijdige invoer: de startmaand ${state.context.start} (tab 1) valt in ${y===cur?"het huidige kalenderjaar":"inkomstenjaar "+mj}, maar bij "Is dit het startjaar?" (tab 4) staat ${stand}. Er is niets aangepast; controleer beide velden. Alleen bij "Ja, dit is het startjaar" rekent de tool naar rato van de exploitatiedagen.`;
+    }
+    if(v==="start" && y!==cur && y!==cur+1){
+      return `Tegenstrijdige invoer: bij "Is dit het startjaar?" (tab 4) staat ${stand}, maar de startmaand ${state.context.start} (tab 1) valt niet in het huidige of het volgende kalenderjaar. Er is niets aangepast; controleer beide velden.`;
+    }
+    return null;
+  }
+  // Hulpregel bij het veld "Is dit het startjaar?": een suggestie afgeleid uit de startmaand; de keuze blijft aan de gebruiker.
+  function startjaarHint(){
+    const m = /^(\d{4})-(\d{2})$/.exec(String(state.context.start||""));
+    if(!m) return "";
+    const y = Number(m[1]), cur = new Date().getFullYear(), st = state.context.start;
+    if(y===cur || y===cur+1){
+      const d = startjaarDagen();
+      return `Je startmaand is ${st}, dus waarschijnlijk: Ja, dit is het startjaar.${d!==null && d<365 ? " Bij Ja rekent de tool omzet, kosten en leninglast naar rato van "+d+" dagen." : ""}`;
+    }
+    if(y===cur-1) return `Je startmaand is ${st}, dus waarschijnlijk: Nee, het jaar na het startjaar.`;
+    if(y<cur-1) return `Je startmaand is ${st}, dus waarschijnlijk: Nee, dit is een later jaar.`;
+    return `Je startmaand ${st} ligt na volgend jaar; controleer de startmaand in Tab 1.`;
   }
 
   function microAccess(omzet, mp){
@@ -1598,7 +1626,7 @@
   function realCompute(omzet, opex){
     const f = state.financials;
     const u = clamp(Number(state.project.eigenGebruik||0),0,100)/100;
-    const interest = loanInterestYear1(f.finLening, f.finRente, f.finJaren);
+    const interest = loanInterestYear1(f.finLening, f.finRente, f.finJaren)*proratieFactor();
     const dep = sumCapex() * (Number(state.tax.depPct||0)/100);
     const lmnp = state.tax.status !== "lmp";
     const eigenDagen = 365*unitCount()*u;
@@ -1711,8 +1739,8 @@
     const blocked = clamp(Number(m.blockDays||0),0,365);
     const jaarDagen = clamp(Math.round(365*(1-ownUsePct/100) - blocked),0,365);
     // In het startjaar telt alleen de periode vanaf de startmaand t/m 31 december (exploitatiedagen).
-    const sdagen = afgeleidStartjaar()==="start" ? startjaarDagen() : null;
-    const perEenheid = sdagen!==null && sdagen<365 ? Math.round(jaarDagen*sdagen/365) : jaarDagen;
+    const sdagen = proratieDagen();
+    const perEenheid = sdagen!==null ? Math.round(jaarDagen*sdagen/365) : jaarDagen;
     const availableDays = unitCount()*perEenheid;
 
     const avgPrice = Math.max(0, Number(m.avgPrice||0));
@@ -1761,7 +1789,7 @@
   }
   function cashflowCompute(rev=revenueCompute()){
     const f=state.financials, opex=sumOpex();
-    const debt=loanMonthlyPayment(f.finLening,f.finRente,f.finJaren)*Math.min(12,Math.max(0,Number(f.finJaren)*12));
+    const debt=loanMonthlyPayment(f.finLening,f.finRente,f.finJaren)*Math.min(12,Math.max(0,Number(f.finJaren)*12))*proratieFactor();
     return {gross:rev.gross,fees:rev.fees,opex,debt,operating:rev.gross-rev.fees-opex,cash:rev.gross-rev.fees-opex-debt};
   }
   function lmpCheck(t=taxCompute()){
@@ -1827,6 +1855,7 @@
     if(ready)n.push("Omzetbron: "+revenueCompute().label+".");
     if(sc.amount!==null)n.push("Na berekende sociale heffing, vóór inkomstenbelasting en overige heffingen: "+fmtEUR(cf.cash-sc.amount)+".");
     if(be)n.push("Indicatieve break-evenbezetting vóór heffingen: "+be.occ.toFixed(1).replace(".",",")+"%"+(be.possible?".":" — niet haalbaar binnen de beschikbare nachten."));
+    if(proratieTekst())n.push(proratieTekst());
     n.push("Netto na alle heffingen is niet vastgesteld.");
     $("dashNote").textContent=n.join(" ");
     const needs={t1:!hasTab1()||!hasLocation(),t2:!hasTab2(),t3:!hasTab3(),t4:!revenueReady()||state.tax.socialMode==="",t5:!marketingReady(),t6:true};
@@ -1842,11 +1871,13 @@
     const social=socialCompute();
     const rOk=revenueReady(), kOk=hasTab3(), mOk=marketingReady()&&hasTab2()&&kOk;
     // Bedragen zonder bevestigde bron tonen "Nog open", zoals het dashboard (geen voorbeeldwaarde als kerncijfer).
-    const rows=[["Brutoomzet",c.gross,rOk],["Kanaalkosten",-c.fees,rOk],["Overige jaarlijkse kosten",-c.opex,kOk],["Exploitatieoverschot vóór financiering",c.operating,ready],["Aflossing en rente eerste volledige leningjaar",-c.debt,kOk],["Cashflow vóór inkomstenbelasting en sociale lasten",c.cash,ready]];
+    const rows=[["Brutoomzet",c.gross,rOk],["Kanaalkosten",-c.fees,rOk],[proratieDagen()!==null?"Overige kosten startjaar (naar rato)":"Overige jaarlijkse kosten",-c.opex,kOk],["Exploitatieoverschot vóór financiering",c.operating,ready],[proratieDagen()!==null?"Aflossing en rente startjaar (naar rato)":"Aflossing en rente eerste volledige leningjaar",-c.debt,kOk],["Cashflow vóór inkomstenbelasting en sociale lasten",c.cash,ready]];
     if(social.amount!==null){rows.push(["Berekende sociale heffing (indicatief)",-social.amount,true],["Cashflow na berekende sociale heffing, vóór IR en overige heffingen",c.cash-social.amount,ready]);}
     const be=breakEvenCompute();
     const breakEven=be?'<p class="mini"><strong>Break-even (indicatief, vóór heffingen):</strong> '+be.nights+' verkochte eenheidsnachten · '+be.occ.toFixed(1).replace(".",",")+'% bezetting'+(be.possible?'.':' — niet haalbaar binnen beschikbare nachten.')+' Kosten constant; variabele schoonmaakkosten en afronding per verblijf kunnen afwijken.</p>':'<p class="mini">Break-even: eerst marketing en kosten bevestigen.</p>';
+    const prTxt=proratieTekst();
     return '<div class="alert '+(ready?'':'warn')+'"><strong>'+escapeHtml(rev.label)+'</strong> · '+(ready?'Bevestigde invoer; uitkomst blijft indicatief.':'Voorbeeld / onvolledige invoer; geen besluit op baseren.')+'</div>'+
+      (prTxt?'<div class="alert warn" id="proratieNoteCash"><strong>Startjaar:</strong> '+escapeHtml(prTxt)+'</div>':'')+
       '<table><tbody>'+rows.map(([k,v,ok])=>'<tr><td>'+escapeHtml(k)+'</td><td class="r">'+(ok?fmtEUR(v):'Nog open')+'</td></tr>').join('')+'</tbody></table>'+
       '<p class="mini"><strong>Netto na alle fiscale en sociale lasten: niet vastgesteld.</strong> Geen investeringsuitgaven, btw-afdracht of wijzigingen in werkkapitaal in deze jaarlijkse kasstroom. Kosten zijn constant in de drie scenario’s; pas ze bij afwijkende bezetting aan.</p>'+
       '<table><thead><tr><th>Marketing-scenario</th><th class="r">Cashflow vóór heffingen</th></tr></thead><tbody>'+
@@ -1907,8 +1938,10 @@
     const opex = sumOpex();
     const omzet = revenueCompute().gross;
     const ratio = omzet>0 ? (opex/omzet)*100 : 0;
+    const pr = proratieTekst();
     $("opexSummary").innerHTML = `
-      <strong>OPEX totaal:</strong> ${fmtEUR(opex)}<br>
+      <strong>OPEX totaal:</strong> ${fmtEUR(sumOpexJaar())}<br>
+      ${pr ? `<strong>OPEX startjaar (naar rato):</strong> ${fmtEUR(opex)}<br><span class="mini">${escapeHtml(pr)}</span><br>` : ""}
       <span class="mini">Kostenratio op huidige omzet (Tab 4): <b>${ratio.toFixed(1)}%</b>. Vul minimaal de grote posten; anders wordt régime réel te rooskleurig of te somber.</span>
     `;
   }
@@ -2025,9 +2058,9 @@
         <tbody>
           <tr><td>Omzet</td><td class="r">${fmtEUR(t.omzet)}</td></tr>
           ${rc.valeurLocative>0 ? `<tr><td>Huurwaarde eigen gebruik (LMNP, BOFiP § 59)</td><td class="r">+ ${fmtEUR(rc.valeurLocative)}</td></tr>` : ""}
-          <tr><td>OPEX (Tab 3)</td><td class="r">- ${fmtEUR(sumOpex())}</td></tr>
+          <tr><td>OPEX (Tab 3${proratieDagen()!==null?", startjaar naar rato":""})</td><td class="r">- ${fmtEUR(sumOpex())}</td></tr>
           <tr><td>Kanaalkosten</td><td class="r">- ${fmtEUR(t.rev.fees)}</td></tr>
-          ${rc.interest>0 ? `<tr><td>Leningrente eerste jaar (Tab 3)</td><td class="r">- ${fmtEUR(rc.interest)}</td></tr>` : ""}
+          ${rc.interest>0 ? `<tr><td>Leningrente ${proratieDagen()!==null?"startjaar (naar rato)":"eerste jaar"} (Tab 3)</td><td class="r">- ${fmtEUR(rc.interest)}</td></tr>` : ""}
           <tr><td>Indicatieve afschrijving (Tab 4)</td><td class="r">- ${fmtEUR(t.dep)}</td></tr>
           ${rc.ownUseNotDeductible>0 ? `<tr><td>Niet aftrekbaar deel kosten (eigen gebruik)</td><td class="r">+ ${fmtEUR(rc.ownUseNotDeductible)}</td></tr>` : ""}
           ${rc.depCarry>0 ? `<tr><td>Afschrijving die doorschuift naar volgende jaren</td><td class="r">+ ${fmtEUR(rc.depCarry)}</td></tr>` : ""}
@@ -2050,6 +2083,7 @@
     } else if(t.microAccess.startjaar){
       warnHtml += `<div class="alert ok"><strong>Startjaar:</strong> ${escapeHtml(t.microAccess.note)}</div>`;
     }
+    if(proratieTekst()) warnHtml += `<div class="alert warn"><strong>Startjaar:</strong> ${escapeHtml(proratieTekst())}</div>`;
     const sc = startjaarConflict();
     if(sc) warnHtml += `<div class="alert warn"><strong>Startjaar:</strong> ${escapeHtml(sc)}</div>`;
     if(!inputReady) qualityWarn.push("Bevestig profiel, project, kosten en omzetbron voordat u het resultaat gebruikt.");
@@ -2060,6 +2094,9 @@
     const sw = $("startjaarWarn");
     sw.innerHTML = sc ? escapeHtml(sc) : "";
     sw.style.display = sc ? "block" : "none";
+    const sh = $("startjaarHint"), sht = startjaarHint();
+    sh.textContent = sht;
+    sh.style.display = sht ? "block" : "none";
     $("socialResult").innerHTML=socialHtml(t);
     $("taxResult").innerHTML = `
       <div class="mini"><b>Activiteit:</b> ${escapeHtml(actLabel)}<br>${escapeHtml(microLine)}<br><b>Micro status:</b> ${escapeHtml(microAllowedTxt)}<br><b>${escapeHtml(zTxt)}</b></div>
@@ -2207,7 +2244,7 @@
     const c = state.context, p = state.project, f = state.financials;
     const tax = taxCompute();
     const mkt = marketingCompute();
-    const opex = sumOpex();
+    const opex = sumOpexJaar();
     const capex = sumCapex();
     const loanM = loanMonthlyPayment(Number(f.finLening||0), Number(f.finRente||0), Number(f.finJaren||1));
     const loanY = loanM*12;
@@ -2306,6 +2343,7 @@
       ${taxOk && tax.rc.depCarry>0 ? `<div class="mini" style="margin-top:8px"><b>Afschrijving die doorschuift:</b> ${fmtEUR(tax.rc.depCarry)} gaat niet verloren, maar schuift door naar volgende jaren (art. 39 C, II, 3 CGI).</div>` : ""}
       ${tax.microAccess.note ? `<div class="mini" style="margin-top:8px"><b>Micro-grens:</b> ${escapeHtml(tax.microAccess.note)}</div>` : ""}
       ${(c.residentie==="non") ? `<div class="mini" style="margin-top:8px"><b>Niet-resident, minimumheffing (art. 197 A CGI):</b> ${eur(taxOk,tax.minTax.amount)}. ${minTaxUitleg(tax.minTax)}</div><div class="mini" style="margin-top:8px"><b>Woonstaat:</b> ${escapeHtml(NIETRES_REGEL)}</div>` : ""}
+      ${proratieTekst() ? `<div class="mini" style="margin-top:8px"><b>Startjaar:</b> ${escapeHtml(proratieTekst())}</div>` : ""}
       ${btwWaarschuwingenHtml(tax)}
       <div class="mini" style="margin-top:8px">${escapeHtml(BTW_REGEL)}</div>
       ${state.tax.zfrrOk==="yes" ? `<div class="mini" style="margin-top:8px">${escapeHtml(ZFRR_EXTRA)}</div>` : ""}

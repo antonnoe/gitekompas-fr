@@ -20,6 +20,7 @@ function boot(stored,{failSave=false}={}){
   new Function("window","document","localStorage",expose)(win,doc,ls);
   return {t:win.test,el:id=>elements.get(id),store};
 }
+const cur=new Date().getFullYear();
 let n=0;const ok=(v,m)=>{n++;if(!v)throw Error("FOUT: "+m)};
 const volledig=(t,sociaal="fr")=>{
   Object.assign(t.state.context,{residentie:"fr",sociaal,activiteit:"meuble_classe",start:"2025-01",adres:"test",confirmedAddress:"test",commune:"test",insee:"12345"});
@@ -29,12 +30,12 @@ const volledig=(t,sociaal="fr")=>{
   Object.assign(t.state.tax,{omzetBron:"mid",regime:"micro",omzetVorig:10000,householdScope:"yes",socialMode:"patrimoine"});
 };
 
-// 1. Startjaar (GK-001). Start 2026-07 = 1 juli t/m 31 december = 31+31+30+31+30+31 = 184 dagen.
+// 1. Startjaar (GK-001). Start juli van het huidige jaar = 1 juli t/m 31 december = 31+31+30+31+30+31 = 184 dagen.
 // Geen eigen gebruik, geen blokkade: 184 nachten x 30% = 55,2 -> 55 nachten x 100 = 5.500; commissie 15% = 825.
 {
   const {t,el}=boot({});
   volledig(t);
-  Object.assign(t.state.context,{start:"2026-07"});
+  Object.assign(t.state.context,{start:`${cur}-07`});
   Object.assign(t.state.marketing,{occMid:30,feeAirbnb:15});
   t.state.tax.startjaar="start";
   const m=t.marketingCompute();
@@ -47,18 +48,18 @@ const volledig=(t,sociaal="fr")=>{
   ok(a.startjaar===true&&a.omgerekend===null,"jaarvoorspelling wordt niet omgerekend");
   ok(!/omgerekend naar een vol jaar/i.test(a.note)&&!/21\.8/.test(a.note),"melding noemt geen omgerekende waarde");
   ok(/voorspelling/.test(a.note)&&/365 dagen/.test(a.note),"melding legt kort uit wanneer omrekenen wel geldt");
-  // Startjaar zonder ingevuld veld, alleen uit de startmaand afgeleid: zelfde rekenwerk, plus waarschuwing, niets stilzwijgend gewijzigd.
+  // Startjaar-veld op "nee" terwijl de startmaand dit jaar is: geen stille proratie meer (V5), wel een waarschuwing; niets stilzwijgend gewijzigd.
   t.state.tax.startjaar="nee";
-  ok(t.marketingCompute().availableDays===184,"startmaand in het inkomstenjaar bepaalt de dagen");
+  ok(t.marketingCompute().availableDays===365,"bij nee geen proratie, ook niet stilzwijgend");
   ok(t.startjaarConflict()&&/Tegenstrijdige invoer/.test(t.startjaarConflict()),"waarschuwing bij tegenstrijdige invoer");
   ok(t.state.tax.startjaar==="nee","het veld startjaar is niet aangepast");
   t.renderAll();ok(el("startjaarWarn").innerHTML.includes("Tegenstrijdige"),"waarschuwing zichtbaar in tab 4");
   t.state.tax.startjaar="start";ok(t.startjaarConflict()===null,"geen waarschuwing als de invoer klopt");
   // Start in een eerder jaar: volledig jaar, 365 nachten.
-  t.state.context.start="2025-01";t.state.tax.startjaar="na";
+  t.state.context.start=`${cur-1}-01`;t.state.tax.startjaar="na";
   ok(t.marketingCompute().availableDays===365,"jaar na het startjaar rekent een vol jaar");
   // Werkelijke deelomzet die de gebruiker zelf invoert wel omrekenen: 9.000 over 153 dagen (1 aug t/m 31 dec) -> 9.000 x 365 / 153 = 21.470,59.
-  t.state.context.start="2026-08";t.state.tax.startjaar="start";t.state.tax.omzetBron="manual";t.state.tax.omzet=9000;
+  t.state.context.start=`${cur}-08`;t.state.tax.startjaar="start";t.state.tax.omzetBron="manual";t.state.tax.omzet=9000;
   ok(Math.abs(t.taxCompute().microAccess.omgerekend-21470.59)<0.01,"werkelijke deelomzet wel omgerekend");
 }
 
