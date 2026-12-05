@@ -295,6 +295,7 @@
 
     /* Keuzehulp (WP1): native details, fieldset en radio; geen nieuwe kleuren */
     .hulp-mount{margin:8px 0}
+    .opexkeuze{margin-top:6px}
     details.hulp > summary{min-height:44px;display:flex;align-items:center}
     details.hulp summary:focus-visible,.hulp input:focus-visible,.hulp button:focus-visible,.hulp-uitkomst button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
     .hulp fieldset{border:1px solid var(--line);border-radius:10px;margin:10px 0;padding:6px 12px 10px;min-width:0}
@@ -720,16 +721,16 @@
 
           <div class="card">
             <h3>3B) Jaarlijkse kosten voor alle verhuureenheden samen (OPEX)</h3>
-            <p class="mini">Vul het totaal voor alle eenheden samen in, niet het bedrag per eenheid.</p>
+            <p class="mini">Geef per post aan wat je weet: een bedrag, Niet van toepassing, Werkelijk nul of Dat weet ik nog niet. Standaard vul je het totaal voor alle eenheden samen in; kies je bij een post voor Bedrag is per eenheid, dan vermenigvuldigt de tool het één keer met het aantal eenheden. Een post op Dat weet ik nog niet telt als € 0 mee en maakt het totaal onvolledig.</p>
             <div class="grid2">
-              <div><label for="opexEnergie">Energie/water</label><input id="opexEnergie" type="number" min="0" step="50" value="0"></div>
-              <div><label for="opexInternet">Internet/telefoon</label><input id="opexInternet" type="number" min="0" step="10" value="0"></div>
-              <div><label for="opexVerz">Verzekeringen</label><input id="opexVerz" type="number" min="0" step="50" value="0"></div>
-              <div><label for="opexSchoon">Schoonmaak/linnen</label><input id="opexSchoon" type="number" min="0" step="50" value="0"></div>
-              <div><label for="opexOnderhoud">Onderhoud/kleine reparaties</label><input id="opexOnderhoud" type="number" min="0" step="50" value="0"></div>
-              <div><label for="opexAdmin">Accountant/administratie</label><input id="opexAdmin" type="number" min="0" step="50" value="0"></div>
-              <div><label for="opexCFE">CFE (overschrijfbaar)</label><input id="opexCFE" type="number" min="0" step="50" value="0"></div>
-              <div><label for="opexOverig">Overig</label><input id="opexOverig" type="number" min="0" step="50" value="0"></div>
+              <div><label for="opexEnergie">Energie/water</label><input id="opexEnergie" type="number" min="0" step="50" value="0"><select id="opexSt-opexEnergie" class="opexkeuze" aria-label="Status van de post Energie/water"><option value="onbekend">Dat weet ik nog niet</option><option value="nvt">Niet van toepassing</option><option value="nul">Werkelijk nul</option><option value="ingevuld">Bedrag ingevuld</option></select><select id="opexBs-opexEnergie" class="opexkeuze" aria-label="Bedrag van Energie/water per eenheid of totaal" hidden><option value="totaal">Bedrag is het totaal voor alle eenheden</option><option value="per_eenheid">Bedrag is per eenheid</option></select><p class="mini" id="opexHint-opexEnergie"></p></div>
+              <div><label for="opexInternet">Internet/telefoon</label><input id="opexInternet" type="number" min="0" step="10" value="0"><select id="opexSt-opexInternet" class="opexkeuze" aria-label="Status van de post Internet/telefoon"><option value="onbekend">Dat weet ik nog niet</option><option value="nvt">Niet van toepassing</option><option value="nul">Werkelijk nul</option><option value="ingevuld">Bedrag ingevuld</option></select><select id="opexBs-opexInternet" class="opexkeuze" aria-label="Bedrag van Internet/telefoon per eenheid of totaal" hidden><option value="totaal">Bedrag is het totaal voor alle eenheden</option><option value="per_eenheid">Bedrag is per eenheid</option></select><p class="mini" id="opexHint-opexInternet"></p></div>
+              <div><label for="opexVerz">Verzekeringen</label><input id="opexVerz" type="number" min="0" step="50" value="0"><select id="opexSt-opexVerz" class="opexkeuze" aria-label="Status van de post Verzekeringen"><option value="onbekend">Dat weet ik nog niet</option><option value="nvt">Niet van toepassing</option><option value="nul">Werkelijk nul</option><option value="ingevuld">Bedrag ingevuld</option></select><select id="opexBs-opexVerz" class="opexkeuze" aria-label="Bedrag van Verzekeringen per eenheid of totaal" hidden><option value="totaal">Bedrag is het totaal voor alle eenheden</option><option value="per_eenheid">Bedrag is per eenheid</option></select><p class="mini" id="opexHint-opexVerz"></p></div>
+              <div><label for="opexSchoon">Schoonmaak/linnen</label><input id="opexSchoon" type="number" min="0" step="50" value="0"><select id="opexSt-opexSchoon" class="opexkeuze" aria-label="Status van de post Schoonmaak/linnen"><option value="onbekend">Dat weet ik nog niet</option><option value="nvt">Niet van toepassing</option><option value="nul">Werkelijk nul</option><option value="ingevuld">Bedrag ingevuld</option></select><select id="opexBs-opexSchoon" class="opexkeuze" aria-label="Bedrag van Schoonmaak/linnen per eenheid of totaal" hidden><option value="totaal">Bedrag is het totaal voor alle eenheden</option><option value="per_eenheid">Bedrag is per eenheid</option></select><p class="mini" id="opexHint-opexSchoon"></p></div>
+              <div><label for="opexOnderhoud">Onderhoud/kleine reparaties</label><input id="opexOnderhoud" type="number" min="0" step="50" value="0"><select id="opexSt-opexOnderhoud" class="opexkeuze" aria-label="Status van de post Onderhoud/kleine reparaties"><option value="onbekend">Dat weet ik nog niet</option><option value="nvt">Niet van toepassing</option><option value="nul">Werkelijk nul</option><option value="ingevuld">Bedrag ingevuld</option></select><select id="opexBs-opexOnderhoud" class="opexkeuze" aria-label="Bedrag van Onderhoud/kleine reparaties per eenheid of totaal" hidden><option value="totaal">Bedrag is het totaal voor alle eenheden</option><option value="per_eenheid">Bedrag is per eenheid</option></select><p class="mini" id="opexHint-opexOnderhoud"></p></div>
+              <div><label for="opexAdmin">Accountant/administratie</label><input id="opexAdmin" type="number" min="0" step="50" value="0"><select id="opexSt-opexAdmin" class="opexkeuze" aria-label="Status van de post Accountant/administratie"><option value="onbekend">Dat weet ik nog niet</option><option value="nvt">Niet van toepassing</option><option value="nul">Werkelijk nul</option><option value="ingevuld">Bedrag ingevuld</option></select><select id="opexBs-opexAdmin" class="opexkeuze" aria-label="Bedrag van Accountant/administratie per eenheid of totaal" hidden><option value="totaal">Bedrag is het totaal voor alle eenheden</option><option value="per_eenheid">Bedrag is per eenheid</option></select><p class="mini" id="opexHint-opexAdmin"></p></div>
+              <div><label for="opexCFE">CFE (overschrijfbaar)</label><input id="opexCFE" type="number" min="0" step="50" value="0"><select id="opexSt-opexCFE" class="opexkeuze" aria-label="Status van de post CFE (overschrijfbaar)"><option value="onbekend">Dat weet ik nog niet</option><option value="nvt">Niet van toepassing</option><option value="nul">Werkelijk nul</option><option value="ingevuld">Bedrag ingevuld</option></select><select id="opexBs-opexCFE" class="opexkeuze" aria-label="Bedrag van CFE (overschrijfbaar) per eenheid of totaal" hidden><option value="totaal">Bedrag is het totaal voor alle eenheden</option><option value="per_eenheid">Bedrag is per eenheid</option></select><p class="mini" id="opexHint-opexCFE"></p></div>
+              <div><label for="opexOverig">Overig</label><input id="opexOverig" type="number" min="0" step="50" value="0"><select id="opexSt-opexOverig" class="opexkeuze" aria-label="Status van de post Overig"><option value="onbekend">Dat weet ik nog niet</option><option value="nvt">Niet van toepassing</option><option value="nul">Werkelijk nul</option><option value="ingevuld">Bedrag ingevuld</option></select><select id="opexBs-opexOverig" class="opexkeuze" aria-label="Bedrag van Overig per eenheid of totaal" hidden><option value="totaal">Bedrag is het totaal voor alle eenheden</option><option value="per_eenheid">Bedrag is per eenheid</option></select><p class="mini" id="opexHint-opexOverig"></p></div>
             </div>
 
             <div class="alert" id="opexSummary" aria-live="polite" style="margin-top:12px"></div>
@@ -1372,6 +1373,11 @@
     if(root==="context" && ["start","activiteit"].includes(key)){
       state.tax.zfrrVoorwaarden="unknown";state.tax.zfrrConfirmedV2=false;
     }
+    // Kostenpost: een bedrag boven 0 is ingevuld; weer leeg maken geeft Dat weet ik nog niet (we weten dan niet waarom).
+    if(root==="financials" && OPEX_SLEUTELS.includes(key)){
+      const st=state.financials.opexStatus;
+      if(Number(value)>0) st[key]="ingevuld"; else if(Number(previous)>0||st[key]==="ingevuld") st[key]="onbekend";
+    }
     // Handmatige wijziging van een statusveld: status volgt de waarde (leeg = geen status).
     const pad=root+"."+key;
     if(STATUSVELDEN.includes(pad)) zetStatus(pad,statusVoorWaarde(pad,value));
@@ -1476,6 +1482,14 @@
   ["purchase","purchaseCosts","reserve","capexRenov","capexMeubilair","capexApp","capexZwembad"].forEach(id=>bind(id, "financials."+id, v=>Number(v||0)));
   // Tab3 OPEX
   ["opexEnergie","opexInternet","opexVerz","opexSchoon","opexOnderhoud","opexAdmin","opexCFE","opexOverig"].forEach(id=>bind(id, "financials."+id, v=>Number(v||0)));
+  OPEX_SLEUTELS.forEach(k=>{
+    $("opexSt-"+k).addEventListener("change",()=>{
+      const v=$("opexSt-"+k).value;
+      if(v==="ingevuld"&&!(Number(state.financials[k])>0)){ try{ $(k).focus(); }catch(e){} renderAll(); return; }
+      zetOpexStatus(k,v); renderAll();
+    });
+    $("opexBs-"+k).addEventListener("change",()=>{ zetOpexBasis(k,$("opexBs-"+k).value); renderAll(); });
+  });
   // Tab3 Financing
   ["finEigen","finLening","finJaren"].forEach(id=>bind(id, "financials."+id, v=>Number(v||0)));
   bind("finRente","financials.finRente", v=>Number(v||0));
@@ -1779,11 +1793,47 @@
   }
 
   // --- Calculations ---
-  // Ingevoerde jaarlijkse kosten (volledig jaar).
+  // Kostenchecklist: elke post heeft een status (onbekend, niet van toepassing, werkelijk nul, ingevuld) en een basis (totaal of per eenheid).
+  // Een bedrag boven 0 is altijd "ingevuld". Zonder keuze geldt een 0 na bevestiging van Tab 3 als werkelijk nul, anders als onbekend.
+  const OPEX_LABEL = {opexEnergie:"Energie/water",opexInternet:"Internet/telefoon",opexVerz:"Verzekeringen",opexSchoon:"Schoonmaak/linnen",opexOnderhoud:"Onderhoud/kleine reparaties",opexAdmin:"Accountant/administratie",opexCFE:"CFE",opexOverig:"Overig"};
+  function opexStatusVan(k){
+    if(Number(state.financials[k])>0) return "ingevuld";
+    const st=state.financials.opexStatus[k];
+    if(st==="nvt"||st==="nul"||st==="onbekend") return st;
+    return state.financials.confirmed==="yes" ? "nul" : "onbekend";
+  }
+  function opexBasisVan(k){ return state.financials.opexBasis[k]==="per_eenheid" ? "per_eenheid" : "totaal"; }
+  // Het enige punt waar per eenheid met het aantal eenheden wordt vermenigvuldigd.
+  function opexPost(k){ return Number(state.financials[k]||0)*(opexBasisVan(k)==="per_eenheid"?unitCount():1); }
+  function opexOnbekend(){ return OPEX_SLEUTELS.filter(k=>opexStatusVan(k)==="onbekend"); }
+  function opexOnvolledigTekst(){
+    const o=opexOnbekend();
+    return o.length ? "Onvolledig: "+o.map(k=>OPEX_LABEL[k]).join(", ")+(o.length>1?" staan":" staat")+" op Dat weet ik nog niet en tel"+(o.length>1?"len":"t")+" als € 0 mee. Het kostentotaal en de réel-grondslag zijn een ondergrens en geen vastgestelde uitkomst." : "";
+  }
+  function zetOpexStatus(k,v){
+    if(!OPEX_SLEUTELS.includes(k)||!OPEX_STATUS.includes(v)) return;
+    if(v!=="ingevuld") state.financials[k]=0;
+    state.financials.opexStatus[k]=v;
+    state.financials.confirmed="no";
+  }
+  function zetOpexBasis(k,v){
+    if(!OPEX_SLEUTELS.includes(k)||!OPEX_BASIS.includes(v)) return;
+    state.financials.opexBasis[k]=v;
+    state.financials.confirmed="no";
+  }
+  // Contextafhankelijke aanwijzing per post (geen bedragen).
+  function opexHint(k){
+    const c=state.context,x=state.tax,p=state.project;
+    if(k==="opexEnergie"&&unitCount()>1) return "Meerdere verhuureenheden: kies of je het totaal of het bedrag per eenheid invult.";
+    if(k==="opexCFE") return x.startjaar==="start" ? "Startjaar: voor de CFE kan een vrijstelling gelden (zie het tabblad Compliance). Niet van toepassing is dan mogelijk." : "Zie het tabblad Compliance voor mogelijke vrijstellingen van de CFE.";
+    if(k==="opexAdmin") return x.regime==="reel" ? "Je koos régime réel: een boekhouding is nodig, dus een post voor een comptable of CGA is waarschijnlijk van toepassing." : x.regime==="micro" ? "Je koos micro-BIC: deze kosten tellen in de micro-berekening niet mee; Niet van toepassing kan kloppen." : "Hangt af van je regime (Tab 4): bij régime réel is een comptable gebruikelijk.";
+    if(k==="opexSchoon"&&c.activiteit==="cdh") return "Chambre d’hôtes: ontbijtinkopen en wasserij horen hier of onder Overig.";
+    if(k==="opexOnderhoud"&&p.zwembad==="yes") return "Je hebt een zwembad: onderhoud ervan hoort hier of onder Overig.";
+    return "";
+  }
+  // Ingevoerde jaarlijkse kosten (volledig jaar), per post met de gekozen basis.
   function sumOpexJaar(){
-    const f = state.financials;
-    return Number(f.opexEnergie||0)+Number(f.opexInternet||0)+Number(f.opexVerz||0)+Number(f.opexSchoon||0)+
-           Number(f.opexOnderhoud||0)+Number(f.opexAdmin||0)+Number(f.opexCFE||0)+Number(f.opexOverig||0);
+    return OPEX_SLEUTELS.reduce((a,k)=>a+opexPost(k),0);
   }
   // Kosten voor de berekening: in het startjaar met proratie naar rato van de exploitatiedagen (dagen/365).
   function sumOpex(){ return sumOpexJaar()*proratieFactor(); }
@@ -2560,8 +2610,12 @@
     const omzet = revenueCompute().gross;
     const ratio = omzet>0 ? (opex/omzet)*100 : 0;
     const pr = proratieTekst();
+    const onb=opexOnvolledigTekst();
+    const pe=OPEX_SLEUTELS.filter(k=>opexBasisVan(k)==="per_eenheid"&&unitCount()>1&&Number(state.financials[k])>0);
     $("opexSummary").innerHTML = `
-      <strong>OPEX totaal:</strong> ${fmtEUR(sumOpexJaar())}<br>
+      <strong>OPEX totaal${onb?" (onvolledig, ondergrens)":""}:</strong> ${fmtEUR(sumOpexJaar())}<br>
+      ${onb?`<span class="mini" id="opexOnvolledig"><strong>${escapeHtml(onb)}</strong></span><br>`:""}
+      ${pe.length?`<span class="mini" id="opexPerEenheid">Per eenheid ingevoerd: ${escapeHtml(pe.map(k=>OPEX_LABEL[k]).join(", "))}. Eén keer vermenigvuldigd met ${unitCount()} eenheden.</span><br>`:""}
       ${pr ? `<strong>OPEX startjaar (naar rato):</strong> ${fmtEUR(opex)}<br><span class="mini">${escapeHtml(pr)}</span><br>` : ""}
       <span class="mini">Kostenratio op huidige omzet (Tab 4): <b>${ratio.toFixed(1)}%</b>. Vul minimaal de grote posten; anders wordt régime réel te rooskleurig of te somber.</span>
     `;
@@ -2717,6 +2771,7 @@
     } else if(t.microAccess.startjaar){
       warnHtml += `<div class="alert ok"><strong>Startjaar:</strong> ${escapeHtml(t.microAccess.note)}</div>`;
     }
+    if(opexOnbekend().length) warnHtml += `<div class="alert warn" id="kostenOnvolledig"><strong>Onvolledig:</strong> ${escapeHtml(opexOnvolledigTekst())}</div>`;
     if(proratieTekst()) warnHtml += `<div class="alert warn"><strong>Startjaar:</strong> ${escapeHtml(proratieTekst())}</div>`;
     const sc = startjaarConflict();
     if(sc) warnHtml += `<div class="alert warn"><strong>Startjaar:</strong> ${escapeHtml(sc)}</div>`;
@@ -2919,6 +2974,7 @@
     if(!hasTab3()) miss.push("Kosten en financiering niet bevestigd of ongeldig.");
     if(!revenueReady()) miss.push("Omzetbron niet bevestigd of ongeldig.");
     miss.push("Fiscale en sociale einduitkomst en gemeentelijke verplichtingen niet volledig gevalideerd.");
+    if(opexOnbekend().length) miss.push(opexOnvolledigTekst());
     if(!hasTab1()) miss.push("Context (Tab 1) onvolledig.");
     if(!hasLocation()) miss.push("Locatie (gemeente/INSEE) ontbreekt.");
     const oFilled = [f.opexEnergie,f.opexVerz,f.opexSchoon,f.opexOnderhoud,f.opexCFE].filter(x=>Number(x||0)>0).length;
@@ -2942,7 +2998,7 @@
           <tr><td>CAPEX totaal (renovatie/inrichting)</td><td class="r">${eur(costOk,capex)}</td></tr>
           <tr><td>Startbudget incl. aankoop en reserve</td><td class="r">${eur(costOk,budgetCompute().total)}</td></tr>
           <tr><td>Nog te financieren (min = financiering boven budget)</td><td class="r">${eur(costOk,budgetCompute().gap)}</td></tr>
-          <tr><td>OPEX totaal (jaarlijks)</td><td class="r">${eur(costOk,opex)}</td></tr>
+          <tr><td>OPEX totaal (jaarlijks)${opexOnbekend().length?" (onvolledig: ondergrens)":""}</td><td class="r">${eur(costOk,opex)}</td></tr>
           <tr><td>Leninglast (jaarlijks, scenario)</td><td class="r">${eur(costOk,loanY)}</td></tr>
         </tbody>
       </table>
@@ -3117,6 +3173,12 @@
      "opexEnergie","opexInternet","opexVerz","opexSchoon","opexOnderhoud","opexAdmin","opexCFE","opexOverig",
      "finEigen","finLening","finRente","finJaren"
     ].forEach(id=>setNum(id, state.financials[id]));
+    OPEX_SLEUTELS.forEach(k=>{
+      if($("opexSt-"+k).value!==opexStatusVan(k)) $("opexSt-"+k).value=opexStatusVan(k);
+      if($("opexBs-"+k).value!==opexBasisVan(k)) $("opexBs-"+k).value=opexBasisVan(k);
+      $("opexBs-"+k).hidden=unitCount()<2;
+      const h=opexHint(k); if($("opexHint-"+k).textContent!==h) $("opexHint-"+k).textContent=h;
+    });
 
     // Tab4
     setNum("omzet", state.tax.omzet);
