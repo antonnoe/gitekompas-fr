@@ -14,7 +14,7 @@ if(!script.includes(init))throw Error("test hook missing");
 const FIXTURE=new URL("./fixtures/bedragen-38ea2a0.json",import.meta.url);
 const SCHRIJF=process.argv.includes("--schrijf");
 // De stapfuncties bestaan pas vanaf pakket 1; in de momentopname-stand (38ea2a0) worden ze genegeerd.
-const STAPNAMEN=["STAPPEN","VELD_STAP","HULP_STAP","stapStatus","toonStap","TAB_NAAR_STAP","stapVanHash","huidigeStap","setTab","stapBevestig","stapBevestigd","stapKlaar","stapMelding","stapSamenHtml","renderStapKaders"];
+const STAPNAMEN=["STAPPEN","VELD_STAP","HULP_STAP","stapStatus","toonStap","TAB_NAAR_STAP","stapVanHash","setTab","stapBevestig","stapBevestigd","stapKlaar","stapMelding","stapSamenHtml","renderStapKaders"];
 const expose=script.replace(init,init+'\n  window.test={state,renderAll,applyInput,taxCompute,socialCompute,marketingCompute,cashflowCompute,revenueCompute,fiscalGate,regimeVergelijking,besluitRegels};\n'+STAPNAMEN.map(x=>'  try{window.test.'+x+'='+x+';}catch(e){}').join("\n"));
 
 const RealDate=Date;

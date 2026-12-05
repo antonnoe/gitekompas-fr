@@ -65,6 +65,7 @@
       color:var(--maroon);
     }
     .eyebrow{font-family:Poppins,system-ui,sans-serif;font-size:.8rem;line-height:1.5;color:var(--muted);margin:0 0 4px}
+    .ondertitel{font-family:Poppins,system-ui,sans-serif;font-weight:600;color:var(--maroon);margin:0 0 8px}
     .lead{font-size:1.08rem;line-height:1.6;margin:6px 0 14px}
     .vraagkop{margin:0 0 12px;font-size:1.2rem}
     /* Stapkaders: Dit gaan we doen, Dit hebben we gedaan, Klopt dit? */
@@ -94,7 +95,6 @@
       font-size:.9rem;
     }
     .badge strong{font-family:Poppins, system-ui, sans-serif}
-    .actions{display:flex; gap:10px; flex-wrap:wrap}
     .btn{
       border:1px solid var(--line);
       background:#fff;
@@ -244,10 +244,6 @@
       padding:16px;
       margin:14px 0;
     }
-    .card.soft{
-      border-left-color:var(--warn-line);
-      background:var(--warn-bg);
-    }
     .card.ok{
       border-left-color:var(--ok-line);
       background:var(--ok-bg);
@@ -318,7 +314,7 @@
       #regimeVergelijking td{text-align:left!important;font-size:.9rem}
       #regimeVergelijking td::before{content:attr(data-label);display:block;font-weight:700;font-size:.8rem;color:var(--maroon)}
     }
-    /* WP6: schakelaar begeleiding, open beslissingen, beslissingenblok in het rapport */
+    /* Schakelaar begeleiding, open beslissingen en beslissingenblok in het dossier */
     .schakelaar{display:flex;gap:10px;align-items:center;min-height:44px;margin:4px 0 8px;font-weight:600;cursor:pointer}
     .schakelaar input{width:24px;height:24px;flex:0 0 24px;margin:0;padding:0}
     .schakelaar:focus-within{outline:3px solid var(--gold);outline-offset:2px}
@@ -349,7 +345,6 @@
     .ro-veld .linkknop{display:inline-block;min-height:44px;padding:10px 4px;margin:0;border:0;background:none;color:var(--maroon);font:inherit;font-weight:700;text-decoration:underline;cursor:pointer}
     .ro-veld .linkknop:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
     .veldblok{margin:0 0 14px}
-    body.hulp-uit .hulp-intro{display:none}
     .besluiten{list-style:none;margin:6px 0 12px;padding:0}
     .besluiten li{border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin:0 0 8px;break-inside:avoid;overflow-wrap:anywhere}
     .besluiten .besluit-naam{font-weight:700;font-family:Poppins,system-ui,sans-serif;margin-right:6px}
@@ -406,42 +401,6 @@
       padding:16px;
       margin-top:12px;
     }
-    .report-head{
-      display:flex;
-      align-items:flex-start;
-      justify-content:space-between;
-      gap:12px;
-      flex-wrap:wrap;
-      border-bottom:1px solid var(--line);
-      padding-bottom:10px;
-      margin-bottom:10px;
-    }
-    .report-head .title{
-      font-family:Poppins, system-ui, sans-serif;
-      font-weight:800;
-      color:var(--maroon);
-      font-size:1.15rem;
-      line-height:1.2em;
-    }
-    .pill{
-      display:inline-flex;
-      gap:8px;
-      align-items:center;
-      padding:6px 10px;
-      border-radius:999px;
-      border:1px solid var(--line);
-      background:var(--panel);
-      font-size:.9rem;
-    }
-    .kv{display:grid; grid-template-columns: 1fr 1fr; gap:8px}
-    @media (max-width:720px){ .kv{grid-template-columns:1fr} }
-    .kv div{
-      border:1px solid var(--line);
-      border-radius:10px;
-      padding:10px;
-      background:#fff;
-    }
-    .kv b{display:block; color:var(--maroon); font-family:Poppins, system-ui, sans-serif}
     .footnote{font-size:.9rem; color:#444}
 
     /* Peil-label: stempel bij de uitkomst en voettekstalinea. Alleen zichtbaar als PEIL_LABEL_AAN in peil-config.js true is. */
@@ -548,6 +507,7 @@
       <section id="stap-0" class="stap" aria-labelledby="stap-0-kop">
         <p class="eyebrow">Stap 0 · voorblad</p>
         <h1 id="stap-0-kop" tabindex="-1">GîteKompas – Van eerste idee tot succesvolle exploitatie</h1>
+        <p class="ondertitel">Modulaire exploitatie-assistent in zeven stappen: van situatie tot dossier</p>
         <p class="lead">GîteKompas helpt je als je in Frankrijk een gîte, chambre d’hôtes of andere toeristische verhuur wilt starten of exploiteert. Je beantwoordt per stap een paar vragen. Weet je iets nog niet, dan zeg je dat gewoon: dat komt als open punt in je dossier.</p>
 
         <div class="card" id="stapOverzicht">
@@ -1113,7 +1073,7 @@
           <h2 class="vraagkop">c. Omzet voor de berekening</h2>
           <div class="grid2">
               <div>
-                <label for="omzetBron">Omzetbron voor fiscaliteit en rapport</label>
+                <label for="omzetBron">Omzetbron voor fiscaliteit en dossier</label>
                 <select id="omzetBron"><option value="">Nog niet bevestigd (voorbeeld)</option><option value="manual">Eigen jaaromzet</option><option value="low">Marketing: conservatief</option><option value="mid">Marketing: realistisch</option><option value="high">Marketing: optimistisch</option></select>
               </div><div>
                 <label for="omzet" id="omzetLabel">Eigen brutojaaromzet (incl. doorberekende schoonmaak), excl. btw</label>
@@ -1834,7 +1794,7 @@
     s.vragen.forEach(q=>{ q.veldIds.forEach(id=>{ VELD_STAP[id]=s.nr; }); (q.hulpen||[]).forEach(h=>{ HULP_STAP[h]=s.nr; }); });
     (s.extra||[]).forEach(id=>{ VELD_STAP[id]=s.nr; });
   });
-  // De zeven oude tabs wijzen naar de stap waar hun hoofdinhoud nu staat; setTab blijft als alias bestaan.
+  // Oude tab-ids (t1 t/m t7) wijzen naar de stap waar hun hoofdinhoud nu staat; setTab blijft als alias voor de testhaak.
   const TAB_NAAR_STAP = {t1:1,t2:3,t3:4,t4:6,t5:5,t6:7,t7:7};
   // De zachte aanbevelingen (renderGates) horen bij de inhoud van de stap; de sleutels zijn interne ids.
   const STAP_GATE = {0:null,1:null,2:"t1",3:"t2",4:"t3",5:"t5",6:"t4",7:"t6"};
@@ -2094,7 +2054,6 @@
     if(Object.hasOwn(TAB_NAAR_STAP,tabId)) toonStap(TAB_NAAR_STAP[tabId]);
   }
   let startKlaar=false;
-  function huidigeStap(){ return huidig; }
   function naarHash(){
     const h=Hash.lees(), m=/^#stap-([0-7])$/.exec(h);
     if(m){ if(Number(m[1])!==huidig) toonStap(Number(m[1]),{vanHash:true}); return; }
@@ -3277,7 +3236,7 @@
       '</tbody></table><p class="mini">'+escapeHtml(d.scenarioNoot)+'</p>'+be;
   }
 
-  // Bron van de prijs- en bezettingsaanname met statuslabel en notitie (stap 5 en rapport). Alleen etiketten, nooit een cijfer.
+  // Bron van de prijs- en bezettingsaanname met statuslabel en notitie (stap 5 en dossier). Alleen etiketten, nooit een cijfer.
   function bronRegels(){
     const deel=(naam,pad,sleutel)=>{
       const v=state.marketing[sleutel], n=Object.hasOwn(state.hulp.notitie,pad)?state.hulp.notitie[pad]:"";
@@ -3442,7 +3401,7 @@
     }
   };
 
-  // --- WP6: route, beslissingen en status (één gedeelde bron voor dashboard en rapport) ---
+  // --- Route, beslissingen en status (één gedeelde bron voor dashboard en dossier) ---
   // Route per gebruiker. Alle keuzehulpen staan standaard dicht; regel = de hulpen waarvoor bij een open beslissing een compacte regel met de knop "Help mij kiezen" staat ("alle" = elke hulp).
   const HULP_ROUTE = {
     explore:{regel:["a","b","c","d","e","f","zfrr","btw"]},
@@ -3521,7 +3480,7 @@
     }
     return {id,soort:"hulp",naam:b.naam,stap:b.stap,mount:h.mount,veldId:VELD_ID[b.velden[0]]||VELD_EXTRA_ID[b.velden[0]]||"",status,uitkomst,bronnen:h.bron.map(x=>({t:x.t,d:x.d}))};
   }
-  // Alle beslissingen met status, uitkomst en bron: de enige bron voor de regels in het dashboard en het rapport.
+  // Alle beslissingen met status, uitkomst en bron: de enige bron voor de regels in het dashboard en het dossier.
   function besluitRegels(){
     const rijen=Object.keys(HULP).map(besluitRij).filter(Boolean);
     const loc=hasLocation();
@@ -3538,7 +3497,7 @@
     return rijen;
   }
   const besluitOpen=rijen=>rijen.filter(r=>r.status==="onbekend"||r.status==="voorgenomen");
-  // Eén statusregel: naam en label. Dashboard en rapport gebruiken precies deze functie.
+  // Eén statusregel: naam en label. Dashboard en dossier gebruiken precies deze functie.
   function besluitKortHtml(r){ return `<span class="besluit-naam">${escapeHtml(r.naam)}</span> ${statusBadgeCode(r.status)}`; }
   function besluitBronTekst(r){
     return r.bronnen.map(b=>b.t+(b.d?" (gelezen "+datumNl(b.d)+")":"")).join("; ");
@@ -3553,18 +3512,6 @@
     if(!open.length) return `<strong>Open beslissingen:</strong> geen onbekende of voorgenomen beslissingen.`;
     const groepen=STAPPEN.filter(s=>s.nr>0).map(s=>[s.nr,open.filter(r=>r.stap===s.nr)]).filter(g=>g[1].length);
     return `<strong>Open beslissingen (${open.length}):</strong>`+groepen.map(([n,rs])=>`<h3 class="dash-stapkop">${escapeHtml(stapLabel(n))}</h3><ul class="dash-open">`+rs.map(r=>`<li data-besluit="${escapeHtml(r.id)}" data-status="${r.status}"><button type="button" class="chip" data-ga-stap="${r.stap}" data-ga-hulp="${r.soort==="hulp"?escapeHtml(r.id):""}" data-ga-veld="${escapeHtml(r.veldId)}">${besluitKortHtml(r)}<span class="chip-stap">Stap ${r.stap}</span></button></li>`).join("")+`</ul>`).join("");
-  }
-  function besluitRapportHtml(rijen){
-    const lijst=rs=>rs.length?`<ul class="besluiten">${rs.map(besluitVolHtml).join("")}</ul>`:`<p class="mini muted">Geen.</p>`;
-    const inBer=rijen.filter(r=>["feit","bevestigd","aanname"].includes(r.status));
-    const vg=rijen.filter(r=>r.status==="voorgenomen"), ob=rijen.filter(r=>r.status==="onbekend"), nvt=rijen.filter(r=>r.status==="nvt");
-    const legenda=Object.keys(STATUS).map(c=>`<li>${statusBadgeCode(c)} ${escapeHtml(STATUS_UITLEG[c])}</li>`).join("");
-    return `<p class="mini">Per beslissing staat de uitkomst, de status en de bron. Alleen wat onder In de berekening staat, werkt door in de bedragen; een aanname is daarbij een waarde die je nog niet hebt bevestigd.</p>`+
-      `<h4>In de berekening</h4>${lijst(inBer)}`+
-      `<h4>Niet in de berekening</h4><p class="mini muted">Hiervoor is nog niets vastgesteld of besloten. Voorgenomen en onbekend tellen niet mee als vaststaand gegeven.</p>`+
-      `<h5>Voorgenomen</h5>${lijst(vg)}<h5>Nog onbekend</h5>${lijst(ob)}`+
-      `<h4>Niet van toepassing</h4>${lijst(nvt)}`+
-      `<h4>Betekenis van de statuslabels</h4><ul class="legenda-status">${legenda}</ul>`;
   }
   // Een keuzehulp staat alleen open na een eigen keuze van de gebruiker (hulpOpen); nooit standaard. Er is er hooguit één tegelijk open.
   function hulpIsOpen(id){ return !!hulpOpen[id]; }
@@ -4600,7 +4547,6 @@
     $("sideStatus").innerHTML = `
       <h3>Datacontrole</h3>
       ${items.map(x=>`<div class="alert ${x.cls}" style="margin:10px 0"><strong>${escapeHtml(x.k)}:</strong> ${escapeHtml(x.v)}</div>`).join("")}
-      <div class="mini muted">Tip: als je start in stap 5 of 6, vul later stap 1 tot en met 4 aan en exporteer opnieuw.</div>
     `;
   }
 

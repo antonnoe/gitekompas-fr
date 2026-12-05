@@ -7,7 +7,7 @@ const script=html.match(/<script>\s*([\s\S]*?)<\/script>/)[1];
 const ids=new Set([...html.matchAll(/\bid="([^"]+)"/g)].map(x=>x[1]));
 const init='  load();\n  setTab("t1");\n  renderAll();';
 if(!script.includes(init))throw Error("test hook missing");
-const expose=script.replace(init,init+'\n  window.test={hulpWerk,HULP,HULP_ROUTE,HULP_BESLUIT,HULP_STAP,VELD_STAP,STATUS,STATUS_UITLEG,state,renderAll,applyInput,taxCompute,socialCompute,fiscalGate,marketingCompute,cashflowCompute,besluitRegels,besluitOpen,besluitDashHtml,besluitRapportHtml,hulpHtml,hulpIsOpen,hulpWis,statusBadgeCode,GK};');
+const expose=script.replace(init,init+'\n  window.test={hulpWerk,HULP,HULP_ROUTE,HULP_BESLUIT,HULP_STAP,VELD_STAP,STATUS,STATUS_UITLEG,state,renderAll,applyInput,taxCompute,socialCompute,fiscalGate,marketingCompute,cashflowCompute,besluitRegels,besluitOpen,besluitDashHtml,hulpHtml,hulpIsOpen,hulpWis,statusBadgeCode,GK};');
 
 const RealDate=Date;
 const zetJaar=y=>{globalThis.Date=class extends RealDate{constructor(...a){a.length?super(...a):super(RealDate.UTC(y,5,1))}static now(){return RealDate.UTC(y,5,1)}}};
