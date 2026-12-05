@@ -917,6 +917,14 @@ try {
       ok(await px.locator("#stap-7").isVisible() && await px.locator("#report h2").first().isVisible(), "dossier zichtbaar" + tag);
       ok(!(await px.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth)), "geen horizontale scroll" + tag);
       ok((await px.locator("#report").innerText()).includes("€ 14.600"), "bedrag uit de invoer staat in het dossier" + tag);
+      // V18: elk bijschrift (caption) van een dossiertabel of stap 6-tabel is niet smaller dan de tabel en niet hoger dan een paar regels (op 390 px kromp het tot 13 px).
+      const meetCaptions = async sel => px.evaluate(s => [...document.querySelectorAll(s)].filter(t => t.offsetParent !== null && t.querySelector("caption")).map(t => { const c = t.querySelector("caption").getBoundingClientRect(), q = t.getBoundingClientRect(); return { cap: t.querySelector("caption").textContent.slice(0, 30), w: c.width, h: c.height, tw: q.width }; }), sel);
+      const capsDos = await meetCaptions("#report table");
+      ok(capsDos.length >= 5 && capsDos.every(c => c.w >= c.tw - 4 && c.h < 120), "alle bijschriften in het dossier hebben volle breedte" + tag + ": " + JSON.stringify(capsDos.filter(c => !(c.w >= c.tw - 4 && c.h < 120))));
+      await gaNaarStap(px, 6);
+      const capsS6 = await meetCaptions("#stap-6 table");
+      ok(capsS6.length >= 1 && capsS6.every(c => c.w >= c.tw - 4 && c.h < 120), "alle bijschriften in stap 6 hebben volle breedte" + tag + ": " + JSON.stringify(capsS6));
+      await gaNaarStap(px, 7);
       const kn = await px.evaluate(() => ["btnPrint", "btnKopieer"].map(i => { const r = document.getElementById(i).getBoundingClientRect(); return [r.width, r.height]; }));
       ok(kn.every(([bw, bh]) => bw >= 44 && bh >= 44), "Print en Kopieer zijn minstens 44 px" + tag);
       if (process.env.DOSSIER_SCHERMAFDRUK) await px.screenshot({ path: `${process.env.DOSSIER_SCHERMAFDRUK}/dossier-${w}.png`, fullPage: true });

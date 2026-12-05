@@ -312,6 +312,8 @@
       #regimeVergelijking tr{margin-bottom:12px}
       #regimeVergelijking td{text-align:left!important;font-size:.9rem}
       #regimeVergelijking td::before{content:attr(data-label);display:block;font-weight:700;font-size:.8rem;color:var(--maroon)}
+      /* Een bijschrift van een gestapelde tabel moet volle breedte krijgen; anders krimpt het tot één letter per regel. */
+      #regimeVergelijking caption,.dos-tabel table.stapel caption{display:block;width:100%;box-sizing:border-box}
     }
     /* Schakelaar begeleiding, open beslissingen en beslissingenblok in het dossier */
     .schakelaar{display:flex;gap:10px;align-items:center;min-height:44px;margin:4px 0 8px;font-weight:600;cursor:pointer}
