@@ -151,5 +151,55 @@ zetJaar(2026);
   ok(/<input type="checkbox" id="hulpModus">/.test(html)&&/<label class="schakelaar" for="hulpModus">/.test(html),"schakelaar met label");
 }
 
+// 7. Herstelronde: btw-poort, tabverwijzingen, bron ZFRR, notatie, afgeleide dagen, rapportlabel.
+{
+  // 7a. Elke HULP_BESLUIT-tab komt overeen met de tab waarin de hulp en het veld echt staan (DOM).
+  const panes=[...html.matchAll(/<div id="(t\d)" class="tabpane"/g)].map(m=>[m.index,m[1]]);
+  const paneOf=id=>{const i=html.indexOf('id="'+id+'"');ok(i>=0,"element "+id+" bestaat");let p=null;for(const [x,nm] of panes)if(x<i)p=nm;return p};
+  const {t}=boot();
+  const VELD={"tax.status":"verhuurStatus","tax.regime":"regime","context.soort":"soort","context.classificatie":"classificatie","context.residentie":"residentie","context.sociaal":"sociaal","tax.socialMode":"socialMode","tax.zfrrVoorwaarden":"zfrrVoorwaarden","tax.btwBasis":"btwBasis","marketing.prijsBron":"prijsBron","marketing.bezettingBron":"bezettingBron","tax.depPct":"depPct"};
+  for(const [id,b] of Object.entries(t.HULP_BESLUIT)){
+    ok(paneOf(t.HULP[id].mount)===b.tab,"HULP_BESLUIT."+id+": mount staat in "+b.tab);
+    ok(paneOf(VELD[b.velden[0]])===b.tab,"HULP_BESLUIT."+id+": veld staat in "+b.tab);
+  }
+  ok(t.HULP_BESLUIT.btw.tab==="t5","btw verwijst naar Tab 5");
+  // 7b. btw-poort: hulp Weet ik niet sluit de poort, het veld zelf opent hem; incl blijft blokkeren.
+  const b=boot();volledig(b.t);b.t.state.hulp.modus="uit";
+  ok(b.t.fiscalGate().ok,"basis: poort open");
+  b.t.state.hulp.antw["btw.q1"]="weet_niet";b.t.renderAll();
+  ok(b.t.fiscalGate().reasons.some(r=>r.code==="btwbasis"),"hulp Weet ik niet: poort dicht");
+  const bt=b.t.besluitRegels().find(x=>x.id==="btw");
+  ok(bt.status==="onbekend"&&bt.tab==="t5"&&bt.veldId==="btwBasis","Open beslissingen: btw onbekend, met link naar Tab 5 en het veld");
+  ok(b.el("dashOpen").innerHTML.includes('data-besluit="btw"')&&b.el("dashOpen").innerHTML.includes('data-ga-veld="btwBasis"'),"dashboard toont de btw-regel bij begeleiding uit");
+  ok(b.el("btwPoort").innerHTML.includes("btwBevestig"),"melding met bevestigknop bij het veld");
+  b.t.applyInput("tax","btwBasis","incl");
+  ok(b.t.fiscalGate().reasons.some(r=>r.code==="btw"),"incl blokkeert nog steeds");
+  b.t.applyInput("tax","btwBasis","excl");b.t.renderAll();
+  ok(b.t.fiscalGate().ok,"veld zelf op excl gezet: poort open");
+  ok(b.t.besluitRegels().find(x=>x.id==="btw").status==="bevestigd","status Door gebruiker bevestigd");
+  ok(b.el("btwPoort").innerHTML==="","melding weg na eigen keuze");
+  // Bevestigen zonder te wisselen (standaard excl).
+  const c=boot();volledig(c.t);c.t.state.hulp.antw["btw.q1"]="weet_niet";c.t.state.hulp.status["tax.btwBasis"]="bevestigd";
+  ok(c.t.fiscalGate().ok,"opgeslagen bevestiging van het veld wint van Weet ik niet");
+  ok(c.t.taxCompute().gate.ok,"taxCompute rekent dan door");
+  // 7c. Bron en notatie.
+  ok(!html.includes("75-10 § 250")&&html.includes("BOI-BIC-CHAMP-80-10-75-10 § 260 (minder dan elf werknemers)"),"ZFRR-werknemers: § 260");
+  const txt=t.HULP.zfrr.vragen.find(q=>q.id==="z3").bron;ok(txt.includes("§ 260"),"z3 bron § 260");
+  const mt=boot();volledig(mt.t);mt.t.state.context.residentie="non";mt.t.state.tax.worldIncome=60000;mt.t.state.tax.regime="micro";mt.t.renderAll();
+  const alles=Object.values({a:mt.el("taxResult")?.innerHTML,b:mt.el("report")?.innerHTML,c:mt.el("taxBox")?.innerHTML}).join("");
+  ok(!/\b\d+\.\d{2}%/.test(alles),"geen decimale punt bij procenten in de fiscale tekst");
+  ok(!/\bUw\b|\buw\b/.test(html.match(/function minTaxUitleg[\s\S]*?minTaxBeperkingen\(\)/)[0]),"minimumheffingstekst: geen Uw");
+  // 7d. Afgeleide exploitatiedagen zijn geen feit.
+  const d=boot();volledig(d.t,{start:"2026-09"});d.t.state.tax.startjaar="start";d.t.renderAll();
+  const dg=d.t.besluitRegels().find(x=>x.id==="dagen");
+  ok(dg&&dg.status==="bevestigd"&&/afgeleid uit je/.test(dg.uitkomst)&&!/Rekenregel/.test(dg.bronnen[0].t),"dagen: Door gebruiker bevestigd, afgeleid uit eigen invoer");
+  ok(d.t.besluitRegels().filter(x=>x.status==="feit").every(x=>x.id==="locatie"),"alleen de locatie is Feitelijk vastgesteld");
+  // 7e. Rapportlabel bij proratie.
+  ok(html.includes('"Omzet (exploitatiedagen)":"Omzet (jaar)"'),"rapport: label Omzet (exploitatiedagen) bij proratie");
+  ok(/Omzet \(exploitatiedagen\)/.test(d.el("reportKPIs").innerHTML)&&!/Omzet \(jaar\)/.test(d.el("reportKPIs").innerHTML),"geprorateerd rapport toont Omzet (exploitatiedagen)");
+  const e=boot();volledig(e.t,{start:"2024-12"});e.t.renderAll();
+  ok(/Omzet \(jaar\)/.test(e.el("reportKPIs").innerHTML),"volledig jaar houdt Omzet (jaar)");
+}
+
 console.log("GîteKompas V12: "+n+" controles geslaagd.");
 }finally{globalThis.Date=RealDate;}

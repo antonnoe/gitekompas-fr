@@ -581,6 +581,33 @@ try {
     await cx.close();
   }
 
+
+  // 9. Keurder-scenario btw: hulp Weet ik niet, begeleiding uit, daarna het veld zelf zetten.
+  {
+    const cx = await browser.newContext({ viewport: { width: 1100, height: 900 }, locale: "nl-NL" });
+    const px = await cx.newPage(); px.setDefaultTimeout(5000);
+    const errb = []; px.on("pageerror", e => errb.push(String(e)));
+    await px.route(/^(?!file:)/, r => r.abort());
+    await px.goto(url.href);
+    await px.click('[data-tab="t5"]');
+    await px.click("#hulp-btw summary");
+    await px.check('[data-hulp-focus="btw.q1.weet_niet"]');
+    await px.locator("#hulpModus").focus(); await px.keyboard.press("Space");
+    ok((await px.locator("details.hulp").count()) === 0, "btw-scenario: begeleiding uit, hulp onzichtbaar");
+    const reden = "niet bekend of prijzen en omzet incl. of excl. btw zijn";
+    const poortTekst = async () => { await px.click('[data-tab="t4"]'); const x = await px.locator("#t4").innerText(); await px.click('[data-tab="t5"]'); return x; };
+    ok((await poortTekst()).includes(reden), "btw-scenario: poort dicht door hulp-antwoord Weet ik niet");
+    ok((await px.locator("#dashOpen").innerText()).includes("Btw: prijsbasis"), "btw-scenario: Open beslissingen toont Btw: prijsbasis bij begeleiding uit");
+    await px.locator('#dashOpen button.chip[data-ga-veld="btwBasis"]').click();
+    ok(await px.locator("#t5").isVisible() && await px.evaluate(() => document.activeElement.id) === "btwBasis", "btw-scenario: link gaat naar Tab 5 en het veld btwBasis");
+    await px.selectOption("#btwBasis", "incl");
+    ok(!(await poortTekst()).includes(reden) && (await px.locator("#t4").evaluate(() => document.body.innerText)).includes("Omzet incl. btw is niet omgerekend"), "btw-scenario: incl blokkeert met eigen reden");
+    await px.selectOption("#btwBasis", "excl");
+    ok(!(await poortTekst()).includes(reden) && !(await px.locator("#dashOpen").innerText()).includes("Btw: prijsbasis"), "btw-scenario: eigen keuze excl opent de poortreden en sluit de open beslissing");
+    ok(errb.length === 0, "btw-scenario: geen scriptfouten: " + errb.join("; "));
+    await cx.close();
+  }
+
   ok(errors.length === 0 && errors2.length === 0, "geen scriptfouten: " + errors.concat(errors2).join("; "));
 } finally {
   await browser.close();
