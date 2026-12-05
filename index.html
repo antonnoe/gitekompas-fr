@@ -335,6 +335,10 @@
     .hulp-regel{margin:8px 0 2px}
     /* Keuzehulp bij het veld: een ingeklapte uitleg direct onder het veld; geen zijstap, geen tweede invoer */
     details.hulp[open]{border-left:4px solid var(--gold)}
+    .verder-lezen,.hulp .extern-regel{margin:8px 0}
+    .verder-lezen a,.hulp .extern-regel a{display:inline-flex;align-items:center;min-height:44px}
+    .afleiding{margin:10px 0}
+    .afleiding p{margin:6px 0}
     .sr-only{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
     .hulp .hulp-wat{margin:8px 0 0}
     .hulp .hulp-stand,.hulp .hulp-uit{margin:10px 0}
@@ -533,7 +537,7 @@
             <button type="button" class="journey-choice" data-journey="start" aria-pressed="false"><strong>Ik ga een gîte starten</strong>Begroting, formaliteiten en voorbereiding.</button>
             <button type="button" class="journey-choice" data-journey="operate" aria-pressed="false"><strong>Ik exploiteer al een gîte</strong>Opbrengst, kosten en verbeterkansen.</button>
           </div>
-          <label class="schakelaar" for="hulpModus"><input type="checkbox" id="hulpModus"><span>Begeleiding uit <span class="muted">(verbergt de keuzehulpen en hun uitleg; je antwoorden blijven bewaard)</span></span></label>
+          <label class="schakelaar" for="hulpModus"><input type="checkbox" id="hulpModus"><span>Begeleiding uit <span class="muted">(verbergt de keuzehulpen en hun uitleg; je antwoorden blijven bewaard. De ZFRR-controlelijst blijft staan, want die is zelf de invoer)</span></span></label>
         </div>
 
         <div class="card project-dashboard">
@@ -628,6 +632,7 @@
         <p class="eyebrow">Stap 2 van 7</p>
         <h1 id="stap-2-kop" tabindex="-1">Exploitatie</h1>
         <div class="card stap-doel"><h2 class="vraagkop">Dit gaan we doen</h2><p id="stapDoel-2">We bepalen wat voor verhuur het is, of het geclassificeerd is, waar het object ligt en wanneer je start.</p></div>
+        <p class="mini verder-lezen" id="verderLezen"></p>
           <div class="alert warn" id="gate1" style="display:none"></div>
 
         <div class="card">
@@ -1166,22 +1171,19 @@
             </div>
 <div id="hulp-zfrr" class="hulp-mount"></div>
 <div id="hulp-zfrr-uitkomst" class="hulp-uitkomst" role="status" aria-live="polite"></div>
-            <div class="grid2" style="margin-top:8px">
-              <div>
-                <label for="zfrrVoorwaarden">Alle ZFRR-voorwaarden vervuld (uitkomst van de controlelijst) <span id="statusZfrrVoorwaarden"></span></label>
-                <select id="zfrrVoorwaarden" disabled>
-                  <option value="unknown" selected>Onbekend / nog te verifiëren</option>
-                  <option value="yes">Ja, alle toepasselijke wettelijke voorwaarden gecontroleerd</option>
-                  <option value="no">Nee</option>
-                </select>
-              </div>
-              <div>
-                <label for="zfrrDiensten">Hotelachtige diensten aanwezig (uitkomst van de controlelijst) <span id="statusZfrrDiensten"></span></label>
-                <select id="zfrrDiensten" disabled>
-                  <option value="no" selected>Nee</option>
-                  <option value="yes">Ja</option>
-                </select>
-              </div>
+            <div id="zfrrAfleiding" class="afleiding" aria-live="polite"></div>
+            <div hidden aria-hidden="true">
+              <label for="zfrrVoorwaarden">Alle ZFRR-voorwaarden vervuld (afgeleid uit de controlelijst) <span id="statusZfrrVoorwaarden"></span></label>
+              <select id="zfrrVoorwaarden" disabled tabindex="-1">
+                <option value="unknown" selected>Onbekend / nog te verifiëren</option>
+                <option value="yes">Ja, alle toepasselijke wettelijke voorwaarden gecontroleerd</option>
+                <option value="no">Nee</option>
+              </select>
+              <label for="zfrrDiensten">Hotelachtige diensten aanwezig (afgeleid uit de controlelijst) <span id="statusZfrrDiensten"></span></label>
+              <select id="zfrrDiensten" disabled tabindex="-1">
+                <option value="no" selected>Nee</option>
+                <option value="yes">Ja</option>
+              </select>
             </div>
             <div class="alert" id="zfrrNote" aria-live="polite"></div>
             <div id="resetZfrr" class="alert warn reset-melding" role="status" aria-live="polite" style="display:none"></div>
@@ -1368,6 +1370,9 @@
   const BRON_I = [{t:"Service-Public F23267 (vérifié 13-5-2026): plafonds waartegen je scenario’s toetsen",d:"2026-12-05"},{t:"Service-Public F17452 (vérifié 21-5-2026): btw-franchise",d:"2026-12-05"},{t:"Eigen gegevens: er is geen officiële bron voor prijzen of bezetting",d:"2026-12-05"}];
   const BRON_J = [{t:"Service-Public F32744 (vérifié 15-4-2026)",d:"2026-12-05"},{t:"Art. 39, 1 CGI (rente) en BOFiP BOI-BIC-CHAMP-40-20 (afschrijving bij LMNP)",d:"2026-12-05"},{t:"impots.gouv.fr, Je vends un bien immobilier donné en location meublée (gewijzigd 10-7-2026)",d:"2026-12-05"}];
   // Alle regelinhoud is data: voorwaarden zijn objecten, nooit functies. Getallen staan nooit in een voorwaarde of tekst; ze komen uit GK (peil-config) of HULP_DREMPELS via een token {{g.PAD}} of {{d.SLEUTEL}}.
+  // Externe leeslinks (alleen een link, geen tekst of cijfers uit het artikel). VERDER_LEZEN is de gedeelde lijst voor stap 2 en het dossier.
+  const LINK_ZFRR_AANWERVING = {titel:"Artikel over de sociale vrijstelling bij aanwerving",url:"https://infofrankrijk.com/belastingvoordelen-voor-ondernemers-in-franse-plattelandszones-zfrr/"};
+  const VERDER_LEZEN = [{titel:"Gîte beginnen in Frankrijk",url:"https://infofrankrijk.com/gite-beginnen-in-frankrijk/"}];
   const HULP = {
     a:{mount:"hulp-a",uitkomstMount:"hulp-a-uitkomst",titel:"Help mij kiezen: type activiteit",bron:BRON_A,
       intro:"Beantwoord wat je kunt beantwoorden. Weet je het niet zeker, kies dan \"Weet ik niet\": de hulp doet dan geen voorstel en neemt nooit een gunstige aanname. Er wordt niets ingevuld zonder je klik op \"Gebruik dit\".",
@@ -1575,7 +1580,9 @@
       ],
       buitenRekenmotor:["Kosten van boekhouding of comptable (alleen mee als je ze in stap 4 invult).","Meerwaarde bij verkoop en verliesverrekening.","Totale inkomstenbelasting van het huishouden."]},
     zfrr:{mount:"hulp-zfrr",uitkomstMount:"hulp-zfrr-uitkomst",titel:"Controlelijst ZFRR: voorwaarden en hotelachtige diensten",bron:BRON_ZFRR,
-      intro:"Beantwoord elke voorwaarde met Ja, Nee of Weet ik niet. Eén Nee zet de vrijstelling uit; bij Weet ik niet past de tool de vrijstelling ook niet toe (nooit een gunstige aanname). De tool toetst zelf niets: het zijn jouw antwoorden. Er wordt niets ingevuld zonder je klik op \"Gebruik dit\".",
+      intro:"Beantwoord elke voorwaarde met Ja, Nee of Weet ik niet. Je antwoorden zijn zelf je gegevens: er is geen aparte bevestiging en geen knop om iets over te nemen. Eén Nee zet de vrijstelling uit; bij Weet ik niet blijft de voorwaarde Nog onbekend en past de tool de vrijstelling niet toe (nooit een gunstige aanname). De tool toetst zelf niets: het zijn jouw antwoorden. De zone bevestig je apart, met de officiële simulator.",
+      invoer:true,
+      links:[{kop:"Let op, twee regelingen",tekst:"GîteKompas rekent de belastingvrijstelling op winst. De sociale vrijstelling van werkgeverslasten bij aanwerving is een andere regeling.",link:LINK_ZFRR_AANWERVING}],
       vragen:[
         {id:"z1",type:"jnw",tekst:"Staat je gemeente op de officiële lijst van de zones France Ruralités Revitalisation (FRR of FRR+)?",waarom:"De vrijstelling is zonegebonden: alleen gemeenten op de lijst tellen.",controle:"Zoek je gemeente op in de officiële zonecheck, of in de arrêtés op Légifrance (FRR: arrêté van 19 juni 2024, gewijzigd op 14 april 2025; FRR+: arrêté van 9 juli 2025). De tool toetst de lijst niet; zet daarna bovenaan \"ZFRR bevestigd via officiële simulator\" op Ja.",bron:"BOI-BIC-CHAMP-80-10-75-20 § 40 tot 50"},
         {id:"z2",type:"jnw",tekst:"Is je onderneming tussen 1 juli 2024 en 31 december 2029 opgericht of overgenomen?",waarom:"Alleen oprichting of overname binnen dit tijdvak geeft recht op de vrijstelling. Voor FRR+ gelden eigen perioden.",controle:"Kijk naar de datum van je eerste handelingen als ondernemer, niet naar de datum van inschrijving. De startmaand in stap 2 moet hierbij passen; de tool controleert die maand.",bron:"BOI-BIC-CHAMP-80-10-75-10 § 1 en 30"},
@@ -1592,16 +1599,18 @@
         {als:{all:[{v:"z1",is:"ja"},{v:"z2",is:"ja"},{v:"z3",is:"ja"},{v:"z4",is:"ja"},{v:"z5",is:"ja"},{v:"z6",is:"ja"},{v:"z7",is:"ja"},{v:"d1",is:"nee"}]},alle:true,uitkomst:"diensten_nee"},
         {als:{all:[{v:"z1",is:"ja"},{v:"z2",is:"ja"},{v:"z3",is:"ja"},{v:"z4",is:"ja"},{v:"z5",is:"ja"},{v:"z6",is:"ja"},{v:"z7",is:"ja"},{v:"d1",is:"weet_niet"}]},alle:true,uitkomst:"diensten_open"},
         {als:{all:[{v:"z1",is:"ja"},{v:"z2",is:"ja"},{v:"z3",is:"ja"},{v:"z4",is:"ja"},{v:"z5",is:"ja"},{v:"z6",is:"ja"},{v:"z7",is:"ja"},{v:"d1",is:"ja"}]},alle:true,uitkomst:"compleet"},
+        {als:{all:[{v:"z1",is:"ja"},{v:"z2",is:"ja"},{v:"z3",is:"ja"},{v:"z4",is:"ja"},{v:"z5",is:"ja"},{v:"z6",is:"ja"},{v:"z7",is:"ja"}]},uitkomst:"voorw_ja"},
         {als:{v:"d1",is:"nee"},uitkomst:"diensten_los"},
         {uitkomst:"open"}
       ],
       uitkomsten:{
-        voorw_nee:{kop:"Een voorwaarde is niet vervuld: geen ZFRR-vrijstelling",tekst:"Eén Nee is genoeg: de vrijstelling geldt niet. De tool past haar niet toe. Twijfel je over een antwoord, vraag dan een adviseur of stel een schriftelijke vraag (rescrit) aan de ZFRR-correspondent van de DDFiP.",status:"bevestigd",onzeker:false,doorgifte:[{pad:"tax.zfrrVoorwaarden",waarde:"no",veld:"ZFRR-voorwaarden"}],widget:"zfrrStand"},
-        voorw_open:{kop:"Niet vastgesteld: een voorwaarde is onbekend",tekst:"Bij Weet ik niet past de tool de vrijstelling niet toe. Zoek de gegevens op (zie \"Zo controleer je dit\" bij de vraag). Zekerheid vooraf krijg je met een schriftelijke vraag (rescrit) aan de ZFRR-correspondent van de DDFiP; het antwoord bindt de administratie.",status:"onbekend",onzeker:false,doorgifte:[{pad:"tax.zfrrVoorwaarden",waarde:"unknown",veld:"ZFRR-voorwaarden"}],widget:"zfrrStand"},
-        diensten_nee:{kop:"Voorwaarden vervuld, maar geen hotelachtige diensten: geen vrijstelling",tekst:"Zonder hotelachtige diensten valt je verhuur buiten de vrijstelling. De tool past haar niet toe. Je antwoorden op de overige voorwaarden worden wel doorgegeven.",status:"bevestigd",onzeker:false,doorgifte:[{pad:"tax.zfrrVoorwaarden",waarde:"yes",veld:"ZFRR-voorwaarden"},{pad:"tax.zfrrDiensten",waarde:"no",veld:"Hotelachtige diensten"}],widget:"zfrrStand"},
-        diensten_open:{kop:"Niet vastgesteld: hotelachtige diensten onbekend",tekst:"Je weet niet of je verhuur hotelachtige diensten biedt, dus past de tool de vrijstelling niet toe. Controleer je prijsopbouw en boekingsvoorwaarden.",status:"onbekend",onzeker:false,doorgifte:[{pad:"tax.zfrrVoorwaarden",waarde:"yes",veld:"ZFRR-voorwaarden"},{pad:"tax.zfrrDiensten",waarde:"no",veld:"Hotelachtige diensten",status:"onbekend"}],widget:"zfrrStand"},
-        diensten_los:{kop:"Geen hotelachtige diensten: geen vrijstelling",tekst:"Zonder hotelachtige diensten valt je verhuur buiten de vrijstelling. Beantwoord ook de overige voorwaarden als je het volledige beeld wilt.",status:"bevestigd",onzeker:false,doorgifte:[{pad:"tax.zfrrDiensten",waarde:"no",veld:"Hotelachtige diensten"}],widget:"zfrrStand"},
-        compleet:{kop:"Alle voorwaarden volgens jouw antwoorden vervuld",tekst:"Volgens je eigen antwoorden zijn alle voorwaarden vervuld. De tool kan dat niet controleren en past de vrijstelling pas toe als je ook bovenaan \"ZFRR bevestigd via officiële simulator\" op Ja zet en de startmaand in stap 2 binnen het tijdvak valt. Het resultaat blijft indicatief: zekerheid krijg je alleen met een rescrit.",status:"bevestigd",onzeker:false,doorgifte:[{pad:"tax.zfrrVoorwaarden",waarde:"yes",veld:"ZFRR-voorwaarden"},{pad:"tax.zfrrDiensten",waarde:"yes",veld:"Hotelachtige diensten"}],widget:"zfrrStand"},
+        voorw_ja:{kop:"Alle voorwaarden volgens jouw antwoorden vervuld; diensten nog niet beantwoord",tekst:"Beantwoord ook de vraag over hotelachtige diensten. Zonder die vraag rekent de tool zonder diensten en past de vrijstelling niet toe.",status:"onbekend",onzeker:false,doorgifte:[],widget:"zfrrStand"},
+        voorw_nee:{kop:"Een voorwaarde is niet vervuld: geen ZFRR-vrijstelling",tekst:"Eén Nee is genoeg: de vrijstelling geldt niet. De tool past haar niet toe. Twijfel je over een antwoord, vraag dan een adviseur of stel een schriftelijke vraag (rescrit) aan de ZFRR-correspondent van de DDFiP.",status:"bevestigd",onzeker:false,doorgifte:[],widget:"zfrrStand"},
+        voorw_open:{kop:"Niet vastgesteld: een voorwaarde is onbekend",tekst:"Bij Weet ik niet past de tool de vrijstelling niet toe. Zoek de gegevens op (zie \"Zo controleer je dit\" bij de vraag). Zekerheid vooraf krijg je met een schriftelijke vraag (rescrit) aan de ZFRR-correspondent van de DDFiP; het antwoord bindt de administratie.",status:"onbekend",onzeker:false,doorgifte:[],widget:"zfrrStand"},
+        diensten_nee:{kop:"Voorwaarden vervuld, maar geen hotelachtige diensten: geen vrijstelling",tekst:"Zonder hotelachtige diensten valt je verhuur buiten de vrijstelling. De tool past haar niet toe. Je antwoorden op de overige voorwaarden worden wel doorgegeven.",status:"bevestigd",onzeker:false,doorgifte:[],widget:"zfrrStand"},
+        diensten_open:{kop:"Niet vastgesteld: hotelachtige diensten onbekend",tekst:"Je weet niet of je verhuur hotelachtige diensten biedt, dus past de tool de vrijstelling niet toe. Controleer je prijsopbouw en boekingsvoorwaarden.",status:"onbekend",onzeker:false,doorgifte:[],widget:"zfrrStand"},
+        diensten_los:{kop:"Geen hotelachtige diensten: geen vrijstelling",tekst:"Zonder hotelachtige diensten valt je verhuur buiten de vrijstelling. Beantwoord ook de overige voorwaarden als je het volledige beeld wilt.",status:"bevestigd",onzeker:false,doorgifte:[],widget:"zfrrStand"},
+        compleet:{kop:"Alle voorwaarden volgens jouw antwoorden vervuld",tekst:"Volgens je eigen antwoorden zijn alle voorwaarden vervuld. De tool kan dat niet controleren en past de vrijstelling pas toe als je ook bovenaan \"ZFRR bevestigd via officiële simulator\" op Ja zet en de startmaand in stap 2 binnen het tijdvak valt. Het resultaat blijft indicatief: zekerheid krijg je alleen met een rescrit.",status:"bevestigd",onzeker:false,doorgifte:[],widget:"zfrrStand"},
         open:{kop:"Nog geen uitkomst",tekst:"Beantwoord de vragen hierboven om een voorstel te krijgen.",status:"onbekend",onzeker:false,doorgifte:[]}
       },
       uitleg:[
@@ -2163,10 +2172,15 @@
     if(oud!==""&&oud!==undefined) resetMeldingen.socialMode={pad:"tax.socialMode",oud,reden:Object.hasOwn(RESET_REDEN,reden)?RESET_REDEN[reden]:"je een andere keuze wijzigde"};
     state.tax.socialMode="";
   }
+  // Wat elke wijziging elders ongeldig maakt: de bijbehorende antwoorden op de controlelijst worden gewist (één opslagplaats), de velden volgen daarna uit wat er nog staat.
+  const ZFRR_RESET_VRAGEN={adres:["z1","z4"],gemeentecontrole:["z1","z4"],start:["z2"],activiteit:["z6","d1"]};
   function resetZfrrVoorwaarden(reden){
-    const oud=state.tax.zfrrVoorwaarden;
-    if(oud!=="unknown") resetMeldingen.zfrrVoorwaarden={pad:"tax.zfrrVoorwaarden",oud,reden:Object.hasOwn(RESET_REDEN,reden)?RESET_REDEN[reden]:"je een andere keuze wijzigde"};
-    state.tax.zfrrVoorwaarden="unknown";state.tax.zfrrConfirmedV2=false;
+    const oud=state.tax.zfrrVoorwaarden, oudDiensten=state.tax.zfrrDiensten;
+    const gewist=(Object.hasOwn(ZFRR_RESET_VRAGEN,reden)?ZFRR_RESET_VRAGEN[reden]:[]).filter(q=>Object.hasOwn(state.hulp.antw,"zfrr."+q));
+    gewist.forEach(q=>{ delete state.hulp.antw["zfrr."+q]; });
+    const r=zfrrAfleiden(true);
+    // Een eerder gekozen waarde die terugvalt, of een gewist antwoord, krijgt een zichtbare melding.
+    if(oud!==r.voorwaarden||oudDiensten!==r.diensten||gewist.length) resetMeldingen.zfrrVoorwaarden={pad:"tax.zfrrVoorwaarden",oud,gewist,reden:Object.hasOwn(RESET_REDEN,reden)?RESET_REDEN[reden]:"je een andere keuze wijzigde"};
   }
   // Afgeleide activiteit uit soort en classificatie. Alleen "geclassificeerd" geeft meuble_classe; voorgenomen, geen en nog_niet rekenen als niet geclassificeerd.
   // Leeg of onvolledig geeft "" (stap 1 en 2 zijn dan niet afgerond).
@@ -2239,7 +2253,8 @@
     Object.assign(state.context,{commune:"",insee:"",dep:"",confirmedAddress:""});
     const zone=state.tax.zfrrOk==="yes";
     if(reden){ resetZfrrVoorwaarden(reden); if(zone&&resetMeldingen.zfrrVoorwaarden) resetMeldingen.zfrrVoorwaarden.zone=true; }
-    state.tax.zfrrOk="no";state.tax.zfrrVoorwaarden="unknown";state.tax.zfrrConfirmedV2=false;
+    state.tax.zfrrOk="no";
+    if(!reden){ state.tax.zfrrVoorwaarden="unknown";state.tax.zfrrConfirmedV2=false; }
   }
   $("adres").addEventListener("input", ()=>{
     lookupSequence++; const was=stapWas(); state.context.adres=$("adres").value;
@@ -2428,6 +2443,7 @@
       if(!state.context.confirmedAddress || state.context.confirmedAddress!==state.context.adres) clearLocation();
       migreerNaarV4(s.schema,raw);
       migreerHulpAntwoorden(oudeAntw);
+      zfrrAfwijkingControle();
     }catch(e){}
   }
   // Stapbevestigingen: alleen stap 1, 2 en 6, alleen een ISO-datum (onbekende sleutels, ook __proto__, worden genegeerd).
@@ -3346,7 +3362,7 @@
     // ZFRR: wat de bestaande zfrrBlokkade() nu doet (alleen lezen, geen eigen regel).
     zfrrStand(){
       const b=zfrrBlokkade();
-      const t={zone:"geen vrijstelling, want bovenaan staat \"ZFRR bevestigd via officiële simulator\" op Nee.",voorwaarden:"geen vrijstelling, want de voorwaarden zijn niet als vervuld doorgegeven (veld ZFRR-voorwaarden) of de locatie of startmaand ontbreekt.",periode:"geen vrijstelling, want de startmaand in stap 2 valt buiten het tijdvak voor oprichting of overname.",diensten:"geen vrijstelling, want hotelachtige diensten staan niet op Ja."};
+      const t={zone:"geen vrijstelling, want bovenaan staat \"ZFRR bevestigd via officiële simulator\" op Nee.",voorwaarden:"geen vrijstelling, want volgens je antwoorden zijn niet alle voorwaarden vervuld (of nog niet beantwoord) of de locatie of startmaand ontbreekt.",periode:"geen vrijstelling, want de startmaand in stap 2 valt buiten het tijdvak voor oprichting of overname.",diensten:"geen vrijstelling, want hotelachtige diensten staan niet op Ja."};
       const tekst=b===null?"de vrijstelling volgens het gekozen exploitatiejaar, indicatief, in régime réel.":(Object.hasOwn(t,b)?t[b]:"geen vrijstelling.");
       return `<p class="mini"><strong>Wat de tool nu toepast:</strong> ${escapeHtml(tekst)}</p>`;
     },
@@ -3508,7 +3524,7 @@
     const r=Object.hasOwn(HULP_ROUTE,state.journey)?HULP_ROUTE[state.journey]:null;
     if(!r||hulpIsOpen(id)||!(r.regel==="alle"||(Array.isArray(r.regel)&&r.regel.includes(id)))) return "";
     const rij=besluitRij(id);
-    return rij&&(rij.status==="onbekend"||rij.status==="voorgenomen") ? `<p class="mini hulp-regel" data-hulp-regel="${id}">Nog open: ${besluitKortHtml(rij)} <button type="button" class="btn" data-hulp-act="open" data-hulp="${id}" data-hulp-focus="${id}.open">Help mij kiezen</button></p>` : "";
+    return rij&&(rij.status==="onbekend"||rij.status==="voorgenomen") ? `<p class="mini hulp-regel" data-hulp-regel="${id}">Nog open: ${besluitKortHtml(rij)} <button type="button" class="btn" data-hulp-act="open" data-hulp="${id}" data-hulp-focus="${id}.open">${HULP[id].invoer?"Naar de controlelijst":"Help mij kiezen"}</button></p>` : "";
   }
   // Het veld waar een hulp bij hoort (eerste veld van de beslissing).
   function hulpVeldPad(id){ const b=Object.hasOwn(HULP_BESLUIT,id)?HULP_BESLUIT[id]:null; return b?b.velden[0]:""; }
@@ -3522,6 +3538,11 @@
     return (HULP[id].stand||[]).filter(x=>hulpCond(x.als,{})).map(x=>`<div class="alert ${x.cls||""} hulp-stand"><h4>${escapeHtml(x.kop)}</h4><p>${hulpTekst(x.tekst)}</p>${x.widget&&Object.hasOwn(HULP_WIDGETS,x.widget)?HULP_WIDGETS[x.widget]():""}</div>`).join("");
   }
 
+  // Link naar een artikel op Infofrankrijk: nieuw tabblad met rel=noopener, en dat gezegd voor schermlezers.
+  function externeLinkHtml(l){ return `<a href="${escapeHtml(l.url)}" target="_blank" rel="noopener" title="${escapeHtml(l.titel)}">${escapeHtml(l.titel)}<span class="sr-only"> (opent in een nieuw tabblad)</span></a>`; }
+  function verderLezenHtml(lijst){ return `<strong>Verder lezen:</strong> `+lijst.map(externeLinkHtml).join(" "); }
+  $("verderLezen").innerHTML=verderLezenHtml(VERDER_LEZEN);
+
   function hulpHtml(id){
     const h=HULP[id];
     if(!h||!hulpZichtbaar(id)) return "";
@@ -3534,11 +3555,12 @@
     }).join("");
     const extra=(h.uitleg||[]).map(x=>`<p class="mini"><strong>${escapeHtml(x.kop)}.</strong> ${hulpTekst(x.tekst)}</p>`).join("")+
       (h.buitenRekenmotor?`<p class="mini"><strong>Buiten de rekenmotor van deze tool:</strong></p><ul class="mini">${h.buitenRekenmotor.map(x=>`<li>${hulpTekst(x)}</li>`).join("")}</ul>`:"");
+    const links=(h.links||[]).map(x=>`<p class="mini extern-regel"><strong>${escapeHtml(x.kop)}.</strong> ${hulpTekst(x.tekst)} ${externeLinkHtml(x.link)}</p>`).join("");
     const bronnen=`<p class="mini muted">Bronnen: ${h.bron.map(b=>escapeHtml(b.t)+" (gelezen "+escapeHtml(datumNl(b.d))+")").join("; ")}. Voorlopige, indicatieve uitleg; geen fiscaal of juridisch advies.</p>`;
     const wat=!h.vragen.length ? "" : HULP_LIJSTEN.includes(id)
-      ? `<p class="mini muted hulp-wat">Deze antwoorden bewaart de tool bij je gegevens, als jouw antwoorden op de controlelijst.</p>`
+      ? `<p class="mini muted hulp-wat">${h.invoer?"Deze antwoorden zijn je gegevens: de tool bewaart ze en leidt er direct de ZFRR-voorwaarden uit af. Je hoeft niets over te nemen.":"Deze antwoorden bewaart de tool bij je gegevens, als jouw antwoorden op de controlelijst. Ze geven uitleg en signalen; ze veranderen geen bedrag en vullen geen veld in."}</p>`
       : `<p class="mini muted hulp-wat">Je antwoorden hier worden niet opgeslagen. Het veld verandert pas als je op Gebruik dit klikt.</p>`;
-    return hulpCompactRegel(id)+hulpEerderHtml(id)+`<details class="help hulp" data-hulp="${id}"${hulpIsOpen(id)?" open":""}><summary data-hulp-focus="${id}.summary">${escapeHtml(h.titel)}</summary>${wat}<p class="mini muted">${hulpTekst(h.intro)}</p>${hulpStandHtml(id)}${vragen}${hulpUitkomstHtml(id)}${extra}${bronnen}</details>`;
+    return hulpCompactRegel(id)+hulpEerderHtml(id)+`<details class="help hulp" data-hulp="${id}"${hulpIsOpen(id)?" open":""}><summary data-hulp-focus="${id}.summary">${escapeHtml(h.titel)}</summary>${wat}<p class="mini muted">${hulpTekst(h.intro)}</p>${hulpStandHtml(id)}${links}${vragen}${hulpUitkomstHtml(id)}${extra}${bronnen}</details>`;
   }
   // De uitkomst staat in de uitleg zelf, direct onder de vragen. De enige schrijfactie is de knop Gebruik dit (hulpKies); een uitkomst zonder wijziging toont geen knop.
   function hulpUitkomstHtml(id){
@@ -3554,7 +3576,7 @@
       if(!afwijk.length) veld=`<p class="mini">Het veld staat al zo.</p>`;
       else knop=`<button type="button" class="btn btn-primary" data-hulp-act="gebruik" data-hulp="${id}" data-hulp-focus="${id}.gebruik">Gebruik dit: ${escapeHtml(afwijk.map(d=>besluitWaarde(d.pad,d.waarde)).join("; "))}</button>`;
     }
-    const wis=h.vragen.length?`<button type="button" class="btn" data-hulp-act="wis" data-hulp="${id}" data-hulp-focus="${id}.wis">Wis mijn antwoorden</button>`:"";
+    const wis=Object.keys(hulpOpslag(id)).some(k=>k.startsWith(id+"."))?`<button type="button" class="btn" data-hulp-act="wis" data-hulp="${id}" data-hulp-focus="${id}.wis">Wis mijn antwoorden</button>`:"";
     return `<div class="alert ${cls} hulp-uit"><h4>${escapeHtml(u.kop)} ${statusBadgeCode(u.status)}</h4><p>${hulpTekst(u.tekst)}</p>${widget}${veld}${knop}${wis}</div>`;
   }
   // Gebruik dit: de enige schrijfactie van een keuzehulp, via applyInput (zodat bestaande resets en meldingen blijven werken); status: bevestigd, aanname bij een onzeker antwoord, of de status van de waarde zelf.
@@ -3576,6 +3598,45 @@
   function hulpWis(id){
     const o=hulpOpslag(id);
     Object.keys(o).forEach(k=>{ if(k.startsWith(id+".")) delete o[k]; });
+    if(Object.hasOwn(HULP_AFLEIDING,id)) HULP_AFLEIDING[id]();
+  }
+  // ZFRR: de antwoorden op de controlelijst zijn de invoer; de twee velden zijn daar direct van afgeleid (één opslagplaats, geen tweede invoer).
+  // Eén Nee geeft no (Nee gaat voor Weet ik niet); alle zeven Ja geeft yes; al het andere, ook onbeantwoord en Weet ik niet, geeft unknown (Nog onbekend, nooit gunstig).
+  // Hotelachtige diensten: alleen Ja geeft yes; Nee, Weet ik niet (status Nog onbekend) en onbeantwoord geven no. De zonebevestiging (zfrrOk, officiële simulator) wordt nooit afgeleid.
+  const ZFRR_VOORWAARDEN=["z1","z2","z3","z4","z5","z6","z7"];
+  function zfrrAfleiding(){
+    const a=state.hulp.antw, w=q=>Object.hasOwn(a,"zfrr."+q)?a["zfrr."+q]:undefined;
+    const v=ZFRR_VOORWAARDEN.map(w), d=w("d1");
+    return {
+      beantwoord:v.concat(d).some(x=>x!==undefined),
+      voorwaarden:v.includes("nee")?"no":v.every(x=>x==="ja")?"yes":"unknown",
+      diensten:d==="ja"?"yes":"no",
+      dienstenStatus:d===undefined?"":d==="weet_niet"?"onbekend":"bevestigd"
+    };
+  }
+  // direct=true: zonder applyInput (voor het terugzetten na een wijziging elders, zoals voorheen).
+  function zfrrAfleiden(direct){
+    const r=zfrrAfleiding();
+    if(direct){ state.tax.zfrrVoorwaarden=r.voorwaarden; state.tax.zfrrDiensten=r.diensten; }
+    else{ applyInput("tax","zfrrVoorwaarden",r.voorwaarden); applyInput("tax","zfrrDiensten",r.diensten); }
+    state.tax.zfrrConfirmedV2=r.voorwaarden==="yes";
+    zetStatus("tax.zfrrVoorwaarden",r.beantwoord?statusVoorWaarde("tax.zfrrVoorwaarden",r.voorwaarden):"");
+    zetStatus("tax.zfrrDiensten",r.dienstenStatus);
+    delete resetMeldingen.zfrrVoorwaarden;
+    return r;
+  }
+  const HULP_AFLEIDING={zfrr:()=>{ zfrrAfleiden(); hulpMelding.zfrr="Je gegevens zijn bijgewerkt: ZFRR-voorwaarden "+besluitWaarde("tax.zfrrVoorwaarden")+"; hotelachtige diensten "+besluitWaarde("tax.zfrrDiensten")+"."; }};
+  // Een antwoord op een vraag van een hulp zetten (de enige weg, ook voor tests); bij een controlelijst met afleiding volgt het veld direct.
+  function hulpAntwoordZet(id,vraag,w){
+    hulpOpslag(id)[id+"."+vraag]=w;
+    delete hulpMelding[id];
+    if(Object.hasOwn(HULP_AFLEIDING,id)) HULP_AFLEIDING[id]();
+  }
+  // Na het laden: wijkt het opgeslagen veld af van wat de antwoorden geven, dan blijft het veld staan (de bedragen veranderen niet) en komt er een zichtbare melding met een knop.
+  function zfrrAfwijkingControle(){
+    const r=zfrrAfleiding();
+    if(r.voorwaarden!==state.tax.zfrrVoorwaarden||r.diensten!==state.tax.zfrrDiensten)
+      resetMeldingen.zfrrVoorwaarden={afwijking:true,pad:"tax.zfrrVoorwaarden",oud:state.tax.zfrrVoorwaarden,nieuw:r.voorwaarden,dienstenOud:state.tax.zfrrDiensten,dienstenNieuw:r.diensten};
   }
   const hulpOpen={}, hulpCache={}, hulpMelding={};
   let hulpFocusNa=null;
@@ -3584,8 +3645,7 @@
     if(!t||!t.dataset||!t.dataset.hulp||!t.dataset.q||!Object.hasOwn(HULP,t.dataset.hulp)) return;
     const w=hulpAntwoordGeldig(t.dataset.hulp+"."+t.dataset.q,t.value);
     if(w===undefined) return;
-    hulpOpslag(t.dataset.hulp)[t.dataset.hulp+"."+t.dataset.q]=w;
-    delete hulpMelding[t.dataset.hulp];
+    hulpAntwoordZet(t.dataset.hulp,t.dataset.q,w);
     renderAll();
   }
   // Scrollt naar het veld en geeft het focus (geen modal, niets wordt ingevuld).
@@ -3635,7 +3695,7 @@
       const dd=hulpDetails(id);
       if(dd&&"open" in dd) hulpOpen[id]=!!dd.open;
       // Begeleiding uit verbergt alleen de uitleg; de notitie over een eerder, niet overgenomen resultaat hoort bij het veld en blijft staan.
-      const uitMod=state.hulp.modus==="uit";
+      const uitMod=state.hulp.modus==="uit"&&!h.invoer;
       const html=uitMod?(hulpZichtbaar(id)?hulpEerderHtml(id):""):hulpHtml(id);
       // Het uitkomstvlak is een verborgen live-regio voor schermlezers: het meldt alleen wat Gebruik dit heeft gedaan.
       const uit=(!uitMod&&Object.hasOwn(hulpMelding,id))?`<span class="sr-only">${escapeHtml(hulpMelding[id])}</span>`:"";
@@ -3669,7 +3729,7 @@
     const b=e&&e.target&&e.target.closest?e.target.closest("[data-ga-stap]"):null;
     if(!b) return;
     const hulp=b.dataset.gaHulp, veld=b.dataset.gaVeld;
-    const metHulp=!!(hulp&&Object.hasOwn(HULP,hulp)&&state.hulp.modus!=="uit");
+    const metHulp=!!(hulp&&Object.hasOwn(HULP,hulp)&&(state.hulp.modus!=="uit"||HULP[hulp].invoer));
     // De stap van de hulp (die opent), anders de stap van het veld, anders de stap uit de chip.
     const n=metHulp&&Object.hasOwn(HULP_STAP,hulp) ? HULP_STAP[hulp] : Object.hasOwn(VELD_STAP,veld) ? VELD_STAP[veld] : Number(b.dataset.gaStap);
     toonStap(n,{focus:false});
@@ -3677,18 +3737,21 @@
     renderAll();
     try{
       let el=null;
-      if(hulp&&Object.hasOwn(HULP,hulp)&&state.hulp.modus!=="uit"){ const m=$(HULP[hulp].mount); el=m.querySelector?m.querySelector("summary"):null; }
+      if(metHulp){ const m=$(HULP[hulp].mount); el=m.querySelector?m.querySelector("summary"):null; }
       if(!el&&veld) el=$(veld);
       if(el){ if(el.scrollIntoView) el.scrollIntoView({block:"center"}); el.focus(); }
     }catch(err){}
   });
   // Zichtbare melding op de plek van het veld als een eerder gekozen waarde is teruggezet door een wijziging elders; met een knop naar de hulp (of naar het veld bij begeleiding uit).
   const RESET_PLEK = {socialMode:{mount:"resetSocialMode",hulp:"d2",veld:"socialMode",naam:"Je sociaal regime voor de verhuur",werkwoord:"is"},zfrrVoorwaarden:{mount:"resetZfrr",hulp:"zfrr",veld:"zfrrVoorwaarden",naam:"Je ZFRR-voorwaarden",werkwoord:"zijn"}};
+  const ZFRR_VRAAG_NAAM={z1:"de zone",z2:"de oprichtingsperiode",z4:"de vestiging in de zone",z6:"de nieuwe activiteit",d1:"de hotelachtige diensten"};
   function resetMeldingHtml(k){
     const m=Object.hasOwn(resetMeldingen,k)?resetMeldingen[k]:null, p=RESET_PLEK[k];
     if(!m) return "";
-    const uit=state.hulp.modus==="uit";
-    return `<strong>Teruggezet:</strong> ${escapeHtml(p.naam)} (${escapeHtml(besluitWaarde(m.pad,m.oud))}) ${p.werkwoord} teruggezet omdat ${escapeHtml(m.reden)}; kies opnieuw.${m.zone?" De zonebevestiging bovenaan is ook teruggezet.":""} <button type="button" class="btn" data-reset-hulp="${p.hulp}" data-reset-veld="${p.veld}">${uit?"Naar het veld":"Help mij kiezen"}</button>`;
+    const uit=state.hulp.modus==="uit"&&!HULP[p.hulp].invoer;
+    if(m.afwijking) return `<strong>Let op:</strong> je opgeslagen ZFRR-gegevens (voorwaarden: ${escapeHtml(besluitWaarde("tax.zfrrVoorwaarden",m.oud))}; diensten: ${escapeHtml(besluitWaarde("tax.zfrrDiensten",m.dienstenOud))}) komen niet overeen met je antwoorden op de controlelijst (voorwaarden: ${escapeHtml(besluitWaarde("tax.zfrrVoorwaarden",m.nieuw))}; diensten: ${escapeHtml(besluitWaarde("tax.zfrrDiensten",m.dienstenNieuw))}). De tool rekent met de opgeslagen gegevens; er is niets overschreven. <button type="button" class="btn" data-zfrr-gebruik="1">Gebruik de controlelijst</button> <button type="button" class="btn" data-reset-hulp="${p.hulp}" data-reset-veld="${p.veld}">Naar de controlelijst</button>`;
+    if(m.gewist&&m.gewist.length) return `<strong>Teruggezet:</strong> je antwoorden op de ZFRR-controlelijst over ${escapeHtml(m.gewist.map(q=>ZFRR_VRAAG_NAAM[q]||q).join(", "))} zijn gewist omdat ${escapeHtml(m.reden)}; je ZFRR-voorwaarden staan nu op ${escapeHtml(besluitWaarde(m.pad,state.tax.zfrrVoorwaarden))}.${m.zone?" De zonebevestiging bovenaan is ook teruggezet.":""} Beantwoord die vragen opnieuw. <button type="button" class="btn" data-reset-hulp="${p.hulp}" data-reset-veld="${p.veld}">Naar de controlelijst</button>`;
+    return `<strong>Teruggezet:</strong> ${escapeHtml(p.naam)} (${escapeHtml(besluitWaarde(m.pad,m.oud))}) ${p.werkwoord} teruggezet omdat ${escapeHtml(m.reden)}; kies opnieuw.${m.zone?" De zonebevestiging bovenaan is ook teruggezet.":""} <button type="button" class="btn" data-reset-hulp="${p.hulp}" data-reset-veld="${p.veld}">${uit?"Naar het veld":HULP[p.hulp].invoer?"Naar de controlelijst":"Help mij kiezen"}</button>`;
   }
   // Een veld dat in een andere stap wordt ingevuld, staat hier alleen als tekst met een knop naar de plek: één invoerplek per beslissing.
   function renderLeesRegels(){
@@ -3705,10 +3768,12 @@
     });
   }
   Object.values(RESET_PLEK).forEach(p=>$(p.mount).addEventListener("click",e=>{
+    const g=e&&e.target&&e.target.closest?e.target.closest("[data-zfrr-gebruik]"):null;
+    if(g){ zfrrAfleiden(); hulpMelding.zfrr="Je gegevens zijn bijgewerkt volgens de controlelijst."; renderAll(); return; }
     const b=e&&e.target&&e.target.closest?e.target.closest("[data-reset-hulp]"):null;
     if(!b||!Object.hasOwn(HULP,b.dataset.resetHulp)) return;
     const id=b.dataset.resetHulp;
-    if(state.hulp.modus==="uit"){ naarVeld(b.dataset.resetVeld); return; }
+    if(state.hulp.modus==="uit"&&!HULP[id].invoer){ naarVeld(b.dataset.resetVeld); return; }
     hulpOpenen(id); hulpFocusNa={summary:id}; renderAll();
   }));
   ["startConflict","startjaarWarn"].forEach(id=>$(id).addEventListener("click",e=>{
@@ -3805,11 +3870,20 @@
     `;
   }
 
+  // Wat de controlelijst nu aan de tool doorgeeft (alleen lezen). Een waarde zonder antwoord is Nog onbekend, nooit gunstig.
+  function zfrrAfleidingHtml(){
+    const voorw=state.tax.zfrrVoorwaarden, dien=state.tax.zfrrDiensten;
+    const bVoorw=voorw==="unknown"?statusBadgeCode("onbekend"):statusBadge("tax.zfrrVoorwaarden");
+    const dienOpen=dien==="no"&&!Object.hasOwn(state.hulp.status,"tax.zfrrDiensten");
+    const wDien=dienOpen?"nog niet beantwoord; de tool rekent zonder hotelachtige diensten":besluitWaarde("tax.zfrrDiensten");
+    const bDien=dienOpen?statusBadgeCode("onbekend"):statusBadge("tax.zfrrDiensten");
+    return `<p><strong>Wat de controlelijst nu aan de tool doorgeeft:</strong></p><p>Voorwaarden: ${escapeHtml(besluitWaarde("tax.zfrrVoorwaarden"))} ${bVoorw}</p><p>Hotelachtige diensten: ${escapeHtml(wDien)} ${bDien}</p><p class="mini muted">De zone bevestig je apart bovenaan, met de officiële simulator; de controlelijst doet dat nooit voor je.</p>`;
+  }
   function renderZFrrControls(){
     const ok = state.tax.zfrrOk==="yes";
     $("zfrrYear").disabled = !ok;
-    $("zfrrDiensten").disabled = !ok;
-    $("zfrrVoorwaarden").disabled = !ok;
+    $("zfrrDiensten").disabled = true;
+    $("zfrrVoorwaarden").disabled = true;
     const note = $("zfrrNote");
     const blok = zfrrBlokkade();
     const extra = " "+escapeHtml(ZFRR_EXTRA);
@@ -4326,6 +4400,7 @@
     [["prijsNotitie","marketing.prijsBron"],["bezettingNotitie","marketing.bezettingBron"]].forEach(([id,pad])=>{ const n=Object.hasOwn(state.hulp.notitie,pad)?state.hulp.notitie[pad]:""; if($(id).value!==n) $(id).value=n; });
     $("statusPrijsBron").innerHTML=statusBadge("marketing.prijsBron");
     $("statusBezettingBron").innerHTML=statusBadge("marketing.bezettingBron");
+    $("zfrrAfleiding").innerHTML=zfrrAfleidingHtml();
     $("statusZfrrVoorwaarden").innerHTML=statusBadge("tax.zfrrVoorwaarden");
     $("statusZfrrDiensten").innerHTML=state.tax.zfrrDiensten==="yes"||Object.hasOwn(state.hulp.status,"tax.zfrrDiensten")?statusBadge("tax.zfrrDiensten"):"";
     // Afschrijving: een niet ingevuld veld is altijd Nog onbekend, nooit een standaardwaarde.

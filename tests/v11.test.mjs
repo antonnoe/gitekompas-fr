@@ -7,7 +7,7 @@ const script=html.match(/<script>\s*([\s\S]*?)<\/script>/)[1];
 const ids=new Set([...html.matchAll(/\bid="([^"]+)"/g)].map(x=>x[1]));
 const init='  load();\n  setTab("t1");\n  renderAll();';
 if(!script.includes(init))throw Error("test hook missing");
-const expose=script.replace(init,init+'\n  window.test={HULP_CALC,HULP,HULP_DREMPELS,STATUSVELDEN,ENUMS,state,renderAll,applyInput,taxCompute,socialCompute,fiscalGate,zfrrBlokkade,marketingCompute,cashflowCompute,breakEvenCompute,hulpUitkomst,hulpUitkomstHtml,hulpHtml,hulpKies,hulpWerk,hulpTekst,hulpWis,statusVan,statusBadge,bronRegelHtml,GK};');
+const expose=script.replace(init,init+'\n  window.test={HULP_CALC,HULP,HULP_DREMPELS,STATUSVELDEN,ENUMS,state,renderAll,applyInput,taxCompute,socialCompute,fiscalGate,zfrrBlokkade,marketingCompute,cashflowCompute,breakEvenCompute,hulpUitkomst,hulpUitkomstHtml,hulpHtml,hulpKies,hulpWerk,hulpTekst,hulpWis,hulpAntwoordZet,zfrrAfleiding,HULP_AFLEIDING,statusVan,statusBadge,bronRegelHtml,GK};');
 
 const RealDate=Date;
 const zetJaar=y=>{globalThis.Date=class extends RealDate{constructor(...a){a.length?super(...a):super(RealDate.UTC(y,5,1))}static now(){return RealDate.UTC(y,5,1)}}};
@@ -26,7 +26,8 @@ const has=(s,x,m)=>ok(String(s).includes(x),m+" (mist: "+x+")");
 const hasNot=(s,x,m)=>ok(!String(s).includes(x),m+" (staat er toch in: "+x+")");
 const strip=s=>String(s).replace(/<[^>]*>/g,"").replace(/&amp;/g,"&").replace(/&#39;|&#x27;|&#039;/g,"'");
 const codes=t=>t.fiscalGate().reasons.map(r=>r.code);
-const antwoord=(t,id,o)=>{t.state.hulp.antw={};Object.entries(o).forEach(([q,v])=>{t.state.hulp.antw[id+"."+q]=v;});return t.hulpUitkomst(id);};
+// Antwoorden zetten via dezelfde weg als de pagina (hulpAntwoordZet); bij ZFRR volgen de velden daar direct uit (pakket 4).
+const antwoord=(t,id,o)=>{t.hulpWis(id);Object.entries(o).forEach(([q,v])=>{if(v!==undefined)t.hulpAntwoordZet(id,q,v);});return t.hulpUitkomst(id);};
 const dg=u=>u.doorgifte.map(d=>d.pad+"="+d.waarde).join(",");
 const Z=["z1","z2","z3","z4","z5","z6","z7"];
 const zAlles=(v,d1="ja")=>Object.assign(Object.fromEntries(Z.map(q=>[q,v])),{d1});
@@ -88,49 +89,40 @@ zetJaar(2026);
   ok(!html.includes("Alle toepasselijke wettelijke ZFRR-voorwaarden bevestigd (waaronder"),"lange bevestigingsvraag is vervangen");
 }
 
-// 2. ZFRR: één nee, weet niet, alles ja; nooit gunstig; pas toegepast als de voorwaarden voldoende zijn vastgesteld.
+// 2. ZFRR (pakket 4): de antwoorden zijn zelf de invoer; de velden volgen er direct uit. Één nee, weet niet, alles ja; nooit gunstig; pas toegepast als de voorwaarden voldoende zijn vastgesteld.
 {
   const {t}=boot();
   volledig(t);t.state.tax.zfrrOk="yes";
-  const basis=JSON.stringify(t.taxCompute().zP);
   ok(t.zfrrBlokkade()==="voorwaarden"&&t.taxCompute().zP===0,"zonder bevestigde voorwaarden geen vrijstelling (bestaande regel)");
   let u=antwoord(t,"zfrr",zAlles("ja"));
-  ok(u.key==="compleet"&&dg(u)==="tax.zfrrVoorwaarden=yes,tax.zfrrDiensten=yes","alle voorwaarden en diensten Ja: voorstel yes en yes");
-  ok(t.state.tax.zfrrVoorwaarden==="unknown"&&t.zfrrBlokkade()==="voorwaarden"&&t.taxCompute().zP===0,"antwoorden zonder klik passen niets toe");
-  t.hulpKies("zfrr");
-  ok(t.state.tax.zfrrVoorwaarden==="yes"&&t.state.tax.zfrrConfirmedV2===true&&t.state.tax.zfrrDiensten==="yes","Neem over zet voorwaarden en diensten op yes en zfrrConfirmedV2");
-  ok(t.zfrrBlokkade()===null&&t.taxCompute().zP>0,"nu is de vrijstelling toepasbaar (alle voorwaarden vastgesteld)");
+  ok(u.key==="compleet"&&u.doorgifte.length===0,"alle voorwaarden en diensten Ja: uitkomst compleet, geen Neem over (geen doorgifte)");
+  ok(t.state.tax.zfrrVoorwaarden==="yes"&&t.state.tax.zfrrConfirmedV2===true&&t.state.tax.zfrrDiensten==="yes","de antwoorden zetten voorwaarden en diensten direct op yes en zfrrConfirmedV2");
+  ok(t.zfrrBlokkade()===null&&t.taxCompute().zP>0,"nu is de vrijstelling toepasbaar (alle voorwaarden vastgesteld, zone apart bevestigd)");
   ok(t.state.hulp.status["tax.zfrrVoorwaarden"]==="bevestigd"&&t.statusVan("tax.zfrrDiensten")==="bevestigd","statuslabels Door gebruiker bevestigd");
   has(strip(t.hulpUitkomstHtml("zfrr")),"Wat de tool nu toepast: de vrijstelling volgens","widget toont dat de vrijstelling wordt toegepast");
+  hasNot(t.hulpUitkomstHtml("zfrr"),'data-hulp-act="gebruik"',"geen knop Gebruik dit bij de controlelijst");
   // Eén Nee op een willekeurige voorwaarde zet ZFRR uit.
   for(const q of Z){
     const a=zAlles("ja");a[q]="nee";u=antwoord(t,"zfrr",a);
-    ok(u.key==="voorw_nee"&&dg(u)==="tax.zfrrVoorwaarden=no","één Nee bij "+q+": voorwaarden no");
-    t.hulpKies("zfrr");ok(t.state.tax.zfrrVoorwaarden==="no"&&t.zfrrBlokkade()==="voorwaarden"&&t.taxCompute().zP===0,"na Neem over bij Nee in "+q+": geen vrijstelling");
-    t.applyInput("tax","zfrrVoorwaarden","yes");ok(t.zfrrBlokkade()===null,"handmatig herstel voor de volgende ronde");
+    ok(u.key==="voorw_nee"&&t.state.tax.zfrrVoorwaarden==="no"&&t.zfrrBlokkade()==="voorwaarden"&&t.taxCompute().zP===0,"één Nee bij "+q+": voorwaarden no, geen vrijstelling");
   }
   // Weet ik niet is nooit gunstig.
   for(const q of Z){
     const a=zAlles("ja");a[q]="weet_niet";u=antwoord(t,"zfrr",a);
-    ok(u.key==="voorw_open"&&u.status==="onbekend"&&dg(u)==="tax.zfrrVoorwaarden=unknown","Weet ik niet bij "+q+": voorwaarden onbekend");
-    t.hulpKies("zfrr");ok(t.state.tax.zfrrVoorwaarden==="unknown"&&t.state.tax.zfrrConfirmedV2===false&&t.taxCompute().zP===0&&t.statusVan("tax.zfrrVoorwaarden")==="onbekend","na Neem over bij Weet ik niet in "+q+": geen vrijstelling, status Nog onbekend");
-    t.applyInput("tax","zfrrVoorwaarden","yes");
+    ok(u.key==="voorw_open"&&u.status==="onbekend"&&t.state.tax.zfrrVoorwaarden==="unknown"&&t.state.tax.zfrrConfirmedV2===false&&t.taxCompute().zP===0&&t.statusVan("tax.zfrrVoorwaarden")==="onbekend","Weet ik niet bij "+q+": unknown, geen vrijstelling, status Nog onbekend");
   }
   // Nee gaat voor Weet ik niet.
-  const mix=zAlles("ja");mix.z1="weet_niet";mix.z2="nee";ok(antwoord(t,"zfrr",mix).key==="voorw_nee","Nee gaat voor Weet ik niet");
+  const mix=zAlles("ja");mix.z1="weet_niet";mix.z2="nee";ok(antwoord(t,"zfrr",mix).key==="voorw_nee"&&t.state.tax.zfrrVoorwaarden==="no","Nee gaat voor Weet ik niet");
   // Diensten: nee of weet niet geeft nooit een vrijstelling en nooit een gunstige waarde.
-  t.applyInput("tax","zfrrDiensten","yes");t.applyInput("tax","zfrrVoorwaarden","yes");
-  u=antwoord(t,"zfrr",zAlles("ja","nee"));ok(u.key==="diensten_nee"&&dg(u)==="tax.zfrrVoorwaarden=yes,tax.zfrrDiensten=no","alle voorwaarden Ja maar geen diensten: diensten no");
-  t.hulpKies("zfrr");ok(t.state.tax.zfrrDiensten==="no"&&t.zfrrBlokkade()==="diensten"&&t.taxCompute().zP===0,"zonder diensten geen vrijstelling");
-  t.applyInput("tax","zfrrDiensten","yes");
-  u=antwoord(t,"zfrr",zAlles("ja","weet_niet"));ok(u.key==="diensten_open"&&u.status==="onbekend","diensten Weet ik niet: Nog onbekend");
-  t.hulpKies("zfrr");ok(t.state.tax.zfrrDiensten==="no"&&t.statusVan("tax.zfrrDiensten")==="onbekend"&&t.taxCompute().zP===0,"diensten Weet ik niet: veld no met status Nog onbekend, geen vrijstelling");
-  // Alleen diensten beantwoord: geen uitspraak over de voorwaarden.
-  u=antwoord(t,"zfrr",{d1:"nee"});ok(u.key==="diensten_los"&&dg(u)==="tax.zfrrDiensten=no","alleen diensten Nee: raakt de voorwaarden niet");
-  u=antwoord(t,"zfrr",Object.assign(zAlles("ja"),{d1:undefined}));ok(u.key==="open"&&u.doorgifte.length===0,"nog niet alles beantwoord: geen uitkomst en geen doorgifte");
-  u=antwoord(t,"zfrr",{});ok(u===null,"zonder antwoorden geen uitkomst");
-  // De zone blijft een eigen bevestiging van de gebruiker: de hulp zet zfrrOk nooit.
-  const b=boot().t;volledig(b);antwoord(b,"zfrr",zAlles("ja"));b.hulpKies("zfrr");
+  u=antwoord(t,"zfrr",zAlles("ja","nee"));ok(u.key==="diensten_nee"&&t.state.tax.zfrrVoorwaarden==="yes"&&t.state.tax.zfrrDiensten==="no"&&t.zfrrBlokkade()==="diensten"&&t.taxCompute().zP===0,"alle voorwaarden Ja maar geen diensten: diensten no, geen vrijstelling");
+  u=antwoord(t,"zfrr",zAlles("ja","weet_niet"));ok(u.key==="diensten_open"&&u.status==="onbekend"&&t.state.tax.zfrrDiensten==="no"&&t.statusVan("tax.zfrrDiensten")==="onbekend"&&t.taxCompute().zP===0,"diensten Weet ik niet: veld no met status Nog onbekend, geen vrijstelling");
+  // Alleen diensten beantwoord: de voorwaarden blijven onbekend (nooit gunstig).
+  u=antwoord(t,"zfrr",{d1:"nee"});ok(u.key==="diensten_los"&&t.state.tax.zfrrVoorwaarden==="unknown"&&t.state.tax.zfrrDiensten==="no","alleen diensten Nee: voorwaarden blijven onbekend");
+  u=antwoord(t,"zfrr",Object.assign(zAlles("ja"),{d1:undefined}));ok(u.key==="voorw_ja"&&u.status==="onbekend"&&t.state.tax.zfrrVoorwaarden==="yes"&&t.state.tax.zfrrDiensten==="no"&&t.zfrrBlokkade()==="diensten","diensten nog niet beantwoord: voorwaarden yes, diensten no, nog geen vrijstelling");
+  u=antwoord(t,"zfrr",{z1:"ja",z2:"ja"});ok(u.key==="open"&&t.state.tax.zfrrVoorwaarden==="unknown"&&t.zfrrBlokkade()==="voorwaarden","halve lijst: geen uitkomst, voorwaarden onbekend");
+  u=antwoord(t,"zfrr",{});ok(u===null&&t.state.tax.zfrrVoorwaarden==="unknown"&&t.state.tax.zfrrDiensten==="no"&&!Object.hasOwn(t.state.hulp.status,"tax.zfrrVoorwaarden"),"zonder antwoorden geen uitkomst en terug naar de beginstand");
+  // De zone blijft een eigen bevestiging van de gebruiker: de lijst zet zfrrOk nooit.
+  const b=boot().t;volledig(b);antwoord(b,"zfrr",zAlles("ja"));
   ok(b.state.tax.zfrrOk==="no"&&b.zfrrBlokkade()==="zone"&&b.taxCompute().zP===0,"zonder eigen bevestiging van de zone (simulator) nooit een vrijstelling");
   has(strip(b.hulpUitkomstHtml("zfrr")),"ZFRR bevestigd via officiële simulator","uitkomst wijst naar de zonecheck");
   // Bronnen en teksten zichtbaar.
@@ -258,10 +250,10 @@ zetJaar(2026);
     antwoord(t,"afschr",{q1:"nee",q2:"nee",q3:"ja"});antwoord(t,"btw",{q2:"ja",q3:"ja"});
     ok(som(t)===voor,"bedragen identiek na bronnen, notitie, afschrijving- en btw-antwoorden: "+[soort,klas,regime,res]);
     // ZFRR met Nee verandert niets aan een profiel zonder ZFRR; met bevestigde voorwaarden en zone verandert de regel van de bestaande rekenmotor.
-    antwoord(t,"zfrr",zAlles("ja","nee"));t.hulpKies("zfrr");ok(JSON.parse(som(t)).tax.zP===0,"geen ZFRR zonder zone en diensten");
+    antwoord(t,"zfrr",zAlles("ja","nee"));ok(JSON.parse(som(t)).tax.zP===0,"geen ZFRR zonder zone en diensten");
   }
   // Alle nieuwe velden overleven opslaan en laden.
-  const a=boot();volledig(a.t);antwoord(a.t,"zfrr",zAlles("ja"));a.t.hulpKies("zfrr");a.t.applyInput("marketing","prijsBron","aanname");a.t.state.hulp.notitie["marketing.prijsBron"]="kort";a.t.renderAll();
+  const a=boot();volledig(a.t);antwoord(a.t,"zfrr",zAlles("ja"));a.t.applyInput("marketing","prijsBron","aanname");a.t.state.hulp.notitie["marketing.prijsBron"]="kort";a.t.renderAll();
   const b=boot(a.store.gitekompas_v1).t;
   ok(b.state.tax.zfrrVoorwaarden==="yes"&&b.state.marketing.prijsBron==="aanname"&&b.state.hulp.notitie["marketing.prijsBron"]==="kort"&&b.statusVan("marketing.prijsBron")==="aanname","nieuwe velden en statussen blijven na herladen");
   // renderAll wijzigt de toestand niet.

@@ -91,7 +91,8 @@ zetJaar(2026);
 {
   const {t,el}=boot();volledig(t);
   t.state.hulp.status["tax.btwBasis"]="onbekend";t.state.hulp.modus="uit";t.renderAll();
-  for(const id of Object.keys(t.HULP))ok(!/<details/.test(el(t.HULP[id].mount).innerHTML),"modus uit: geen uitleg in "+id);
+  // De ZFRR-controlelijst is zelf de invoer (pakket 4) en blijft ook bij begeleiding uit staan; alle andere hulpen verdwijnen.
+  for(const id of Object.keys(t.HULP))ok(t.HULP[id].invoer?/<details/.test(el(t.HULP[id].mount).innerHTML):!/<details/.test(el(t.HULP[id].mount).innerHTML),"modus uit: "+(t.HULP[id].invoer?"de invoerlijst blijft staan":"geen uitleg")+" in "+id);
   ok(!t.fiscalGate().ok,"modus uit: de poort blijft dicht (de beslissing is niet verdwenen)");
   ok(el("btwBasis").value==="onbekend"&&el("statusBtwBasis").innerHTML.includes("Nog onbekend"),"modus uit: het veld toont Dat weet ik nog niet met label");
   t.state.hulp.modus="auto";t.renderAll();ok(/<details/.test(el("hulp-btw").innerHTML),"modus aan: uitleg terug");
