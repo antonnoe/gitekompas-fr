@@ -23,6 +23,7 @@ function boot(stored){
   return {t:win.test,el:id=>elements.get(id),store};
 }
 let n=0;const ok=(v,m)=>{n++;if(!v)throw Error("FOUT: "+m)};
+const sec=(h,id)=>{const a=h.indexOf('id="'+id+'"'),b=h.indexOf('<!--/'+id+'-->');if(a<0||b<a)throw Error('sectie ontbreekt: '+id);return h.slice(a,b);};
 const near=(a,b,m,tol=0.01)=>ok(typeof a==="number"&&Math.abs(a-b)<=tol,m+" (kreeg "+a+", verwacht "+b+")");
 const has=(s,x,m)=>ok(String(s).includes(x),m+" (mist: "+x+")");
 const hasNot=(s,x,m)=>ok(!String(s).includes(x),m+" (staat er toch in: "+x+")");
@@ -130,7 +131,7 @@ zetJaar(2026);
   has(el("taxResult").innerHTML,"telt niet mee","noot zegt dat het niet meetelt");
   has(strip(el("taxResult").innerHTML),"€ 10.220","bedrag in Stap 6 volgt niet-geclassificeerd");
   has(el("contextCard").innerHTML,"Voorgenomen","contextkaart toont Voorgenomen als statuslabel");
-  has(el("reportKV").innerHTML,"telt niet mee","rapport bevat de noot");
+  has(sec(el("report").innerHTML,"reportKV"),"telt niet mee","rapport bevat de noot");
   ok(t.statusVan("context.classificatie")==="voorgenomen","status voorgenomen na keuze in het veld");
   // nog_niet: niet vastgesteld.
   t.applyInput("context","classificatie","nog_niet");t.renderAll();
@@ -347,7 +348,7 @@ zetJaar(2026);
   ok(f.t.state.financials.opexBasis.opexSchoon==="per_eenheid"&&f.t.state.financials.opexBasis.opexAdmin===undefined,"opexBasis gevalideerd");
   ok(f.t.state.marketing.prijsBron==="eigen_historie"&&f.t.state.marketing.bezettingBron==="","prijsBron en bezettingBron via enum");
   // Rendering van opgeslagen onzin blijft veilig.
-  const g=boot(raw);g.t.renderAll();for(const id of ["contextCard","hulp-a","hulp-a-uitkomst","hulp-b","hulp-b-uitkomst","reportKV"])ok(!/<img|<script/.test(g.el(id).innerHTML),"geen ruwe html in "+id);
+  const g=boot(raw);g.t.renderAll();for(const id of ["contextCard","hulp-a","hulp-a-uitkomst","hulp-b","hulp-b-uitkomst","reportKV"])ok(!/<img|<script/.test(id==="reportKV"?sec(g.el("report").innerHTML,"reportKV"):g.el(id).innerHTML),"geen ruwe html in "+id);
 }
 
 // 9. Weergave verandert de toestand niet, en de hulp werkt zonder invloed op bestaande schermen.

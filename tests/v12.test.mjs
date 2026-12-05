@@ -22,6 +22,7 @@ function boot(stored){
   return {t:win.test,el:id=>elements.get(id),store};
 }
 let n=0;const ok=(v,m)=>{n++;if(!v)throw Error("FOUT: "+m)};
+const sec=(h,id)=>{const a=h.indexOf('id="'+id+'"'),b=h.indexOf('<!--/'+id+'-->');if(a<0||b<a)throw Error('sectie ontbreekt: '+id);return h.slice(a,b);};
 const has=(s,x,m)=>ok(String(s).includes(x),m+" (mist: "+x+")");
 const strip=s=>String(s).replace(/<[^>]*>/g,"").replace(/&amp;/g,"&").replace(/&#39;|&#x27;|&#039;/g,"'");
 
@@ -108,7 +109,7 @@ zetJaar(2026);
     if(rnd(3)===0)t.state.financials.opexStatus.opexEnergie="nvt";
     t.state.journey=kies(["","explore","start","operate"]);t.state.hulp.modus=kies(["auto","uit"]);
     t.renderAll();
-    const dash=el("dashOpen").innerHTML, rap=el("reportBesluit").innerHTML;
+    const dash=el("dashOpen").innerHTML, rap=sec(el("report").innerHTML,"reportBesluit");
     const rijen=t.besluitRegels();
     const open=t.besluitOpen(rijen).map(r=>r.id+"="+r.status);
     const dd=idsIn(dash), nb=idsIn(sectie(rap,"<h4>Niet in de berekening</h4>","<h4>Niet van toepassing</h4>"));
@@ -120,7 +121,7 @@ zetJaar(2026);
     rijen.forEach(r=>{ok(alleRap.includes(r.id+"="+r.status),"profiel "+i+": status van "+r.id+" gelijk");zien.add(r.status);
       if(r.soort==="hulp")ok(r.bronnen.length>0&&r.bronnen.every(b=>/^\d{4}-\d{2}-\d{2}$/.test(b.d)),"bron met datum bij "+r.id);
       ok(r.uitkomst&&!/—|–/.test(r.uitkomst),"uitkomst zonder lange streepjes bij "+r.id);});
-    for(const lab of Object.values(t.STATUS))has(strip(rap),lab,"rapport toont label "+lab);
+    for(const lab of Object.values(t.STATUS))has(strip(sec(el("report").innerHTML,"dossierLegenda")),lab,"de legenda in het dossier toont label "+lab);
     // Nooit een bevestigde status bij een leeg of onbekend veld.
     ok(rijen.filter(r=>r.id==="c").every(r=>t.state.context.residentie===""||t.state.context.residentie==="unknown"?r.status==="onbekend":true),"profiel "+i+": lege of onbekende residentie is Nog onbekend");
     ok(rijen.filter(r=>r.id==="a").every(r=>t.state.context.soort!==""||r.status==="onbekend"),"leeg type is Nog onbekend");
@@ -201,9 +202,9 @@ zetJaar(2026);
   ok(d.t.besluitRegels().filter(x=>x.status==="feit").every(x=>x.id==="locatie"),"alleen de locatie is Feitelijk vastgesteld");
   // 7e. Rapportlabel bij proratie.
   ok(html.includes('"Omzet (exploitatiedagen)":"Omzet (jaar)"'),"rapport: label Omzet (exploitatiedagen) bij proratie");
-  ok(/Omzet \(exploitatiedagen\)/.test(d.el("reportKPIs").innerHTML)&&!/Omzet \(jaar\)/.test(d.el("reportKPIs").innerHTML),"geprorateerd rapport toont Omzet (exploitatiedagen)");
+  ok(/Omzet \(exploitatiedagen\)/.test(sec(d.el("report").innerHTML,"reportKPIs"))&&!/Omzet \(jaar\)/.test(sec(d.el("report").innerHTML,"reportKPIs")),"geprorateerd rapport toont Omzet (exploitatiedagen)");
   const e=boot();volledig(e.t,{start:"2024-12"});e.t.renderAll();
-  ok(/Omzet \(jaar\)/.test(e.el("reportKPIs").innerHTML),"volledig jaar houdt Omzet (jaar)");
+  ok(/Omzet \(jaar\)/.test(sec(e.el("report").innerHTML,"reportKPIs")),"volledig jaar houdt Omzet (jaar)");
 }
 
 console.log("GîteKompas V12: "+n+" controles geslaagd.");

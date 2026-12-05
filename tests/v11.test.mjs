@@ -22,6 +22,7 @@ function boot(stored){
   return {t:win.test,el:id=>elements.get(id),store};
 }
 let n=0;const ok=(v,m)=>{n++;if(!v)throw Error("FOUT: "+m)};
+const sec=(h,id)=>{const a=h.indexOf('id="'+id+'"'),b=h.indexOf('<!--/'+id+'-->');if(a<0||b<a)throw Error('sectie ontbreekt: '+id);return h.slice(a,b);};
 const has=(s,x,m)=>ok(String(s).includes(x),m+" (mist: "+x+")");
 const hasNot=(s,x,m)=>ok(!String(s).includes(x),m+" (staat er toch in: "+x+")");
 const strip=s=>String(s).replace(/<[^>]*>/g,"").replace(/&amp;/g,"&").replace(/&#39;|&#x27;|&#039;/g,"'");
@@ -203,7 +204,7 @@ zetJaar(2026);
   // Notitie: geëscaped in Stap 5 en rapport.
   const x='<img src=x onerror=alert(1)>';
   t.state.hulp.notitie["marketing.prijsBron"]=x;t.state.marketing.prijsBron="eigen_historie";t.renderAll();
-  hasNot(el("mktResult").innerHTML,"<img","notitie geëscaped in Stap 5");hasNot(el("reportMkt").innerHTML,"<img","notitie geëscaped in het rapport");has(el("reportMkt").innerHTML,"Bron van de prijsaanname","bron in het rapport");
+  hasNot(el("mktResult").innerHTML,"<img","notitie geëscaped in Stap 5");hasNot(sec(el("report").innerHTML,"reportMkt"),"<img","notitie geëscaped in het rapport");has(sec(el("report").innerHTML,"reportMkt"),"Bron van de prijsaanname","bron in het rapport");
   // Opslag: whitelist.
   const basis=(m,h)=>({schema:3,context:{residentie:"fr",sociaal:"fr",activiteit:"meuble_classe",soort:"meuble",classificatie:"geclassificeerd",start:"2024-12"},project:{},financials:{},tax:{},marketing:m,hulp:h});
   const g=boot(basis({prijsBron:"platform",bezettingBron:"zomaar"},{antw:{"prijs.q1":"platform","prijs.q9":"x","zfrr.z1":"ja","zfrr.z1b":"ja","btw.q2":x,"afschr.q1":"ja"},notitie:{"marketing.prijsBron":"x".repeat(301),"marketing.bezettingBron":"kort","tax.omzet":"nee"},status:{"tax.btwBasis":"bevestigd","tax.zfrrDiensten":"onbekend"}})).t;

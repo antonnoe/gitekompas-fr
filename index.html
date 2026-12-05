@@ -464,13 +464,62 @@
     .peil-alinea a{display:inline-block; padding:6px 0; color:var(--maroon); text-decoration:underline; text-underline-offset:3px}
     @media print{ .peil-stempel{border-color:#999} }
 
+
+    /* Dossier (stap 7): scherm, mobiel en print uit dezelfde html */
+    .dossier{background:#fff;border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-top:16px;overflow-wrap:anywhere}
+    .dossier .dos-kop h2{margin:0 0 6px;font:700 1.5rem/1.3 Poppins,system-ui,sans-serif;color:var(--maroon)}
+    .dossier h3{margin:28px 0 10px;padding-bottom:4px;border-bottom:2px solid var(--maroon-15);font:600 1.2rem/1.4 Poppins,system-ui,sans-serif;color:var(--maroon)}
+    .dossier h4{margin:18px 0 6px;font:600 1.02rem/1.4 Poppins,system-ui,sans-serif;color:var(--text)}
+    .dossier h5{margin:12px 0 4px;font:600 .95rem/1.4 Poppins,system-ui,sans-serif;color:var(--muted)}
+    .dossier p{margin:6px 0}
+    .dossier .dos-groep .dos-groep{margin-top:6px}
+    .dos-kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:8px;margin:8px 0}
+    .dos-kv>div{border:1px solid var(--line);border-radius:10px;padding:8px 12px;background:var(--panel)}
+    .dos-kv dt{font:600 .88rem/1.5 Poppins,system-ui,sans-serif;color:var(--maroon)}
+    .dos-kv dd{margin:0}
+    .dos-lijst{margin:6px 0;padding-left:22px}
+    .dos-lijst li{margin:3px 0}
+    .dossier .alert{margin:10px 0}
+    .dossier .alert ul{margin:6px 0 0;padding-left:20px}
+    .dos-tabel{margin:10px 0}
+    .dos-tabel caption{caption-side:top;text-align:left;padding:0 0 6px;font-size:.9rem;color:var(--muted)}
+    .dos-tabel th[scope="row"]{background:#fff;font-weight:600;color:var(--text)}
+    .dos-tabel th.r,.dos-tabel td.r{text-align:right}
+    .dossier .besluiten{padding-left:0;list-style:none}
+    .dossier .besluiten li{margin:6px 0;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel)}
+    .dossier .besluiten .besluit-uitkomst,.dossier .besluiten .besluit-bron{display:block}
+    .dossier .dos-open{margin:8px 0}
+    #kopieerTekst{width:100%;box-sizing:border-box;font:.85rem/1.5 ui-monospace,Menlo,Consolas,monospace;padding:10px;border:1px solid var(--line);border-radius:8px}
+    .kopieer-ok{color:var(--ok-line);font-weight:700}
+    .kopieer-fout{color:#8a1c1c;font-weight:700}
+    @media (max-width:720px){
+      .dossier{padding:14px 12px}
+      .dossier .dos-kop h2{font-size:1.25rem}
+      .dos-tabel table.stapel thead{position:absolute;left:-9999px}
+      .dos-tabel table.stapel,.dos-tabel table.stapel tbody,.dos-tabel table.stapel tr,.dos-tabel table.stapel th,.dos-tabel table.stapel td{display:block;width:auto}
+      .dos-tabel table.stapel tr{padding:6px 0;border-bottom:1px solid var(--line)}
+      .dos-tabel table.stapel td{text-align:left!important;border:0;padding:2px 8px;font-size:.9rem}
+      .dos-tabel table.stapel td::before{content:attr(data-label)": ";font-weight:700;font-size:.8rem;color:var(--maroon)}
+    }
+
     /* Print */
     @media print{
       body{background:#fff}
       .app{display:block; box-shadow:none; border:none; margin:0; border-radius:0}
       #nav, .bar, .no-print{display:none !important}
+      .stap:not(#stap-7), #stap-7 .stap-acties, #stap-7 .btn, #storeNotice{display:none !important}
+      .dos-open .chip{display:inline;padding:0;border:0;background:none;font-weight:400}
+      .dos-open{border:0;border-left:0}
       .main{border:none; padding:0; max-width:none}
-      .report-wrap{border:none; padding:0}
+      .report-wrap{border:none; padding:0; overflow:visible}
+      .dossier{border:0;padding:0;margin:0}
+      body{font-size:11pt;line-height:1.5}
+      .dossier h2,.dossier h3,.dossier h4,.dossier h5{break-after:avoid}
+      .dos-tabel table,.dos-kv>div,.besluiten li,.alert{break-inside:avoid}
+      .dos-tabel{overflow:visible}
+      .dos-links a::after{content:" (" attr(href) ")";font-size:.8em;word-break:break-all}
+      .status{border-color:#333;color:#000}
+      .dos-groep{break-inside:auto}
       a{color:#000; text-decoration:underline}
     }
   </style>
@@ -1226,58 +1275,22 @@
         <h1 id="stap-7-kop" class="no-print" tabindex="-1">Dossier</h1>
         <p class="lead no-print">Alles op één plek: samenvatting, beslissingen met status, aannames, cijfers, compliance en tijdlijn. Gebruik “Print / PDF” om het dossier te bewaren of te delen met een adviseur.</p>
           <div class="alert warn" id="gate6" style="display:none"></div>
-        <div class="row stap-acties no-print"><button class="btn btn-primary" type="button" id="btnPrint">Print / PDF</button></div>
+        <div class="row stap-acties no-print">
+          <button class="btn btn-primary" type="button" id="btnPrint">Print / PDF</button>
+          <button class="btn" type="button" id="btnKopieer">Kopieer als tekst</button>
+        </div>
+        <p id="kopieerMelding" class="mini no-print" role="status" aria-live="polite"></p>
+        <div class="card no-print" id="kopieerVal" hidden>
+          <label for="kopieerTekst">Het dossier als tekst (markdown), om zelf te kopiëren</label>
+          <textarea id="kopieerTekst" rows="10" readonly></textarea>
+        </div>
 
         <div class="card no-print">
           <h2 class="vraagkop">Gemeente en mairie</h2>
             <div id="mairieLookup" class="alert warn"><span id="mairieResult">Bevestig eerst de locatie in stap 2.</span><div style="margin-top:8px"><button id="btnMairie" class="btn" type="button">Zoek officiële mairie-contactgegevens</button></div></div>
         </div>
-        <div id="complianceBron" hidden>
-          <div id="complianceList"></div>
-          <div id="timeline"></div>
-        </div>
 
-          <div class="report-wrap" id="report">
-            <div class="report-head">
-              <div>
-                <div class="title">GîteKompas FR: projectrapport</div>
-                <div class="muted" id="reportMeta"></div>
-              </div>
-              <div class="pill"><b>Versie</b> <span id="ver">V2-ontwikkeling.3</span></div>
-            </div>
-
-            <div id="reportDraft"></div>
-
-            <div class="kv" id="reportKV"></div>
-
-            <h3>Samenvatting (kerncijfers)</h3>
-            <div id="reportKPIs"></div>
-
-            <h3>Aannames & datakwaliteit</h3>
-            <div id="reportAssumptions"></div>
-
-            <h3>Beslissingen en status</h3>
-            <div id="reportBesluit"></div>
-
-            <h3>Financiën</h3>
-            <div id="reportFin"></div>
-            <h3>Geïntegreerde exploitatie en cashflow</h3><div id="reportCashflow"></div>
-
-            <h3>Fiscaal (indicatief)</h3>
-            <div id="reportTax"></div>
-
-            <h3>Marketing (scenario’s)</h3>
-            <div id="reportMkt"></div>
-
-            <h3>Compliance & tijdlijn</h3>
-            <div id="reportComp"></div>
-
-            <div class="footnote" style="margin-top:14px">
-              <b>Disclaimer:</b> Dit instrument is een beslis- en planningshulp. Uitkomsten zijn indicatief en hangen af van wetgeving, lokale regels en jouw exacte situatie.
-              Voor bindende conclusies: laat je dossier toetsen door een Franse accountant/notaris.
-            </div>
-            <div id="reportPeil"></div>
-          </div>
+        <article class="report-wrap dossier" id="report" aria-labelledby="dossier-titel"></article>
         <p class="peil-alinea no-print" id="peilVoet" hidden></p>
       </section>
     </main>
@@ -1814,7 +1827,7 @@
         {letter:"d",kop:"Sociale lasten",veldIds:["socialMode"],hulpen:["d2"],rijen:["d2"]}]},
     {nr:7,naam:"Dossier",regel:"Je dossier: alles op één plek, met open punten, bronnen en cijfers.",
       doel:"Alles op één plek: samenvatting, beslissingen met status, aannames, cijfers, compliance en tijdlijn.",
-      vragen:[],extra:["btnMairie","btnPrint"]}
+      vragen:[],extra:["btnMairie","btnPrint","btnKopieer","kopieerTekst"]}
   ];
   const VELD_STAP = {}, HULP_STAP = {};
   STAPPEN.forEach(s=>{
@@ -3149,14 +3162,15 @@
     return {ok:t.gate.ok,reden:t.gate.ok?"":gateTekst(t.gate),t,mi,re,onzeker,kostenOnvolledig:onbekend.length>0};
   }
   // De tabel van de regimevergelijking als gewone tekst: per rij een naam en per regime een of meer regels. Het scherm (regimeVergelijkingHtml) en het dossier lezen dezelfde rijen.
-  function regimeRijen(v){
+  // dicht: het dossier toont geen bedrag zolang de fiscale poort van het huidige profiel dicht is (ook niet als indicatief scenario).
+  function regimeRijen(v,dicht){
     v=v||regimeVergelijking();
-    const t=v.t, NV="Niet vastgesteld", ok=v.ok, mp=t.mp;
+    const t=v.t, NV="Niet vastgesteld", ok=v.ok&&!dicht, mp=t.mp;
     const bedrag=(x,extra)=>ok?fmtEUR(x)+(extra?" "+extra:""):NV;
-    const soc=r=>r.soc.amount!==null?fmtEUR(r.soc.amount)+" (indicatief)":"Geen bedrag: "+r.soc.reason.replace(/^Niet vastgesteld: /,"");
+    const soc=r=>dicht?NV:r.soc.amount!==null?fmtEUR(r.soc.amount)+" (indicatief)":"Geen bedrag: "+r.soc.reason.replace(/^Niet vastgesteld: /,"");
     const microTekst=!t.microAllowed?"Niet toegestaan volgens je omzetgegevens.":t.microAccess.startjaar?"Toegestaan: startjaar of jaar na het startjaar.":t.microAccess.uncertain?"Onzeker, zie de melding.":"Lijkt toegestaan (omzet vorig jaar of twee jaar geleden binnen de grens).";
     const rc=t.rc;
-    const aftrekReel=`Werkelijke kosten: kosten incl. kanaalkosten ${fmtEUR(t.opex)}, rente ${fmtEUR(rc.interest)}, afschrijving ${fmtEUR(rc.depAllowed)}${rc.depCarry>0?" (plus "+fmtEUR(rc.depCarry)+" die doorschuift)":""}${v.kostenOnvolledig?" (onvolledig)":""}.`;
+    const aftrekReel=dicht?"Werkelijke kosten; de bedragen zijn niet vastgesteld zolang de fiscale poort dicht is.":`Werkelijke kosten: kosten incl. kanaalkosten ${fmtEUR(t.opex)}, rente ${fmtEUR(rc.interest)}, afschrijving ${fmtEUR(rc.depAllowed)}${rc.depCarry>0?" (plus "+fmtEUR(rc.depCarry)+" die doorschuift)":""}${v.kostenOnvolledig?" (onvolledig)":""}.`;
     const lijst=a=>a.length?a:["Geen bijzonderheden bekend."];
     const rows=[
       {naam:"Belastbare grondslag",r:true,micro:[v.mi.toegestaan?bedrag(t.microBase):"Niet toegestaan"],reel:[bedrag(t.realBase,v.kostenOnvolledig?"(onvolledig)":"")]},
@@ -3167,7 +3181,7 @@
       {naam:"Sociale lasten (indicatief)",micro:[v.mi.toegestaan?soc(v.mi):"Niet toegestaan"],reel:[soc(v.re)]}
     ];
     if(state.context.residentie==="non") rows.push({naam:"Minimumheffing niet-residenten (art. 197 A CGI)",r:true,micro:[v.mi.toegestaan&&ok&&v.mi.t.minTax?fmtEUR(v.mi.t.minTax.amount):v.mi.toegestaan?NV:"Niet toegestaan"],reel:[ok&&v.re.t.minTax?fmtEUR(v.re.t.minTax.amount):NV]});
-    return {rijen:rows,reden:ok?"":"Bedragen niet vastgesteld: "+v.reden+"."};
+    return {rijen:rows,reden:ok?"":"Bedragen niet vastgesteld: "+(dicht?gateTekst(fiscalGate()):v.reden)+"."};
   }
   const REGIME_SLOT = "Bij Laat tool adviseren rekent de tool met het regime met de laagste grondslag. Dat is een rekenregel om een uitkomst te tonen, geen advies. Beslissingen horen bij een comptable.";
   function regimeVergelijkingHtml(){
@@ -3763,7 +3777,7 @@
   // Schakelaar begeleiding uit: verbergt alleen de keuzehulpen; antwoorden en statussen blijven staan.
   $("hulpModus").addEventListener("change",()=>{ state.hulp.modus=$("hulpModus").checked?"uit":"auto"; renderAll(); });
   // Open beslissingen: naar de plek. Met begeleiding aan gaat het blok open en krijgt de samenvatting focus; anders het veld zelf.
-  $("dashOpen").addEventListener("click",e=>{
+  const naarBeslissing=e=>{
     const b=e&&e.target&&e.target.closest?e.target.closest("[data-ga-stap]"):null;
     if(!b) return;
     const hulp=b.dataset.gaHulp, veld=b.dataset.gaVeld;
@@ -3779,7 +3793,9 @@
       if(!el&&veld) el=$(veld);
       if(el){ if(el.scrollIntoView) el.scrollIntoView({block:"center"}); el.focus(); }
     }catch(err){}
-  });
+  };
+  $("dashOpen").addEventListener("click",naarBeslissing);
+  $("report").addEventListener("click",naarBeslissing);
   // Zichtbare melding op de plek van het veld als een eerder gekozen waarde is teruggezet door een wijziging elders; met een knop naar de hulp (of naar het veld bij begeleiding uit).
   const RESET_PLEK = {socialMode:{mount:"resetSocialMode",hulp:"d2",veld:"socialMode",naam:"Je sociaal regime voor de verhuur",werkwoord:"is"},zfrrVoorwaarden:{mount:"resetZfrr",hulp:"zfrr",veld:"zfrrVoorwaarden",naam:"Je ZFRR-voorwaarden",werkwoord:"zijn"}};
   const ZFRR_VRAAG_NAAM={z1:"de zone",z2:"de oprichtingsperiode",z4:"de vestiging in de zone",z6:"de nieuwe activiteit",d1:"de hotelachtige diensten"};
@@ -4171,17 +4187,39 @@
 
   function renderCompliance(){
     const c = state.context;
-    const list = [];
     $("btnMairie").disabled=!hasLocation();
     if(hasLocation()&&mairieCode!==String(c.insee))$("mairieResult").textContent="Locatie bevestigd: "+c.commune+". Zoek de officiële contactgegevens; gemeentelijke regels zijn nog niet getoetst.";
+  }
 
-    // Basic admin (praktische adviezen, geen wettelijke claim)
+  // --- Dossier (stap 7): één datamodel, drie weergaven ---
+  // dossierModel() verzamelt alles uit de bestaande functies (besluitRegels, stapSamenData, cashflowData, regimeRijen, complianceModel, taxCompute en marketingCompute) en rekent zelf niets. dossierHtml() (scherm en print) en dossierTekst() (markdown) zijn pure weergaven van dat ene model, zodat scherm, pdf en tekst elkaar niet kunnen tegenspreken.
+  // Blokken: groep (id, kop, niveau, blokken), p, melding, lijst, kv, tabel, kop, besluiten, waar, links, slot.
+  const NV = "Niet vastgesteld";
+  const DOSSIER_TITEL = "GîteKompas – Van eerste idee tot succesvolle exploitatie";
+  const DOSSIER_LEESWIJZER = [
+    "Dit dossier zet je antwoorden uit stap 1 tot en met 6 op een rij, met per antwoord een statuslabel, de cijfers die daaruit volgen, de open punten en de bronnen.",
+    "Een bedrag staat er alleen als de gegevens daarvoor zijn vastgesteld. Staat er Niet vastgesteld of Nog open, dan ontbreekt iets en noemt het dossier wat.",
+    "Wat Voorgenomen of Nog onbekend is, telt niet mee als vaststaand gegeven in de berekening.",
+    "Alle bedragen zijn indicatief en rusten op jouw invoer en de aannames in dit dossier."
+  ];
+  const DOSSIER_OVER = [
+    "Dit dossier is indicatief en geen fiscaal of juridisch advies. Het is gemaakt in je eigen browser uit wat jij hebt ingevuld; er is niets verstuurd.",
+    "Controleer de regels en bedragen bij Service-Public of bij je eigen adviseur voordat je erop beslist of aangifte doet."
+  ];
+  // De slotregel staat als één stuk in de bron: de scherm- en printweergave tonen precies deze html, de tekstweergave dezelfde tekst zonder opmaak. Direct erna volgt de plek van het Peil-stempel (reportPeil).
+  const DOSSIER_SLOT_HTML = `<div class="footnote"><b>Disclaimer:</b> Dit instrument is een beslis- en planningshulp. Uitkomsten zijn indicatief en hangen af van wetgeving, lokale regels en jouw exacte situatie.
+              Voor bindende conclusies: laat je dossier toetsen door een Franse accountant/notaris.
+            </div>
+            <div id="reportPeil"></div>`;
+  const DOSSIER_SLOT_TEKST = DOSSIER_SLOT_HTML.replace(/<[^>]*>/g,"").replace(/\s+/g," ").trim();
+
+  // Compliance en tijdlijn als gegevens (bron en datum staan in de tekst zelf).
+  function complianceModel(){
+    const c = state.context, list = [];
     list.push("Kies en documenteer je regime (micro vs réel) en houd bewijs van kosten/investeringen bij.");
     list.push("Controleer lokale regels bij de mairie (toeristische verhuur, eventuele registratie/voorwaarden per commune).");
     list.push("Registratie van de activiteit via het guichet unique (formalites.entreprises.gouv.fr; geraadpleegd 4 december 2026).");
     list.push("Taxe de séjour: per persoon per nacht. Platforms die als betaalintermediair optreden voor niet-professionele verhuurders innen de taxe en dragen die af voor 30 juni en 31 december (art. L2333-34 CGCT; Service-Public F31635, 1 januari 2026). Controleer als verhuurder de aangifte en afdracht bij de gemeente.");
-
-    // Per activiteit; elke wettelijke verplichting met bron en datum van raadpleging
     if(c.activiteit==="cdh"){
       list.push("Chambre d’hôtes: maximaal 5 kamers en 15 personen; aangifte bij de burgemeester (art. D324-13 en D324-15 Code du tourisme; Légifrance, geraadpleegd 4 december 2026).");
     }
@@ -4194,86 +4232,199 @@
       list.push("Registratie meublé de tourisme geldt ook bij verhuur van je eigen woning (art. L324-1-1 Code du tourisme, in vigueur sinds 20 mei 2026; Légifrance, consolidatie 8 juli 2026).");
       list.push("Hoofdverblijf: maximaal 120 dagen verhuur per jaar; de gemeente kan dit verlagen tot 90 dagen (art. L324-1-1, IV Code du tourisme; Légifrance, consolidatie 8 juli 2026).");
     }
-
-    // Algemene verplichtingen
     list.push("Fiche de police: voor buitenlandse gasten verplicht; zes maanden bewaren (CESEDA R814-1 en volgende; Service-Public F33458, gecontroleerd 22 januari 2025).");
     list.push("Rookmelder: verplicht in de woning (Service-Public F19950, 13 mei 2026).");
     list.push("CFE: vrijstelling als de omzet van N-2 niet boven € 5.000 lag en in het oprichtingsjaar (Service-Public F23547, 2 april 2026).");
-
-    // Pool
     if(state.project.zwembad==="yes"){
       list.push("Zwembadbeveiliging: het zwembad moet beveiligd zijn (CCH L134-10; Service-Public F1722, 13 februari 2026).");
     }
-
-    const html = `<ul style="padding-left:20px">${list.map(x=>`<li>${escapeHtml(x)}</li>`).join("")}</ul>`;
-    $("complianceList").innerHTML = html+`<p class="mini">Officiële controles: <a href="https://entreprendre.service-public.gouv.fr/vosdroits/F35336" target="_blank" rel="noopener">Changement d’usage/destination</a> ·  <a href="https://formalites.entreprises.gouv.fr/" target="_blank" rel="noopener">Guichet unique</a> · <a href="https://entreprendre.service-public.gouv.fr/vosdroits/R14321" target="_blank" rel="noopener">Verhuuraangifte</a> · <a href="https://entreprendre.service-public.gouv.fr/vosdroits/F743" target="_blank" rel="noopener">Taxe de séjour</a> · <a href="https://entreprendre.service-public.gouv.fr/vosdroits/F39451" target="_blank" rel="noopener">Fiscale en sociale regels 2026</a>. Gemeentelijke regels zijn niet automatisch gecontroleerd.</p>`;
-
-    // Timeline
+    const links = [
+      {titel:"Changement d’usage/destination",url:"https://entreprendre.service-public.gouv.fr/vosdroits/F35336"},
+      {titel:"Guichet unique",url:"https://formalites.entreprises.gouv.fr/"},
+      {titel:"Verhuuraangifte",url:"https://entreprendre.service-public.gouv.fr/vosdroits/R14321"},
+      {titel:"Taxe de séjour",url:"https://entreprendre.service-public.gouv.fr/vosdroits/F743"},
+      {titel:"Fiscale en sociale regels 2026",url:"https://entreprendre.service-public.gouv.fr/vosdroits/F39451"}
+    ];
     const t = [];
-    const start = c.start ? c.start+"-01" : null;
-    t.push({when:"Nu", what:"Vul stap 1 tot en met 6 in en exporteer een rapport voor je dossier (accountant/notaris/bank)."});
+    t.push({when:"Nu", what:"Vul stap 1 tot en met 6 in en bewaar dit dossier voor je accountant, notaris of bank (Print / PDF of Kopieer als tekst)."});
     t.push({when:"Voor start exploitatie", what:"Mairie-check (lokale regels/registratie), kanaalkeuze, house rules, basiscontracten/verzekeringen."});
     t.push({when:"Vóór eerste verhuur", what:"Administratie, registratie, verzekeringen, onderhoudslogboek en schoonmaak/linnen organiseren; toepasselijke aangiftetermijnen controleren."});
     t.push({when:"Vóór toepasselijke fiscale optietermijn", what:"Regime en formele keuze met comptable/SIE controleren; wacht niet tot de eerste aangifte."});
-
-    if(start){
-      t.unshift({when:`Start (gegeven): ${c.start}`, what:"Check of alle aannames in stap 4 en 5 nog kloppen (kosten, omzet, kanaalfees)."});
+    if(c.start){
+      t.unshift({when:`Start (gegeven): ${c.start}`, what:"Check of alle aannames in stap 4 en 5 nog kloppen (kosten, omzet, kanaalfee)."});
     }
-
-    $("timeline").innerHTML = `<ul style="padding-left:20px">${t.map(x=>`<li><b>${escapeHtml(x.when)}:</b> ${escapeHtml(x.what)}</li>`).join("")}</ul>`;
+    return {lijst:list,links,noot:"Gemeentelijke regels zijn niet automatisch gecontroleerd.",tijdlijn:t};
   }
 
-  function renderReport(){
-    const c = state.context, p = state.project, f = state.financials;
-    const tax = taxCompute();
-    const mkt = marketingCompute();
-    const opex = sumOpexJaar();
-    const capex = sumCapex();
-    const loanM = loanMonthlyPayment(Number(f.finLening||0), Number(f.finRente||0), Number(f.finJaren||1));
-    const loanY = loanM*12;
+  // Alle bronnen met datum uit de keuzehulpen en de beslissingsregels, ontdubbeld.
+  function dossierBronnen(regels){
+    const uit=[], zien=new Set();
+    const voeg=(t,d)=>{ const k=t+"|"+(d||""); if(!t||zien.has(k)) return; zien.add(k); uit.push({t,d:d||""}); };
+    Object.keys(HULP).filter(hulpZichtbaar).forEach(id=>HULP[id].bron.forEach(b=>voeg(b.t,b.d)));
+    regels.forEach(r=>r.bronnen.forEach(b=>voeg(b.t,b.d)));
+    voeg("Peil, het parameterregister van Communities Abroad (peil-config.js), stand "+GK.peilStandNl(),"");
+    return uit;
+  }
 
-    $("reportMeta").textContent = `Datum: ${nowISO()}`;
-    $("ver").textContent = VERSION;
-    // Bedragen alleen tonen als de invoer erachter bevestigd is; anders "Nog open" (zelfde logica als het dashboard).
-    const revOk = revenueReady(), costOk = hasTab3(), mktOk = marketingReady() && hasTab2();
-    // Fiscale en sociale uitkomsten: alleen als de fiscale poort open is, anders 'Niet vastgesteld' met de redenen.
-    const gate = tax.gate, taxOk = gate.ok;
-    const eur = (ok,v)=> ok ? fmtEUR(v) : "Nog open";
-    const fx = (v)=> taxOk ? fmtEUR(v) : "Niet vastgesteld";
-    $("reportDraft").innerHTML = qualityScore()<100
-      ? `<div class="alert danger"><strong>Voorlopig, onbevestigd.</strong> Dit rapport bevat nog niet alle bevestigde invoer (invoervoortgang ${qualityScore()}/100). Bedragen die nog open staan zijn niet ingevuld; gebruik dit document niet als besluit of als aangifte-onderbouwing.</div>`
-      : `<div class="alert"><strong>Alle invoer bevestigd; de uitkomst blijft indicatief:</strong> sociale lasten, inkomstenbelasting en btw zijn niet (volledig) vastgesteld.</div>`;
-    if(!gate.ok) $("reportDraft").innerHTML += gateHtml(gate);
+  function dossierModel(){
+    const c=state.context,p=state.project,f=state.financials,x=state.tax,mk=state.marketing;
+    const ctx=stapCtx(), regels=ctx.regels, open=ctx.open;
+    const tax=taxCompute(), gate=tax.gate, taxOk=gate.ok, mkt=marketingCompute();
+    const revOk=revenueReady(), costOk=hasTab3(), mktOk=marketingReady()&&hasTab2();
+    const qs=qualityScore();
+    const eur=(ok,v)=>ok?fmtEUR(v):"Nog open";
+    const fx=v=>taxOk?fmtEUR(v):NV;
+    const opex=sumOpexJaar(), capex=sumCapex();
+    const loanM=loanMonthlyPayment(Number(f.finLening||0),Number(f.finRente||0),Number(f.finJaren||1)), loanY=loanM*12;
+    const G=(id,kop,niveau,blokken)=>({t:"groep",id,kop:kop||"",niveau:niveau||3,blokken:blokken.filter(Boolean)});
+    const P=(tekst,mini)=>({t:"p",tekst,mini:!!mini});
+    const K=(tekst,niveau)=>({t:"kop",tekst,niveau:niveau||4});
+    const MEL=(soort,kop,tekst,items,id)=>({t:"melding",soort,kop:kop||"",tekst:tekst||"",items:items||[],id:id||""});
+    const gateRedenen=gate.reasons.map(r=>({l:"Niet vastgesteld",tekst:r.text}));
 
+    const groepen=[];
+    // Kop, datum en stand van Peil.
+    groepen.push(G("reportMeta","",2,[{t:"kv",rijen:[{l:"Datum van opmaak",w:datumNl(nowISO())},{l:"Versie van de tool",w:VERSION},{l:"Stand van Peil",w:GK.peilStandNl()}]}]));
+    // Voorlopig of neutraal, en de redenen waarom de fiscale en sociale bedragen dicht zijn.
+    groepen.push(G("reportDraft","",2,[
+      qs<100 ? MEL("danger","Voorlopig, onbevestigd.",`Dit dossier bevat nog niet alle bevestigde invoer (invoervoortgang ${qs}/100). Bedragen die nog open staan zijn niet ingevuld; gebruik dit dossier niet als besluit of als aangifte-onderbouwing.`)
+             : MEL("","Alle invoer bevestigd; de uitkomst blijft indicatief:","sociale lasten, inkomstenbelasting en btw zijn niet (volledig) vastgesteld."),
+      !taxOk ? MEL("danger","","",gateRedenen,"gateMelding") : null]));
+    // Waar sta je?
+    groepen.push(G("dossierWaar","Waar sta je?",3,[
+      P(open.length ? `Er ${open.length===1?"is":"zijn"} nog ${open.length} open ${open.length===1?"beslissing":"beslissingen"}. Je kunt ze invullen of bewust open laten; een open beslissing telt niet mee als vaststaand gegeven.` : "Er zijn geen open beslissingen: alles wat de tool vraagt heeft een uitkomst, een aanname of is niet van toepassing."),
+      open.length ? {t:"waar",rijen:open.map(r=>({id:r.id,soort:r.soort,naam:r.naam,status:r.status,stap:r.stap,stapNaam:STAPPEN[r.stap].naam,veldId:r.veldId}))} : null]));
+    // Leeswijzer en legenda.
+    groepen.push(G("dossierLeeswijzer","Zo lees je dit dossier",3,[
+      ...DOSSIER_LEESWIJZER.map(t=>P(t)),
+      G("dossierLegenda","Betekenis van de statuslabels",4,[{t:"lijst",items:Object.keys(STATUS).map(code=>({tekst:STATUS_UITLEG[code],status:code}))}])]));
+    // Profiel en project.
     const actLabel = MICRO[c.activiteit]?.label || (c.activiteit||"niet gekozen");
     const loc = (c.commune && c.insee) ? `${c.commune} (INSEE ${c.insee}, dep ${c.dep||"-"})` : "niet bevestigd";
+    groepen.push(G("reportKV","Profiel en project",3,[{t:"kv",rijen:[
+      {l:"Profiel",w:(c.residentie==="fr"?"FR-resident":c.residentie==="non"?"Niet-resident":"Niet vastgesteld")+" · Sociaal stelsel: "+(c.sociaal?label("sociaal",c.sociaal):"niet vastgesteld")},
+      {l:"Activiteit",w:actLabel+" · Start: "+(c.start||"niet ingevuld")},
+      c.soort==="meuble"?{l:"Classificatie",w:label("classificatie",c.classificatie)+(voorgenomenNoot()?" · "+voorgenomenNoot():""),status:statusVan("context.classificatie")}:null,
+      {l:"Locatie",w:loc},
+      {l:"Capaciteit",w:`${unitCount()} ${unitCount()===1?"verhuureenheid":"verhuureenheden"} · ${Number(p.pax||0)} personen per eenheid · ${Number(p.kamers||0)} kamers · ${Number(p.badkamers||0)} badkamers`},
+      {l:"Kenmerken",w:`Zwembad: ${p.zwembad==="yes"?"Ja":"Nee"} · Groep≥8: ${c.groep8==="yes"?"Ja":"Nee"} · EV: ${p.ev==="yes"?"Ja":"Nee"}`},
+      {l:"Gebruik",w:`Eigen gebruik: ${clamp(Number(p.eigenGebruik||0),0,100)}% · Profiel: ${label("jaarrond",p.jaarrond)}`}
+    ].filter(Boolean)}]));
+    // Kerncijfers.
+    groepen.push(G("reportKPIs","Samenvatting (kerncijfers)",3,[{t:"kv",rijen:[
+      {l:proratieDagen()!==null?"Omzet (exploitatiedagen)":"Omzet (jaar)",w:eur(revOk,tax.omzet)},
+      {l:"Belastbare basis (gekozen)",w:fx(tax.chosenBase)},
+      {l:"Kosten en investeringen",w:costOk?`${fmtEUR(opex)} OPEX · ${fmtEUR(capex)} CAPEX`:"Nog open"},
+      {l:"Leninglast (scenario)",w:costOk?`${fmtEUR(loanM)} / maand (${fmtEUR(loanY)} / jaar)`:"Nog open"}
+    ]}]));
 
-    $("reportKV").innerHTML = `
-      <div><b>Profiel</b>${c.residentie==="fr"?"FR-resident":c.residentie==="non"?"Niet-resident":"Niet vastgesteld"} · Sociaal stelsel: ${escapeHtml(c.sociaal?label("sociaal",c.sociaal):"niet vastgesteld")}</div>
-      <div><b>Activiteit</b>${escapeHtml(actLabel)} · Start: ${escapeHtml(c.start||"niet ingevuld")}</div>
-      ${c.soort==="meuble"?`<div><b>Classificatie</b>${escapeHtml(label("classificatie",c.classificatie))} ${statusBadge("context.classificatie")}${voorgenomenNoot()?" · "+escapeHtml(voorgenomenNoot()):""}</div>`:""}
-      <div><b>Locatie</b>${escapeHtml(loc)}</div>
-      <div><b>Capaciteit</b>${unitCount()} ${unitCount()===1?"verhuureenheid":"verhuureenheden"} · ${Number(p.pax||0)} personen per eenheid · ${Number(p.kamers||0)} kamers · ${Number(p.badkamers||0)} badkamers</div>
-      <div><b>Kenmerken</b>Zwembad: ${p.zwembad==="yes"?"Ja":"Nee"} · Groep≥8: ${c.groep8==="yes"?"Ja":"Nee"} · EV: ${p.ev==="yes"?"Ja":"Nee"}</div>
-      <div><b>Gebruik</b>Eigen gebruik: ${clamp(Number(p.eigenGebruik||0),0,100)}% · Profiel: ${escapeHtml(label("jaarrond",p.jaarrond))}</div>
-    `;
+    // Per stap: doel, bevestiging, antwoorden met status, open punten en de cijfers van die stap.
+    const stapGroep=n=>{
+      const st=STAPPEN[n], d=stapSamenData(n,ctx), b=n===1||n===2||n===6?state.stappen.bevestigd[n]:"";
+      const bl=[P(st.doel,true)];
+      bl.push(P(stapBevestigd(n)?"Deze stap is door jou bevestigd"+(b?" op "+datumNl(b):"")+".":"Deze stap is nog niet bevestigd.",true));
+      if(Object.hasOwn(stapMelding,n)) bl.push(MEL("warn","Teruggezet:",stapMelding[n].reden));
+      const begonnen=stapBevestigd(n)||stapBegonnen(n);
+      if(d.open.length||d.gate.length) bl.push(MEL("warn","Nog open in deze stap:","",[...d.open.map(r=>({tekst:r.naam,status:r.status})),...d.gate.map(r=>({l:"Niet vastgesteld",tekst:r.text}))]));
+      if(!begonnen) bl.push(P("Deze stap is nog niet ingevuld. Vul de stap in of laat hem bewust open; een open stap telt niet mee in de berekening."));
+      else d.vragen.forEach(q=>{
+        bl.push(K(q.letter+". "+q.kop,4));
+        bl.push({t:"lijst",items:q.regels.map(r=>({l:r.naam.toLowerCase()===String(q.kop).toLowerCase()?"":r.naam.replace(/[?:]$/,""),tekst:r.tekst,status:r.code}))});
+      });
+      if(n===2){
+        if(voorgenomenNoot()) bl.push(P(voorgenomenNoot()));
+        if(startjaarConflict()) bl.push(MEL("warn","Startjaar:",startjaarConflict()));
+        if(proratieTekst()) bl.push(P("Startjaar: "+proratieTekst()));
+      }
+      if(n===3&&p.strategieNote) bl.push(P("Projectnotitie: "+p.strategieNote));
+      if(n===4&&!(costOk||begonnen)) bl.push(G("reportFin","Kosten en financiering in bedragen",4,[P("Bedragen volgen zodra je de kosten en de financiering in stap 4 hebt ingevuld en bevestigd.")]));
+      if(n===4&&(costOk||begonnen)){
+        const OS={ingevuld:"Ingevuld",nul:"Bewust nul",nvt:"Niet van toepassing",onbekend:"Nog onbekend"};
+        const postBedrag=k=>{ const s=opexStatusVan(k); return s==="ingevuld"?eur(costOk,opexPost(k))+(opexBasisVan(k)==="per_eenheid"&&unitCount()>1?" (per eenheid, alle eenheden samen)":""):s==="nul"?eur(costOk,0):s==="nvt"?"Niet van toepassing":"Telt als nul mee"; };
+        bl.push(G("reportFin","Kosten en financiering in bedragen",4,[
+          {t:"tabel",caption:"Investeringen, kosten en financiering",kop:["Post","Bedrag"],rechts:[false,true],rijen:[
+            ["CAPEX totaal (renovatie/inrichting)",eur(costOk,capex)],
+            ["Startbudget incl. aankoop en reserve",eur(costOk,budgetCompute().total)],
+            ["Nog te financieren (min = financiering boven budget)",eur(costOk,budgetCompute().gap)],
+            ["OPEX totaal (jaarlijks)"+(opexOnbekend().length?" (onvolledig: ondergrens)":""),eur(costOk,opex)],
+            ["Leninglast (jaarlijks, scenario)",eur(costOk,loanY)]]},
+          opexOnbekend().length?P(opexOnvolledigTekst()):null,
+          {t:"tabel",caption:"Jaarlijkse kosten per post, met status",kop:["Kostenpost","Status","Bedrag per jaar"],rechts:[false,false,true],rijen:OPEX_SLEUTELS.map(k=>[OPEX_LABEL[k],OS[opexStatusVan(k)],postBedrag(k)])}]));
+      }
+      if(n===5&&!(revOk||mktOk||begonnen)) bl.push(G("reportMkt","Omzet en scenario’s",4,[P("Bedragen volgen zodra je prijs, bezetting en kanalen in stap 5 hebt ingevuld en bevestigd.")]));
+      if(n===5&&(revOk||mktOk||begonnen)){
+        const s=[mkt.low,mkt.mid,mkt.high];
+        bl.push(G("reportMkt","Omzet en scenario’s",4,[
+          {t:"lijst",items:bronRegels().map(r=>({l:r.naam,tekst:r.waarde+(r.notitie?" ("+r.notitie+")":""),status:r.status}))},
+          {t:"kv",rijen:[
+            {l:"Omzet voor de berekening ("+revenueCompute().label+")",w:eur(revOk,tax.omzet)},
+            {l:"Beschikbare eenheidsnachten",w:mktOk?String(mkt.availableDays):"Nog open"},
+            {l:"Gewogen kanaalfee",w:mktOk?(mkt.weightedFeePct*100).toFixed(1).replace(".",",")+"%":"Nog open"},
+            {l:"Prijs per nacht",w:eur(mktOk,Number(mk.avgPrice||0))}]},
+          {t:"tabel",caption:"Scenario’s voor omzet en kanaalkosten",kop:["Scenario","Omzet","Kanaalkosten","Netto na fees"],rechts:[false,true,true,true],
+            rijen:[["Conservatief",mkt.low],["Realistisch",mkt.mid],["Optimistisch",mkt.high]].map(([k,r])=>[k,eur(mktOk,r.grossTotal),mktOk?"- "+fmtEUR(r.channelFees):"Nog open",eur(mktOk,r.netAfterFees)])}]));
+      }
+      if(n===6){
+        const microLine = tax.mp ? `Micro: abattement ${(tax.mp.abatt*100).toFixed(0)}% · grens ${fmtEUR(tax.mp.limit)} (${GK.MICRO_JAAR})${tax.mp.aanname ? ". Aanname: verhuur van de eigen woning rekent met het tarief voor een niet-geclassificeerd meublé" : ""}` : "Micro parameters: niet vastgesteld";
+        const zLine = !taxOk ? "ZFRR: Niet vastgesteld." : tax.zP>0 ? `ZFRR toegepast: ${(tax.zP*100).toFixed(0)}% vrijstelling (bedrag ${fmtEUR(tax.zExemptAmt)} op real-basis vóór vrijstelling).${(tax.zP>0 && tax.zP<1) ? " Afbouw 75, 50 en 25 procent volgens art. 44 quindecies A, I E CGI." : ""}` : "ZFRR: niet toegepast.";
+        const cijfers=begonnen||hasTab1()||revOk;
+        const soc=socialRegels(tax), rv=regimeRijen(undefined,!taxOk);
+        bl.push(G("reportTax","Belasting en sociale lasten in bedragen",4,[
+          !cijfers ? P("Niet vastgesteld: bedragen voor belasting en sociale lasten volgen zodra de eerdere stappen zijn ingevuld en bevestigd.") : null,
+          cijfers&&!taxOk ? P("Niet vastgesteld zolang: "+gateTekst(gate)+".") : null,
+          cijfers ? {t:"lijst",items:[{tekst:soc.check},{tekst:soc.bedrag},{tekst:soc.reden}]} : null,
+          cijfers ? {t:"kv",rijen:[
+            {l:"Vergelijking belastbare grondslag (geen definitief advies)",w:(taxOk?(tax.advice.recommended==="micro"?"Micro-BIC":"Régime réel"):NV)+" · "+(taxOk?tax.advice.reason:"Niet vastgesteld: "+gateTekst(gate)+".")},
+            {l:"Gekozen regime",w:taxOk?(tax.chosen==="micro"?"Micro-BIC":"Régime réel"):NV}]} : null,
+          cijfers ? {t:"lijst",items:[{tekst:microLine},{tekst:zLine}]} : null,
+          cijfers ? {t:"tabel",caption:"Belastbare basis, indicatief",kop:["Basis","Bedrag"],rechts:[false,true],rijen:[
+            ["Micro-BIC belastbare basis",fx(tax.microBase)],["Régime réel basis vóór ZFRR",fx(tax.realBaseRaw)],["Régime réel basis na ZFRR",fx(tax.realBase)],{cellen:["Belastbare basis (gekozen)",fx(tax.chosenBase)],vet:true}]} : null,
+          taxOk&&tax.rc.depCarry>0 ? P(`Afschrijving die doorschuift: ${fmtEUR(tax.rc.depCarry)} gaat niet verloren, maar schuift door naar volgende jaren (art. 39 C, II, 3 CGI).`) : null,
+          tax.microAccess.note ? P("Micro-grens: "+tax.microAccess.note) : null,
+          c.residentie==="non" ? P(`Niet-resident, minimumheffing (art. 197 A CGI): ${fx(tax.minTax.amount)}. ${taxOk?minTaxUitlegTekst(tax.minTax):minTaxBeperkingen()}`) : null,
+          c.residentie==="non" ? P("Woonstaat: "+NIETRES_REGEL) : null,
+          proratieTekst() ? P("Startjaar: "+proratieTekst()) : null,
+          ...btwWaarschuwingen(tax).map(w=>MEL(w.soort,w.kop,w.tekst)),
+          P(BTW_REGEL),
+          x.zfrrOk==="yes" ? P(ZFRR_EXTRA) : null,
+          cijfers ? K("Vergelijking micro-BIC en régime réel",5) : null,
+          cijfers ? {t:"tabel",caption:"Zelfde aannames, alleen het regime verschilt. Geen advies.",kop:["Onderdeel","Micro-BIC","Régime réel"],rechts:[false,false,false],rijen:rv.rijen.map(r=>[r.naam,r.micro.join("; "),r.reel.join("; ")])} : null,
+          cijfers&&rv.reden?P(rv.reden):null,
+          cijfers ? P("Kanttekeningen:",true) : null,
+          cijfers ? {t:"lijst",items:REGIME_KANTTEKENINGEN.map(t=>({tekst:t}))} : null,
+          cijfers ? P(REGIME_SLOT,true) : null]));
+      }
+      return G("dossierStap"+n,"Stap "+n+": "+st.naam,3,bl);
+    };
+    for(let n=1;n<=6;n++) groepen.push(stapGroep(n));
 
-    // KPIs
-    const k1 = eur(revOk,tax.omzet);
-    const k2 = fx(tax.chosenBase);
-    const k3 = costOk ? `${fmtEUR(opex)} OPEX · ${fmtEUR(capex)} CAPEX` : "Nog open";
-    $("reportKPIs").innerHTML = `
-      <div class="kv">
-        <div><b>${proratieDagen()!==null?"Omzet (exploitatiedagen)":"Omzet (jaar)"}</b>${k1}</div>
-        <div><b>Belastbare basis (gekozen)</b>${k2}</div>
-        <div><b>Kosten & investeringen</b>${k3}</div>
-        <div><b>Leninglast (scenario)</b>${costOk ? `${fmtEUR(loanM)} / maand (${fmtEUR(loanY)} / jaar)` : "Nog open"}</div>
-      </div>
-    `;
+    // Cashflow en break-even.
+    const cf=cashflowData();
+    groepen.push(G("reportCashflow","Geïntegreerde exploitatie en cashflow",3,!revOk&&!costOk?[P("Nog geen cashflow: bevestig eerst de omzet (stap 5) en de kosten (stap 4)."),P(cf.breakEvenOpen,true)]:[
+      MEL(cf.ready?"":"warn",cf.label,"· "+cf.melding),
+      cf.proratie?MEL("warn","Startjaar:",cf.proratie):null,
+      {t:"tabel",caption:"Cashflow per jaar, indicatief",kop:["Onderdeel","Bedrag"],rechts:[false,true],rijen:cf.rijen},
+      P(cf.nettoTekst+cf.nettoToelichting,true),
+      {t:"tabel",caption:"Cashflow per marketing-scenario",kop:cf.scenarioKop,rechts:[false,true],rijen:cf.scenarios},
+      P(cf.scenarioNoot,true),
+      cf.breakEven?P(cf.breakEven.kop+" "+cf.breakEven.tekst,true):P(cf.breakEvenOpen,true)]));
 
-    // Assumptions / quality
-    const qs = qualityScore();
-    const miss = [];
+    // Beslissingen en status (de regels komen uit besluitRegels, dezelfde bron als het dashboard).
+    const inBer=regels.filter(r=>["feit","bevestigd","aanname"].includes(r.status));
+    const vg=regels.filter(r=>r.status==="voorgenomen"), ob=regels.filter(r=>r.status==="onbekend"), nvt=regels.filter(r=>r.status==="nvt");
+    const BES=rs=>rs.length?{t:"besluiten",rijen:rs}:P("Geen.",true);
+    groepen.push(G("reportBesluit","Beslissingen en status",3,[
+      P("Per beslissing staat de uitkomst, de status en de bron. Alleen wat onder In de berekening staat, werkt door in de bedragen; een aanname is daarbij een waarde die je nog niet hebt bevestigd.",true),
+      K("In de berekening",4),BES(inBer),
+      K("Niet in de berekening",4),
+      P("Hiervoor is nog niets vastgesteld of besloten. Voorgenomen en onbekend tellen niet mee als vaststaand gegeven.",true),
+      K("Voorgenomen",5),BES(vg),K("Nog onbekend",5),BES(ob),
+      K("Niet van toepassing",4),BES(nvt)]));
+
+    // Aannames en onzekerheden.
+    const aan=[];
+    const lijstStatus=(codes)=>regels.filter(r=>codes.includes(r.status)).map(r=>({l:r.naam,tekst:r.uitkomst.replace(/\.$/,""),status:r.status}));
+    const miss=[];
     if(!hasTab2()) miss.push("Projectaannames niet bevestigd.");
     if(!hasTab3()) miss.push("Kosten en financiering niet bevestigd of ongeldig.");
     if(!revenueReady()) miss.push("Omzetbron niet bevestigd of ongeldig.");
@@ -4281,90 +4432,141 @@
     if(opexOnbekend().length) miss.push(opexOnvolledigTekst());
     if(!hasTab1()) miss.push("Context (stap 1 en 2) onvolledig.");
     if(!hasLocation()) miss.push("Locatie (gemeente/INSEE) ontbreekt.");
-    const oFilled = [f.opexEnergie,f.opexVerz,f.opexSchoon,f.opexOnderhoud,f.opexCFE].filter(x=>Number(x||0)>0).length;
+    const oFilled=[f.opexEnergie,f.opexVerz,f.opexSchoon,f.opexOnderhoud,f.opexCFE].filter(v=>Number(v||0)>0).length;
     if(oFilled===0&&!hasTab3()) miss.push("Kosten lijken leeg en zijn niet bevestigd.");
-    const scw = startjaarConflict();
-    if(scw) miss.push(scw);
-    const ass = `
-      <div class="alert ${qs>=70?'ok':(qs>=40?'warn':'danger')}">
-        <strong>Invoervoortgang (geen betrouwbaarheidsscore):</strong> ${qs}/100
-        ${miss.length ? "<ul>"+miss.map(x=>`<li>${escapeHtml(x)}</li>`).join("")+"</ul>" : "<div class='mini'>Geen kritieke gaten gedetecteerd (maar blijf aannames controleren).</div>"}
-      </div>
-    `;
-    $("reportAssumptions").innerHTML = ass;
-    $("reportBesluit").innerHTML = besluitRapportHtml(besluitRegels());
-    $("reportCashflow").innerHTML = cashflowHtml();
-
-    // Financials
-    $("reportFin").innerHTML = `
-      <table>
-        <thead><tr><th>Post</th><th class="r">Bedrag</th></tr></thead>
-        <tbody>
-          <tr><td>CAPEX totaal (renovatie/inrichting)</td><td class="r">${eur(costOk,capex)}</td></tr>
-          <tr><td>Startbudget incl. aankoop en reserve</td><td class="r">${eur(costOk,budgetCompute().total)}</td></tr>
-          <tr><td>Nog te financieren (min = financiering boven budget)</td><td class="r">${eur(costOk,budgetCompute().gap)}</td></tr>
-          <tr><td>OPEX totaal (jaarlijks)${opexOnbekend().length?" (onvolledig: ondergrens)":""}</td><td class="r">${eur(costOk,opex)}</td></tr>
-          <tr><td>Leninglast (jaarlijks, scenario)</td><td class="r">${eur(costOk,loanY)}</td></tr>
-        </tbody>
-      </table>
-      ${p.strategieNote ? `<div class="mini" style="margin-top:8px"><b>Projectnotitie:</b> ${escapeHtml(p.strategieNote)}</div>` : ""}
-    `;
-
-    // Tax
-    const microLine = tax.mp ? `Micro: abattement ${(tax.mp.abatt*100).toFixed(0)}% · grens ${fmtEUR(tax.mp.limit)} (${GK.MICRO_JAAR})${tax.mp.aanname ? ". Aanname: verhuur van de eigen woning rekent met het tarief voor een niet-geclassificeerd meublé" : ""}` : "Micro parameters: niet vastgesteld";
-    const zLine = !taxOk ? "ZFRR: Niet vastgesteld." : tax.zP>0 ? `ZFRR toegepast: ${(tax.zP*100).toFixed(0)}% vrijstelling (bedrag ${fmtEUR(tax.zExemptAmt)} op real-basis vóór vrijstelling).${(tax.zP>0 && tax.zP<1) ? " Afbouw 75, 50 en 25 procent volgens art. 44 quindecies A, I E CGI." : ""}` : "ZFRR: niet toegepast.";
-    $("reportTax").innerHTML = `
-      <div class="alert warn">${socialHtml(tax)}</div>
-      <div class="mini">
-        <b>Vergelijking belastbare grondslag (geen definitief advies):</b> ${taxOk?(tax.advice.recommended==="micro"?"Micro-BIC":"Régime réel"):"Niet vastgesteld"} · <span class="muted">${escapeHtml(taxOk?tax.advice.reason:"Niet vastgesteld: "+gateTekst(gate)+".")}</span><br>
-        <b>Gekozen regime:</b> ${taxOk?(tax.chosen==="micro"?"Micro-BIC":"Régime réel"):"Niet vastgesteld"}<br>
-        ${escapeHtml(microLine)}<br>
-        ${escapeHtml(zLine)}
-      </div>
-      <table style="margin-top:10px">
-        <thead><tr><th>Basis</th><th class="r">Bedrag</th></tr></thead>
-        <tbody>
-          <tr><td>Micro-BIC belastbare basis</td><td class="r">${fx(tax.microBase)}</td></tr>
-          <tr><td>Régime réel basis vóór ZFRR</td><td class="r">${fx(tax.realBaseRaw)}</td></tr>
-          <tr><td>Régime réel basis na ZFRR</td><td class="r">${fx(tax.realBase)}</td></tr>
-          <tr><td><b>Belastbare basis (gekozen)</b></td><td class="r"><b>${fx(tax.chosenBase)}</b></td></tr>
-        </tbody>
-      </table>
-      ${taxOk && tax.rc.depCarry>0 ? `<div class="mini" style="margin-top:8px"><b>Afschrijving die doorschuift:</b> ${fmtEUR(tax.rc.depCarry)} gaat niet verloren, maar schuift door naar volgende jaren (art. 39 C, II, 3 CGI).</div>` : ""}
-      ${tax.microAccess.note ? `<div class="mini" style="margin-top:8px"><b>Micro-grens:</b> ${escapeHtml(tax.microAccess.note)}</div>` : ""}
-      ${(c.residentie==="non") ? `<div class="mini" style="margin-top:8px"><b>Niet-resident, minimumheffing (art. 197 A CGI):</b> ${fx(tax.minTax.amount)}. ${taxOk?minTaxUitleg(tax.minTax):escapeHtml(minTaxBeperkingen())}</div><div class="mini" style="margin-top:8px"><b>Woonstaat:</b> ${escapeHtml(NIETRES_REGEL)}</div>` : ""}
-      ${proratieTekst() ? `<div class="mini" style="margin-top:8px"><b>Startjaar:</b> ${escapeHtml(proratieTekst())}</div>` : ""}
-      ${btwWaarschuwingenHtml(tax)}
-      <div class="mini" style="margin-top:8px">${escapeHtml(BTW_REGEL)}</div>
-      ${state.tax.zfrrOk==="yes" ? `<div class="mini" style="margin-top:8px">${escapeHtml(ZFRR_EXTRA)}</div>` : ""}
-    `;
-
-    // Marketing
-    const mkRows = [
-      {n:"Conservatief", ...mkt.low},
-      {n:"Realistisch", ...mkt.mid},
-      {n:"Optimistisch", ...mkt.high},
+    const scw=startjaarConflict(); if(scw) miss.push(scw);
+    const jaarReden=gate.reasons.find(r=>r.code==="jaar");
+    if(jaarReden) miss.push(jaarReden.text+".");
+    if(proratieTekst()) miss.push(proratieTekst());
+    if(tax.mp&&tax.mp.aanname) miss.push("Aanname: verhuur van de eigen woning rekent met het tarief voor een niet-geclassificeerd meublé.");
+    if(tax.microAccess.uncertain) miss.push("Toegang tot micro-BIC is onzeker.");
+    const verif=[
+      "De EU-regels over het toepasselijke sociale stelsel (Verordening (EG) nr. 883/2004, onder meer art. 11 en 13) zijn nog te verifiëren; de tool geeft hierover geen definitieve uitkomst.",
+      "De uitleg over prélèvements sociaux en de bron daarvan zijn nog te verifiëren (niet door de tool zelf gelezen).",
+      "De btw-grenzen voor diensten (de dienstenfranchise) komen niet uit Peil maar uit een eigen controle; ze moeten nog in Peil worden opgenomen. De tool rekent geen btw."
     ];
-    $("reportMkt").innerHTML = `
-      ${bronRegelHtml()}
-      <div class="mini">
-        <b>Beschikbare eenheidsnachten:</b> ${mktOk?mkt.availableDays:"Nog open"} · <b>Gewogen kanaalfee:</b> ${mktOk?(mkt.weightedFeePct*100).toFixed(1).replace(".",",")+"%":"Nog open"} · <b>Prijs/nacht:</b> ${eur(mktOk,Number(state.marketing.avgPrice||0))}
-      </div>
-      <table style="margin-top:10px">
-        <thead><tr><th>Scenario</th><th class="r">Omzet</th><th class="r">Kanaalkosten</th><th class="r">Netto na fees</th></tr></thead>
-        <tbody>
-          ${mkRows.map(r=>`
-            <tr>
-              <td>${r.n}</td>
-              <td class="r">${eur(mktOk,r.grossTotal)}</td>
-              <td class="r">${mktOk?"- "+fmtEUR(r.channelFees):"Nog open"}</td>
-              <td class="r"><b>${eur(mktOk,r.netAfterFees)}</b></td>
-            </tr>`).join("")}
-        </tbody>
-      </table>
-    `;
+    const resetTekst=Object.keys(RESET_PLEK).map(resetMeldingZin).filter(Boolean).map(z=>z.kop+" "+z.tekst);
+    const stapMeld=Object.keys(stapMelding).map(n=>"Stap "+n+": "+stapMelding[n].reden);
+    const notities=[];
+    Object.keys(state.hulp.notitie).forEach(pad=>{ if(state.hulp.notitie[pad]) notities.push("Notitie bij "+pad.split(".")[1]+": "+state.hulp.notitie[pad]); });
+    Object.keys(state.hulp.eerder).forEach(pad=>{ notities.push(state.hulp.eerder[pad]+" ("+pad.split(".")[1]+")"); });
+    groepen.push(G("reportAssumptions","Aannames en onzekerheden",3,[
+      MEL(qs>=70?"ok":(qs>=40?"warn":"danger"),"Invoervoortgang (geen betrouwbaarheidsscore):",qs+"/100"),
+      K("Open of onzeker volgens de beslissingen",4),
+      lijstStatus(["aanname","voorgenomen","onbekend"]).length?{t:"lijst",items:lijstStatus(["aanname","voorgenomen","onbekend"])}:P("Geen aannames of open beslissingen.",true),
+      K("Wat nog ontbreekt of afwijkt",4),
+      {t:"lijst",items:[...miss,...resetTekst,...stapMeld].map(t=>({tekst:t}))},
+      notities.length?K("Notities en eerdere keuzehulp",4):null,
+      notities.length?{t:"lijst",items:notities.map(t=>({tekst:t}))}:null,
+      K("Regelgeving die nog te verifiëren is",4),
+      {t:"lijst",items:verif.map(t=>({tekst:t,status:"onbekend"}))}]));
 
-    // Peil-stempel direct onder de disclaimer, voettekstalinea onderaan
+    // Compliance en vervolgstappen.
+    const cm=complianceModel();
+    groepen.push(G("reportComp","Compliance en vervolgstappen",3,[
+      K("Checklist",4),{t:"lijst",items:cm.lijst.map(t=>({tekst:t}))},
+      P("Officiële controles:",true),{t:"links",links:cm.links},P(cm.noot,true),
+      K("Tijdlijn",4),{t:"lijst",items:cm.tijdlijn.map(r=>({l:r.when,tekst:r.what}))}]));
+
+    // Bronnen en verder lezen.
+    groepen.push(G("dossierBronnen","Bronnen",3,[{t:"lijst",items:dossierBronnen(regels).map(b=>({tekst:b.t+(b.d?" (gelezen "+datumNl(b.d)+")":"")}))}]));
+    groepen.push(G("dossierVerderLezen","Verder lezen",3,[{t:"links",links:[...VERDER_LEZEN,LINK_ZFRR_AANWERVING]}]));
+    groepen.push(G("dossierOver","Over dit dossier",3,[...DOSSIER_OVER.map(t=>P(t)),{t:"slot",tekst:DOSSIER_SLOT_TEKST}]));
+
+    return {titel:DOSSIER_TITEL,groepen,peil:{aan:!!GK.PEIL_LABEL_AAN,md:GK.peilRegelMd()}};
+  }
+
+  // --- Weergave 1: html (scherm en print) ---
+  const dosEsc=escapeHtml;
+  function dosItemHtml(i){
+    return `<li>${i.l?`<strong>${dosEsc(i.l)}:</strong> `:""}${dosEsc(i.tekst)}${i.status?" "+statusBadgeCode(i.status):""}</li>`;
+  }
+  function dosBlokHtml(b){
+    switch(b.t){
+      case "groep": {
+        const h=b.kop?`<h${b.niveau}>${dosEsc(b.kop)}</h${b.niveau}>`:"";
+        return `<${b.kop?"section":"div"} class="dos-groep" id="${b.id}">${h}${b.blokken.map(dosBlokHtml).join("")}</${b.kop?"section":"div"}><!--/${b.id}-->`;
+      }
+      case "kop": return `<h${b.niveau}>${dosEsc(b.tekst)}</h${b.niveau}>`;
+      case "p": return `<p${b.mini?' class="mini"':""}>${dosEsc(b.tekst)}</p>`;
+      case "melding": return `<div class="alert${b.soort?" "+b.soort:""}"${b.id?` id="${b.id}"`:""}>${b.kop||b.tekst?`<div>${b.kop?`<strong>${dosEsc(b.kop)}</strong> `:""}${dosEsc(b.tekst)}</div>`:""}${b.items.length?`<ul>${b.items.map(dosItemHtml).join("")}</ul>`:""}</div>`;
+      case "lijst": return `<ul class="dos-lijst">${b.items.map(dosItemHtml).join("")}</ul>`;
+      case "kv": return `<dl class="dos-kv">${b.rijen.map(r=>`<div><dt>${dosEsc(r.l)}</dt><dd>${dosEsc(r.w)}${r.status?" "+statusBadgeCode(r.status):""}</dd></div>`).join("")}</dl>`;
+      case "tabel": {
+        const rij=(r,i)=>{ const cel=Array.isArray(r)?r:r.cellen, vet=!Array.isArray(r)&&r.vet; return `<tr>${cel.map((t,j)=>{ const inh=vet?`<b>${dosEsc(t)}</b>`:dosEsc(t); return j===0?`<th scope="row">${inh}</th>`:`<td${b.rechts[j]?' class="r"':""} data-label="${dosEsc(b.kop[j])}">${inh}</td>`; }).join("")}</tr>`; };
+        return `<div class="dos-tabel"><table${b.kop.length>=3?' class="stapel"':""}><caption>${dosEsc(b.caption)}</caption><thead><tr>${b.kop.map((k,j)=>`<th scope="col"${b.rechts[j]?' class="r"':""}>${dosEsc(k)}</th>`).join("")}</tr></thead><tbody>${b.rijen.map(rij).join("")}</tbody></table></div>`;
+      }
+      case "besluiten": return `<ul class="besluiten">${b.rijen.map(besluitVolHtml).join("")}</ul>`;
+      case "waar": return `<ul class="dash-open dos-open">${b.rijen.map(r=>`<li data-besluit="${dosEsc(r.id)}" data-status="${r.status}"><button type="button" class="chip" data-ga-stap="${r.stap}" data-ga-hulp="${r.soort==="hulp"?dosEsc(r.id):""}" data-ga-veld="${dosEsc(r.veldId)}">${besluitKortHtml(r)}<span class="chip-stap">Stap ${r.stap}</span></button></li>`).join("")}</ul>`;
+      case "links": return `<ul class="dos-lijst dos-links">${b.links.map(l=>`<li>${externeLinkHtml(l)}</li>`).join("")}</ul>`;
+      case "slot": return DOSSIER_SLOT_HTML;
+    }
+    return "";
+  }
+  function dossierHtml(m){
+    m=m||dossierModel();
+    return `<header class="dos-kop"><h2 id="dossier-titel">${dosEsc(m.titel)}</h2></header>`+m.groepen.map(dosBlokHtml).join("");
+  }
+
+  // --- Weergave 2: tekst (markdown, kopieerbaar) ---
+  // Gebruikerstekst gaat altijd door mdEsc: speciale tekens, regeleinden en een beginteken dat kop of lijst zou maken worden onschadelijk gemaakt.
+  function mdEsc(s){
+    return String(s===null||s===undefined?"":s).replace(/\s*[\r\n]+\s*/g," ").trim()
+      .replace(/[\\`*_\[\]<>|]/g,"\\$&").replace(/&(?=#?\w+;)/g,"\\&").replace(/^([#+\-]|\d+[.)])(?=\s)/,"\\$1");
+  }
+  const mdStatus=code=>Object.hasOwn(STATUS,code)?" ["+STATUS[code]+"]":"";
+  const mdUrl=u=>/^https:\/\/[^\s()<>]+$/.test(u)?u:"";
+  function mdItem(i){ return "- "+(i.l?"**"+mdEsc(i.l)+":** ":"")+mdEsc(i.tekst)+mdStatus(i.status); }
+  function dosBlokMd(b){
+    switch(b.t){
+      case "groep": return (b.kop?"\n"+"#".repeat(Math.max(2,b.niveau-1))+" "+mdEsc(b.kop)+"\n":"")+b.blokken.map(dosBlokMd).join("\n");
+      case "kop": return "\n"+"#".repeat(Math.max(2,b.niveau-1))+" "+mdEsc(b.tekst)+"\n";
+      case "p": return "\n"+mdEsc(b.tekst)+"\n";
+      case "melding": { const kop=(b.kop?"**"+mdEsc(b.kop)+"** ":"")+mdEsc(b.tekst), items=b.items.map(i=>"> "+mdItem(i)); return "\n"+(kop.trim()?["> "+kop.trim(),...items]:items).join("\n")+"\n"; }
+      case "lijst": return b.items.map(mdItem).join("\n");
+      case "kv": return b.rijen.map(r=>"- **"+mdEsc(r.l)+":** "+mdEsc(r.w)+mdStatus(r.status)).join("\n");
+      case "tabel": {
+        const cel=t=>mdEsc(t);
+        const rij=r=>{ const c=Array.isArray(r)?r:r.cellen; return "| "+c.map(cel).join(" | ")+" |"; };
+        return "\n*"+mdEsc(b.caption)+"*\n\n| "+b.kop.map(cel).join(" | ")+" |\n| "+b.kop.map((k,j)=>b.rechts[j]?"---:":"---").join(" | ")+" |\n"+b.rijen.map(rij).join("\n")+"\n";
+      }
+      case "besluiten": return b.rijen.map(r=>"- **"+mdEsc(r.naam)+"**"+mdStatus(r.status)+". Uitkomst: "+mdEsc(r.uitkomst.replace(/\.$/,""))+". Bron: "+mdEsc(besluitBronTekst(r))+".").join("\n");
+      case "waar": return b.rijen.map(r=>"- "+mdEsc(r.naam)+mdStatus(r.status)+" (stap "+r.stap+": "+mdEsc(r.stapNaam)+")").join("\n");
+      case "links": return b.links.map(l=>"- "+(mdUrl(l.url)?"["+mdEsc(l.titel)+"]("+l.url+")":mdEsc(l.titel))).join("\n");
+      case "slot": return "\n"+mdEsc(b.tekst)+"\n";
+    }
+    return "";
+  }
+  function dossierTekst(m){
+    m=m||dossierModel();
+    const t="# "+mdEsc(m.titel)+"\n\n"+m.groepen.map(dosBlokMd).join("\n")+(m.peil.aan&&m.peil.md?"\n"+m.peil.md+"\n":"");
+    return t.replace(/\n{3,}/g,"\n\n").trim()+"\n";
+  }
+
+  // Klembord achter één bewaakte helper: in de Node-tests en in een iframe zonder klembordrecht bestaat of werkt navigator.clipboard niet. Terugval: een tekstvak met de markdown om handmatig te kopiëren.
+  function klembordVan(){
+    try{ return (typeof navigator!=="undefined"&&navigator&&navigator.clipboard&&typeof navigator.clipboard.writeText==="function")?navigator.clipboard:null; }catch(e){ return null; }
+  }
+  async function dossierKopieer(kb){
+    const tekst=dossierTekst();
+    const k=kb===undefined?klembordVan():kb;
+    let gelukt=false;
+    if(k){ try{ await k.writeText(tekst); gelukt=true; }catch(e){ gelukt=false; } }
+    $("kopieerMelding").textContent=gelukt?"Gekopieerd. Het dossier staat als tekst op je klembord.":"Kopiëren naar het klembord lukt niet. Kopieer de tekst hieronder zelf: selecteer alles en druk op Ctrl+C (Cmd+C op een Mac).";
+    $("kopieerMelding").className=gelukt?"mini kopieer-ok":"mini kopieer-fout";
+    const val=$("kopieerVal"), ta=$("kopieerTekst");
+    val.hidden=gelukt;
+    ta.value=gelukt?"":tekst;
+    if(!gelukt){ try{ ta.focus(); ta.select(); }catch(e){} }
+    return gelukt;
+  }
+  $("btnKopieer").addEventListener("click",()=>{ dossierKopieer(); });
+
+  let dossierCache="";
+  function renderDossier(){
+    const h=dossierHtml();
+    if(h!==dossierCache){ $("report").innerHTML=h; dossierCache=h; }
+    // Peil-stempel in de vaste plek onder de disclaimer, voettekstalinea onderaan.
     $("reportPeil").innerHTML = GK.peilRegelHtml();
     // De toegankelijke naam begint met de zichtbare tekst (WCAG 2.5.3, axe label-content-name-mismatch).
     const stempel = $("reportPeil").querySelector ? $("reportPeil").querySelector(".peil-stempel") : null;
@@ -4375,14 +4577,6 @@
     const voet = $("peilVoet");
     voet.innerHTML = GK.peilVoetHtml();
     voet.hidden = !GK.PEIL_LABEL_AAN;
-
-    // Compliance & timeline (reuse rendered HTML)
-    $("reportComp").innerHTML = `
-      <div class="mini"><b>Checklist:</b></div>
-      ${$("complianceList").innerHTML}
-      <div class="mini" style="margin-top:10px"><b>Tijdlijn:</b></div>
-      ${$("timeline").innerHTML}
-    `;
   }
 
   function renderSide(){
@@ -4432,7 +4626,7 @@
     renderTax();
     renderMarketing();
     renderCompliance();
-    renderReport();
+    renderDossier();
     renderSide();
     renderDashboard();
     renderNotices();

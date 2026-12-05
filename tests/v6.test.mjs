@@ -23,6 +23,7 @@ function boot(){
   return {t:win.test,el:id=>elements.get(id)};
 }
 let n=0;const ok=(v,m)=>{n++;if(!v)throw Error("FOUT: "+m)};
+const sec=(h,id)=>{const a=h.indexOf('id="'+id+'"'),b=h.indexOf('<!--/'+id+'-->');if(a<0||b<a)throw Error('sectie ontbreekt: '+id);return h.slice(a,b);};
 const has=(s,x,m)=>ok(String(s).includes(x),m+" (mist: "+x+")");
 const strip=s=>String(s).replace(/<[^>]*>/g,"").replace(/&amp;/g,"&").replace(/&#39;|&#x27;|&#039;/g,"'");
 
@@ -60,7 +61,7 @@ try{
 
 // 2. Compliance (GK-013): bron en datum.
 {
-  const comp=(act)=>{const {t,el}=boot();Object.assign(t.state.context,{activiteit:act,residentie:"fr"});t.renderAll();return strip(el("complianceList").innerHTML)};
+  const comp=(act)=>{const {t,el}=boot();Object.assign(t.state.context,{activiteit:act,residentie:"fr"});t.renderAll();return strip(sec(el("report").innerHTML,"reportComp"))};
   const all=[comp("cdh"),comp("meuble_classe"),comp("own_home")];
   for(const x of all){
     for(const w of ["Taxe de séjour: per persoon per nacht","betaalintermediair","niet-professionele verhuurders","30 juni en 31 december","art. L2333-34 CGCT","Service-Public F31635, 1 januari 2026","aangifte en afdracht bij de gemeente","guichet unique (formalites.entreprises.gouv.fr; geraadpleegd 4 december 2026)","Controleer lokale regels bij de mairie","CFE: vrijstelling"])has(x,w,"algemeen: "+w);

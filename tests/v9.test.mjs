@@ -23,6 +23,7 @@ function boot(stored){
   return {t:win.test,el:id=>elements.get(id),store};
 }
 let n=0;const ok=(v,m)=>{n++;if(!v)throw Error("FOUT: "+m)};
+const sec=(h,id)=>{const a=h.indexOf('id="'+id+'"'),b=h.indexOf('<!--/'+id+'-->');if(a<0||b<a)throw Error('sectie ontbreekt: '+id);return h.slice(a,b);};
 const near=(a,b,m,tol=0.01)=>ok(typeof a==="number"&&Math.abs(a-b)<=tol,m+" (kreeg "+a+", verwacht "+b+")");
 const has=(s,x,m)=>ok(String(s).includes(x),m+" (mist: "+x+")");
 const hasNot=(s,x,m)=>ok(!String(s).includes(x),m+" (staat er toch in: "+x+")");
@@ -135,7 +136,7 @@ zetJaar(2026);
   hasNot(cc,"Niet-resident","contextkaart noemt niet ten onrechte Niet-resident");
   ok(t.statusVan("context.residentie")==="onbekend","status Nog onbekend");
   has(strip(el("statusResidentie").innerHTML),"Nog onbekend","statuslabel naast het residentieveld");
-  has(strip(el("reportKV").innerHTML),"Niet vastgesteld","rapport: Niet vastgesteld");hasNot(strip(el("reportKV").innerHTML),"€ 7.300","rapport: geen bedrag");
+  has(strip(sec(el("report").innerHTML,"reportKV")),"Niet vastgesteld","rapport: Niet vastgesteld");hasNot(strip(sec(el("report").innerHTML,"reportKV")),"€ 7.300","rapport: geen bedrag");
   ok(el("residentie").value==="unknown","select volgt de toestand");
   // Leeg blijft onafgerond.
   t.applyInput("context","residentie","");ok(!t.hasTab1()&&codes(t).includes("tab1")&&!codes(t).includes("residentie"),"leeg: Stap 1 en 2 onafgerond, geen residentie-reden");

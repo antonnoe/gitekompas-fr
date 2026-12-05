@@ -22,6 +22,7 @@ function boot(stored,{failSave=false}={}){
 }
 const cur=new Date().getFullYear();
 let n=0;const ok=(v,m)=>{n++;if(!v)throw Error("FOUT: "+m)};
+const sec=(h,id)=>{const a=h.indexOf('id="'+id+'"'),b=h.indexOf('<!--/'+id+'-->');if(a<0||b<a)throw Error('sectie ontbreekt: '+id);return h.slice(a,b);};
 const near=(a,b,m,tol=0.01)=>ok(Math.abs(a-b)<=tol,m+" (kreeg "+a+", verwacht "+b+")");
 const has=(s,x,m)=>ok(String(s).includes(x),m+" (mist: "+x+")");
 const strip=s=>String(s).replace(/<[^>]*>/g,"");
@@ -107,8 +108,8 @@ const scenario=(startjaar,start=`${cur+1}-07`)=>{
   t.renderAll();
   has(el("dashNote").textContent,tekst,"tekst bij dashboard");
   has(el("taxResult").innerHTML,tekst,"tekst bij Stap 6");
-  has(el("reportCashflow").innerHTML,tekst,"tekst bij cashflow in het rapport");
-  has(el("reportTax").innerHTML,tekst,"tekst bij belasting in het rapport");
+  has(sec(el("report").innerHTML,"reportCashflow"),tekst,"tekst bij cashflow in het rapport");
+  has(sec(el("report").innerHTML,"reportTax"),tekst,"tekst bij belasting in het rapport");
   has(el("opexSummary").innerHTML,"OPEX startjaar (naar rato)","Stap 2 toont de proratie");
   // Dashboardwaarden: kosten 3.024,66 + kanaalkosten 825 = 3.849,66 (3.850); financieringslast 5.041; cashflow -3.391.
   has(el("dashMetrics").innerHTML,"3.850","dashboard: kosten naar rato incl. kanaalkosten");
@@ -143,12 +144,12 @@ const scenario=(startjaar,start=`${cur+1}-07`)=>{
 // 3. Rapportbanner: Voorlopig zolang qualityScore < 100, daarna een neutrale regel.
 {
   const a=boot({});a.t.renderAll();
-  has(a.el("reportDraft").innerHTML,"Voorlopig, onbevestigd","lege sessie: Voorlopig, onbevestigd");
+  has(sec(a.el("report").innerHTML,"reportDraft"),"Voorlopig, onbevestigd","lege sessie: Voorlopig, onbevestigd");
   const b=boot({});volledig(b.t);b.t.renderAll();
   ok(b.t.qualityScore()===100,"volledige invoer 100 punten");
-  ok(!b.el("reportDraft").innerHTML.includes("Voorlopig, onbevestigd"),"bij 100 geen Voorlopig-banner");
-  has(strip(b.el("reportDraft").innerHTML),"Alle invoer bevestigd; de uitkomst blijft indicatief: sociale lasten, inkomstenbelasting en btw zijn niet (volledig) vastgesteld.","neutrale regel bij 100");
-  ok(!b.el("reportDraft").innerHTML.includes("alert danger"),"neutrale regel is niet opvallend rood");
+  ok(!sec(b.el("report").innerHTML,"reportDraft").includes("Voorlopig, onbevestigd"),"bij 100 geen Voorlopig-banner");
+  has(strip(sec(b.el("report").innerHTML,"reportDraft")),"Alle invoer bevestigd; de uitkomst blijft indicatief: sociale lasten, inkomstenbelasting en btw zijn niet (volledig) vastgesteld.","neutrale regel bij 100");
+  ok(!sec(b.el("report").innerHTML,"reportDraft").includes("alert danger"),"neutrale regel is niet opvallend rood");
 }
 
 // 5. Btw: extra waarschuwing ook bij chambres d'hôtes; omzetlabel volgt de btw-keuze; keuze genoemd bij Stap 6.
@@ -158,7 +159,7 @@ const scenario=(startjaar,start=`${cur+1}-07`)=>{
   const c=boot({});Object.assign(c.t.state.context,{activiteit:"cdh"});c.t.renderAll();
   has(c.el("btwBox").innerHTML,"alert danger","cdh: opvallende btw-waarschuwing in Stap 6");
   has(c.el("btwWarn").innerHTML,"alert danger","cdh: opvallende btw-waarschuwing in Stap 5");
-  has(c.el("reportTax").innerHTML,"alert danger","cdh: opvallende btw-waarschuwing in rapport");
+  has(sec(c.el("report").innerHTML,"reportTax"),"alert danger","cdh: opvallende btw-waarschuwing in rapport");
   has(c.el("btwBox").innerHTML,"ontbijt en linnen","cdh: waarschuwing noemt ontbijt en linnen");
   has(c.el("omzetLabel").textContent,"Eigen brutojaaromzet","omzetlabel behoudt de kern");
   has(c.el("omzetLabel").textContent,"excl. btw","omzetlabel: excl. btw");
@@ -170,16 +171,16 @@ const scenario=(startjaar,start=`${cur+1}-07`)=>{
 
 // 6, 7, 8. Woonstaatregel, compliance met bron en datum, teksten.
 {
-  const {t,el}=boot({});Object.assign(t.state.context,{residentie:"non",activiteit:"meuble_classe"});t.state.project.zwembad="yes";t.state.project.unitCount=2;t.renderAll();
-  has(el("reportTax").innerHTML,"Woon je niet in Nederland of België, raadpleeg dan het verdrag van jouw woonstaat of een adviseur","woonstaatregel in rapport");
+  const {t,el}=boot({});Object.assign(t.state.context,{residentie:"non",activiteit:"meuble_classe"});t.state.project.zwembad="yes";t.state.project.unitCount=2;t.state.financials.confirmed="yes";t.renderAll();
+  has(sec(el("report").innerHTML,"reportTax"),"Woon je niet in Nederland of België, raadpleeg dan het verdrag van jouw woonstaat of een adviseur","woonstaatregel in rapport");
   has(el("taxResult").innerHTML,"Woon je niet in Nederland of België, raadpleeg dan het verdrag van jouw woonstaat of een adviseur","woonstaatregel in Stap 6");
-  const rapport=el("reportFin").innerHTML;
+  const rapport=sec(el("report").innerHTML,"reportFin");
   has(rapport,"Nog te financieren (min = financiering boven budget)","nieuw label financieringspost");
   ok(!rapport.includes("Financieringstekort"),"oud label weg");
-  has(el("reportKV").innerHTML,"2 verhuureenheden","meervoud verhuureenheden");
-  ok(!el("reportKV").innerHTML.includes("heid/heden"),"geen verhuureenheid/heden meer");
-  const one=boot({});one.t.state.project.unitCount=1;one.t.renderAll();has(one.el("reportKV").innerHTML,"1 verhuureenheid ·","enkelvoud bij één eenheid");
-  const comp=(act,pool)=>{const b=boot({});Object.assign(b.t.state.context,{activiteit:act,residentie:"fr"});if(pool)b.t.state.project.zwembad="yes";b.t.renderAll();return strip(b.el("complianceList").innerHTML).replace(/&amp;/g,"&").replace(/&#39;|&#x27;/g,"'");};
+  has(sec(el("report").innerHTML,"reportKV"),"2 verhuureenheden","meervoud verhuureenheden");
+  ok(!sec(el("report").innerHTML,"reportKV").includes("heid/heden"),"geen verhuureenheid/heden meer");
+  const one=boot({});one.t.state.project.unitCount=1;one.t.renderAll();has(sec(one.el("report").innerHTML,"reportKV"),"1 verhuureenheid ·","enkelvoud bij één eenheid");
+  const comp=(act,pool)=>{const b=boot({});Object.assign(b.t.state.context,{activiteit:act,residentie:"fr"});if(pool)b.t.state.project.zwembad="yes";b.t.renderAll();return strip(sec(b.el("report").innerHTML,"reportComp")).replace(/&amp;/g,"&").replace(/&#39;|&#x27;/g,"'");};
   const cdh=comp("cdh");
   has(cdh,"(art. D324-13 en D324-15 Code du tourisme; Légifrance, geraadpleegd 4 december 2026)","cdh: bron en datum");
   const mt=comp("meuble_classe",true);

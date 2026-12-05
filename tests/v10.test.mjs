@@ -24,6 +24,7 @@ function boot(stored){
   return {t:win.test,el:id=>elements.get(id),store};
 }
 let n=0;const ok=(v,m)=>{n++;if(!v)throw Error("FOUT: "+m)};
+const sec=(h,id)=>{const a=h.indexOf('id="'+id+'"'),b=h.indexOf('<!--/'+id+'-->');if(a<0||b<a)throw Error('sectie ontbreekt: '+id);return h.slice(a,b);};
 const near=(a,b,m,tol=0.01)=>ok(typeof a==="number"&&Math.abs(a-b)<=tol,m+" (kreeg "+a+", verwacht "+b+")");
 const has=(s,x,m)=>ok(String(s).includes(x),m+" (mist: "+x+")");
 const hasNot=(s,x,m)=>ok(!String(s).includes(x),m+" (staat er toch in: "+x+")");
@@ -173,7 +174,7 @@ zetJaar(2026);
   has(strip(t.el("opexSummary").innerHTML),"onvolledig","Stap 4 toont onvolledig");
   t.state.financials.confirmed="yes";t.renderAll();
   has(strip(t.el("taxResult").innerHTML),"Onvolledig","Stap 6 toont onvolledig bij een onbekende post");
-  has(strip(t.el("reportFin").innerHTML),"onvolledig","rapport toont onvolledig");
+  has(strip(sec(t.el("report").innerHTML,"reportFin")),"onvolledig","rapport toont onvolledig");
   // Onbekend telt als 0, maar is niet stil: bedragen gelijk aan nvt en nul.
   const som=()=>JSON.stringify([t.taxCompute().chosenBase,t.taxCompute().opex,t.sumOpexJaar()]);
   const metOnbekend=som();

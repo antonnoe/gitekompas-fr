@@ -21,6 +21,7 @@ function boot(stored){
   return {t:win.test,el:id=>elements.get(id),store};
 }
 let n=0;const ok=(v,m)=>{n++;if(!v)throw Error("FOUT: "+m)};
+const sec=(h,id)=>{const a=h.indexOf('id="'+id+'"'),b=h.indexOf('<!--/'+id+'-->');if(a<0||b<a)throw Error('sectie ontbreekt: '+id);return h.slice(a,b);};
 const has=(s,x,m)=>ok(String(s).includes(x),m+" (mist: "+x+")");
 const hasNot=(s,x,m)=>ok(!String(s).includes(x),m+" (staat er ten onrechte in: "+x+")");
 
@@ -48,7 +49,7 @@ const hasNot=(s,x,m)=>ok(!String(s).includes(x),m+" (staat er ten onrechte in: "
 {
   const {t,el}=boot({});
   for(const id of ["btwBox","reportTax"]){
-    const x=el(id).innerHTML;
+    const x=id==="reportTax"?sec(el("report").innerHTML,"reportTax"):el(id).innerHTML;
     for(const w of ["para-hôtellerie","minstens 3 van de 4 diensten","ontbijt, dagelijkse schoonmaak, linnen, receptie","10%","85.000","93.500","37.500","41.250","ongewijzigd in 2026","Btw is niet gemodelleerd","BOI-TVA-CHAMP-10-10-50-20","Service-Public F21746"])has(x,w,"btw-regel in "+id);
   }
   ok(!el("btwBox").innerHTML.includes("alert danger"),"geen opvallende waarschuwing bij standaardinvoer");
@@ -57,7 +58,7 @@ const hasNot=(s,x,m)=>ok(!String(s).includes(x),m+" (staat er ten onrechte in: "
   t.state.tax.omzet=80000;t.renderAll();
   has(el("btwBox").innerHTML,"alert danger","80.000: opvallende waarschuwing in Stap 6");
   has(el("btwWarn").innerHTML,"alert danger","80.000: opvallende waarschuwing in Stap 5");
-  has(el("reportTax").innerHTML,"alert danger","80.000: opvallende waarschuwing in rapport");
+  has(sec(el("report").innerHTML,"reportTax"),"alert danger","80.000: opvallende waarschuwing in rapport");
   t.state.tax.omzet=20000;t.renderAll();
   ok(!el("btwBox").innerHTML.includes("alert danger"),"terug naar 20.000: waarschuwing weg");
   t.state.tax.zfrrDiensten="yes";t.renderAll();
@@ -70,14 +71,14 @@ const hasNot=(s,x,m)=>ok(!String(s).includes(x),m+" (staat er ten onrechte in: "
   Object.assign(t.state.context,{residentie:"non",sociaal:"eea",activiteit:"meuble_classe",start:"2024-12"});
   Object.assign(t.state.tax,{omzetBron:"manual",omzet:14600,worldIncome:90000});t.renderAll();
   for(const id of ["taxResult","reportTax"]){
-    const x=el(id).innerHTML;
+    const x=id==="reportTax"?sec(el("report").innerHTML,"reportTax"):el(id).innerHTML;
     has(x,"Barème inkomsten 2025; voor inkomsten 2026 nog niet vastgesteld op 4 december 2026","barèmejaar in "+id);
     for(const w of ["één part","alleen deze activiteit","geen andere Franse inkomsten","niet voor Schumacker-niet-residenten","taux moyen is een optie die je zelf aanvinkt en moet kunnen onderbouwen"])has(x,w,"beperking in "+id);
     for(const w of ["Je aangifte in je woonstaat is apart nodig en niet gemodelleerd","de Franse inkomsten tellen daar mee voor het tarief","verdrag Nederland-Frankrijk art. 6 en 24 A","verdrag België-Frankrijk art. 3 en 19 A"])has(x,w,"woonstaatregel in "+id);
   }
   t.state.context.residentie="fr";t.renderAll();
   hasNot(el("taxResult").innerHTML,"woonstaat is apart nodig","resident krijgt de woonstaatregel niet");
-  hasNot(el("reportTax").innerHTML,"woonstaat is apart nodig","resident: niet in rapport");
+  hasNot(sec(el("report").innerHTML,"reportTax"),"woonstaat is apart nodig","resident: niet in rapport");
 }
 
 // 4. ZFRR-melding (GK-011).
@@ -100,7 +101,7 @@ const hasNot=(s,x,m)=>ok(!String(s).includes(x),m+" (staat er ten onrechte in: "
 
 // 6. Compliance per activiteit (GK-013).
 {
-  const comp=(act,extra)=>{const {t,el}=boot({});Object.assign(t.state.context,{activiteit:act,residentie:"fr"});if(extra)extra(t);t.renderAll();return el("complianceList").innerHTML;};
+  const comp=(act,extra)=>{const {t,el}=boot({});Object.assign(t.state.context,{activiteit:act,residentie:"fr"});if(extra)extra(t);t.renderAll();return sec(el("report").innerHTML,"reportComp");};
   const cdh=comp("cdh");
   for(const w of ["maximaal 5 kamers en 15 personen","burgemeester","D324-13","D324-15"])has(cdh,w,"cdh");
   hasNot(cdh,"A18880","cdh: geen meublé-registratieregel");

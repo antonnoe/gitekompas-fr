@@ -22,6 +22,7 @@ function boot(stored,{failSave=false}={}){
 }
 const cur=new Date().getFullYear();
 let n=0;const ok=(v,m)=>{n++;if(!v)throw Error("FOUT: "+m)};
+const sec=(h,id)=>{const a=h.indexOf('id="'+id+'"'),b=h.indexOf('<!--/'+id+'-->');if(a<0||b<a)throw Error('sectie ontbreekt: '+id);return h.slice(a,b);};
 const volledig=(t,sociaal="fr")=>{
   Object.assign(t.state.context,{residentie:"fr",sociaal,activiteit:"meuble_classe",start:"2024-12",adres:"test",confirmedAddress:"test",commune:"test",insee:"12345"});
   Object.assign(t.state.project,{confirmed:"yes",eigenGebruik:0,unitCount:1});
@@ -78,28 +79,27 @@ const volledig=(t,sociaal="fr")=>{
 // 3. Rapport zonder invoer (GK-003): geen bedrag als kerncijfer, vaste regel Voorlopig, één versie, leesbare waarden.
 {
   const {t,el}=boot({});
-  const kpi=el("reportKPIs").innerHTML;
+  const kpi=sec(el("report").innerHTML,"reportKPIs");
   ok(!kpi.includes("20.000")&&!/€\s*\d/.test(kpi),"geen bedrag in de kerncijfers");
   ok((kpi.match(/Nog open/g)||[]).length>=3,"kerncijfers zeggen Nog open");
-  ok(!el("reportCashflow").innerHTML.includes("20.000"),"geen voorbeeldomzet in de cashflow");
-  ok(!el("reportTax").innerHTML.includes("20.000")&&!el("reportFin").innerHTML.match(/€\s*\d/),"geen bedragen in fiscaal en financien");
-  ok(el("reportDraft").innerHTML.includes("Voorlopig, onbevestigd"),"vaste regel Voorlopig, onbevestigd");
-  const staticVer=html.match(/<span id="ver">([^<]*)<\/span>/)[1];
+  ok(!sec(el("report").innerHTML,"reportCashflow").includes("20.000"),"geen voorbeeldomzet in de cashflow");
+  ok(!sec(el("report").innerHTML,"reportTax").includes("20.000")&&!sec(el("report").innerHTML,"reportFin").match(/€\s*\d/),"geen bedragen in fiscaal en financien");
+  ok(sec(el("report").innerHTML,"reportDraft").includes("Voorlopig, onbevestigd"),"vaste regel Voorlopig, onbevestigd");
   const code=html.match(/const VERSION = "([^"]+)"/)[1];
-  ok(staticVer===code&&el("ver").textContent===code,"één versiebron");
-  ok(!el("reportMeta").textContent.includes("Toolversie"),"versie staat niet dubbel in het rapport");
+  ok(sec(el("report").innerHTML,"reportMeta").split(code).length===2,"één versiebron: de versie staat precies één keer in het dossier");
+  ok(!sec(el("report").innerHTML,"reportMeta").includes("Toolversie"),"versie staat niet dubbel in het rapport");
   ok(!/\(V1\)|V1 werkt/.test(html),"geen V1-teksten meer");
   ok(!/Tab 7 —/.test(html),"geen kop Tab 7 in het rapport");
   ok(/<h1 id="stap-7-kop" class="no-print"/.test(html),"kop boven het rapport valt weg bij printen");
   // Enumwaarden leesbaar: gemengd profiel, EU/EER-stelsel.
   Object.assign(t.state.context,{residentie:"fr",sociaal:"eea",activiteit:"meuble_classe",start:"2024-12"});t.renderAll();
-  const kv=el("reportKV").innerHTML;
+  const kv=sec(el("report").innerHTML,"reportKV");
   ok(!/\b(mixed|seasonal|yearround|eea)\b/.test(kv),"geen ruwe enumwaarden in het rapport");
   ok(kv.includes("Ander EU/EER-stelsel")&&kv.includes("Gemengd"),"leesbare Nederlandse waarden");
   // Volledige invoer: omzet 365 x 40% = 146 nachten x 100 = 14.600; geen voorlopig-regel.
   const v=boot({});volledig(v.t);v.t.renderAll();
-  ok(!v.el("reportDraft").innerHTML.includes("Voorlopig, onbevestigd"),"geen voorlopig-regel bij 100 punten");ok(v.el("reportDraft").innerHTML.includes("Alle invoer bevestigd")&&v.el("reportDraft").innerHTML.includes("blijft indicatief"),"neutrale regel bij 100 punten");
-  ok(v.el("reportKPIs").innerHTML.includes("14.600"),"bevestigde omzet wel als kerncijfer");
+  ok(!sec(v.el("report").innerHTML,"reportDraft").includes("Voorlopig, onbevestigd"),"geen voorlopig-regel bij 100 punten");ok(sec(v.el("report").innerHTML,"reportDraft").includes("Alle invoer bevestigd")&&sec(v.el("report").innerHTML,"reportDraft").includes("blijft indicatief"),"neutrale regel bij 100 punten");
+  ok(sec(v.el("report").innerHTML,"reportKPIs").includes("14.600"),"bevestigde omzet wel als kerncijfer");
 }
 
 // 4. Kwaadaardige localStorage (GK-007).
@@ -120,7 +120,7 @@ const volledig=(t,sociaal="fr")=>{
   const cc=el("contextCard").innerHTML,sc=el("strategieCard").innerHTML;
   ok(cc.includes("&lt;img")&&!/<img|<script/.test(cc),"contextkaart escapet alle velden");
   ok(sc.includes("&lt;img")&&!/<img|<script/.test(sc),"strategiekaart escapet de notitie");
-  for(const id of ["reportKV","reportAssumptions","reportTax","reportFin","sideStatus","dashMetrics"])ok(!/<img|<script/.test(el(id).innerHTML),"geen ruwe html in "+id);
+  for(const id of ["reportKV","reportAssumptions","reportTax","reportFin","sideStatus","dashMetrics"])ok(!/<img|<script/.test(id.startsWith("report")?sec(el("report").innerHTML,id):el(id).innerHTML),"geen ruwe html in "+id);
 }
 
 // 5. V1-migratie, schemaversie en opslagfout (GK-008).

@@ -24,6 +24,7 @@ function boot(){
   return {t:win.test,el:id=>elements.get(id)};
 }
 let n=0;const ok=(v,m)=>{n++;if(!v)throw Error("FOUT: "+m)};
+const sec=(h,id)=>{const a=h.indexOf('id="'+id+'"'),b=h.indexOf('<!--/'+id+'-->');if(a<0||b<a)throw Error('sectie ontbreekt: '+id);return h.slice(a,b);};
 const near=(a,b,m,tol=0.01)=>ok(Math.abs(a-b)<=tol,m+" (kreeg "+a+", verwacht "+b+")");
 const has=(s,x,m)=>ok(String(s).includes(x),m+" (mist: "+x+")");
 const hasNot=(s,x,m)=>ok(!String(s).includes(x),m+" (staat er toch in: "+x+")");
@@ -52,7 +53,7 @@ zetJaar(2026);
   near(t.taxCompute().chosenBase,7300,"micro-basis 7.300");
   near(t.socialCompute().amount,1357.8,"sociale lasten 18,6% van 7.300");
   has(el("taxResult").innerHTML,"7.300","Stap 6 toont de basis");
-  has(strip(el("reportKPIs").innerHTML),"€ 7.300","rapport toont de basis");
+  has(strip(sec(el("report").innerHTML,"reportKPIs")),"€ 7.300","rapport toont de basis");
   hasNot(el("taxResult").innerHTML,"Niet vastgesteld:","geen blokkademelding");
 }
 
@@ -88,11 +89,11 @@ zetJaar(2026);
   has(el("taxResult").innerHTML,"Niet vastgesteld","Stap 6: Niet vastgesteld");
   has(strip(el("taxResult").innerHTML),"Prognose voor 2027; de fiscale parameters in deze tool gelden voor inkomsten 2026","Stap 6: melding met jaren");
   hasNot(el("taxResult").innerHTML,"6.975","Stap 6: geen belastbare basis als bedrag");
-  has(strip(el("reportKPIs").innerHTML),"Belastbare basis (gekozen)Niet vastgesteld","rapport: basis Niet vastgesteld");
-  has(strip(el("reportTax").innerHTML),"Niet vastgesteld","rapport belasting: Niet vastgesteld");
-  has(strip(el("reportDraft").innerHTML),"Prognose voor 2027","rapport: reden bovenaan");
+  has(strip(sec(el("report").innerHTML,"reportKPIs")),"Belastbare basis (gekozen)Niet vastgesteld","rapport: basis Niet vastgesteld");
+  has(strip(sec(el("report").innerHTML,"reportTax")),"Niet vastgesteld","rapport belasting: Niet vastgesteld");
+  has(strip(sec(el("report").innerHTML,"reportDraft")),"Prognose voor 2027","rapport: reden bovenaan");
   has(el("dashNote").textContent,"Niet vastgesteld","dashboard: Niet vastgesteld");
-  has(strip(el("reportCashflow").innerHTML),"€ 1.934","rapport: cashflow-prognose blijft zichtbaar");
+  has(strip(sec(el("report").innerHTML,"reportCashflow")),"€ 1.934","rapport: cashflow-prognose blijft zichtbaar");
   // Zonder start van 'start' (365 dagen, ander jaar): eigen gebruik over 365 dagen.
   t.state.tax.startjaar="nee";t.state.context.start="2024-12";
   near(t.taxCompute().rc.eigenDagen,36.5,"zonder startjaar: 365 x 0,10 = 36,5 dagen");
@@ -110,8 +111,8 @@ zetJaar(2026);
     has(strip(el("taxResult").innerHTML),"Tegenstrijdige startjaarinstelling: los dit op in stap 2",`${start}/${v}: rode melding in Stap 2`);
     has(el("taxResult").innerHTML,'class="alert danger"',`${start}/${v}: melding is rood`);
     has(el("taxResult").innerHTML,"Niet vastgesteld",`${start}/${v}: Niet vastgesteld`);
-    has(strip(el("reportKPIs").innerHTML),"Belastbare basis (gekozen)Niet vastgesteld",`${start}/${v}: rapport`);
-    has(strip(el("reportDraft").innerHTML),"Tegenstrijdige startjaarinstelling: los dit op in stap 2",`${start}/${v}: melding in rapport`);
+    has(strip(sec(el("report").innerHTML,"reportKPIs")),"Belastbare basis (gekozen)Niet vastgesteld",`${start}/${v}: rapport`);
+    has(strip(sec(el("report").innerHTML,"reportDraft")),"Tegenstrijdige startjaarinstelling: los dit op in stap 2",`${start}/${v}: melding in rapport`);
     ok(t.state.tax.startjaar===v&&t.state.context.start===start,`${start}/${v}: veld niet stilzwijgend aangepast`);
     ok(t.revenueCompute().gross>0,`${start}/${v}: omzetprognose blijft`);
   }
@@ -145,14 +146,14 @@ zetJaar(2026);
   ok(t.socialCompute().amount===null&&t.lmpCheck()===null,"incl. btw: sociaal en LMP-toets niet vastgesteld");
   has(strip(el("taxResult").innerHTML),BTW,"Stap 6: melding");
   has(strip(el("taxResult").innerHTML),"Niet-resident, minimumheffing (art. 197 A CGI): Niet vastgesteld","minimumheffing Niet vastgesteld");
-  has(strip(el("reportTax").innerHTML),"Niet-resident, minimumheffing (art. 197 A CGI): Niet vastgesteld","rapport: minimumheffing Niet vastgesteld");
+  has(strip(sec(el("report").innerHTML,"reportTax")),"Niet-resident, minimumheffing (art. 197 A CGI): Niet vastgesteld","rapport: minimumheffing Niet vastgesteld");
   hasNot(el("taxResult").innerHTML,"7.300","geen micro-basis als bedrag");
-  has(strip(el("reportKPIs").innerHTML),"Belastbare basis (gekozen)Niet vastgesteld","rapport: basis");
+  has(strip(sec(el("report").innerHTML,"reportKPIs")),"Belastbare basis (gekozen)Niet vastgesteld","rapport: basis");
   has(strip(el("socialResult").innerHTML),"Sociale lasten: niet vastgesteld","sociale module");
   has(el("btwWarn").innerHTML,"Prijzen incl. btw","bestaande btw-waarschuwing blijft");
   ok(t.revenueCompute().gross===14600,"omzetprognose blijft 14.600");
   ok(Number.isFinite(t.cashflowCompute().cash),"cashflow blijft beschikbaar");
-  has(strip(el("reportCashflow").innerHTML),"€ ","cashflow zichtbaar in rapport");
+  has(strip(sec(el("report").innerHTML,"reportCashflow")),"€ ","cashflow zichtbaar in rapport");
 }
 
 // 3. Elke ontbrekende voorwaarde blokkeert afzonderlijk.
@@ -172,8 +173,8 @@ zetJaar(2026);
     ok(t.socialCompute().amount===null,naam+": sociale lasten niet vastgesteld");
     ok(t.lmpCheck()===null,naam+": LMP-toets niet vastgesteld");
     has(el("taxResult").innerHTML,"Niet vastgesteld",naam+": Stap 6");
-    has(strip(el("reportKPIs").innerHTML),"Belastbare basis (gekozen)Niet vastgesteld",naam+": rapport");
-    hasNot(strip(el("reportTax").innerHTML),"€ 7.300",naam+": geen basis in rapport");
+    has(strip(sec(el("report").innerHTML,"reportKPIs")),"Belastbare basis (gekozen)Niet vastgesteld",naam+": rapport");
+    hasNot(strip(sec(el("report").innerHTML,"reportTax")),"€ 7.300",naam+": geen basis in rapport");
     has(el("dashNote").textContent,"Niet vastgesteld",naam+": dashboard");
   }
   // Omzet manual zonder bevestiging via marketing: ook zonder omzet kan het niet.
@@ -191,15 +192,15 @@ zetJaar(2026);
     has(strip(el("taxResult").innerHTML),"Niet vastgesteld: micro-toegang niet bepaald",regime+": melding in Stap 6");
     has(strip(el("taxResult").innerHTML),"Indicatief scenario régime réel (geen fiscaal resultaat)",regime+": réel heet indicatief scenario");
     has(el("taxResult").innerHTML,'<b>Niet vastgesteld</b></td></tr>',regime+": belastbare basis Niet vastgesteld");
-    has(strip(el("reportKPIs").innerHTML),"Belastbare basis (gekozen)Niet vastgesteld",regime+": rapport");
-    hasNot(strip(el("reportTax").innerHTML),"€ 12.140",regime+": réel-bedrag niet als fiscaal resultaat in rapport");
+    has(strip(sec(el("report").innerHTML,"reportKPIs")),"Belastbare basis (gekozen)Niet vastgesteld",regime+": rapport");
+    hasNot(strip(sec(el("report").innerHTML,"reportTax")),"€ 12.140",regime+": réel-bedrag niet als fiscaal resultaat in rapport");
   }
   // Expliciet régime réel: geen micro-toegang nodig. Basis 14.600 - (1.000 + 1.460) = 12.140; sociaal 18,6% = 2.258,04.
   {const {t,el}=boot();volledig(t,{regime:"reel",omzetVorig:null,omzetVorig2:null});t.renderAll();
     ok(t.fiscalGate().ok,"expliciet réel: poort open");
     near(t.taxCompute().chosenBase,12140,"réel-basis 12.140");
     near(t.socialCompute().amount,2258.04,"sociale lasten over réel");
-    has(strip(el("reportKPIs").innerHTML),"€ 12.140","rapport toont de réel-basis");}
+    has(strip(sec(el("report").innerHTML,"reportKPIs")),"€ 12.140","rapport toont de réel-basis");}
   // Micro niet toegestaan (beide jaren boven de grens van 83.600): régime réel van rechtswege, bedrag blijft zichtbaar.
   {const {t}=boot();volledig(t,{regime:"micro",omzetVorig:90000,omzetVorig2:90000});
     ok(!t.taxCompute().microAllowed&&t.taxCompute().chosen==="reel","micro niet toegestaan: réel van rechtswege");
