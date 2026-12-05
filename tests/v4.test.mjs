@@ -130,9 +130,9 @@ const hasNot=(s,x,m)=>ok(!String(s).includes(x),m+" (staat er ten onrechte in: "
 {
   const {el}=boot({});
   const p=el("privacyLine").textContent;
-  for(const w of ["blijven in je browser","data.geopf.fr","Google Fonts"])has(p,w,"privacytekst Tab 1");
+  for(const w of ["blijven in je browser","data.geopf.fr","zelf geladen"])has(p,w,"privacytekst Tab 1");
   const resetBlock=html.slice(html.indexOf('$("btnReset")'),html.indexOf('$("btnReset")')+400);
   has(resetBlock,"PRIVACY_TEKST","privacytekst bij Reset");
-  has(html,"fonts.googleapis.com","lettertypen blijven van Google Fonts (niet zelf gehost)");
+  hasNot(html,"fonts.googleapis.com","geen link naar Google Fonts meer");hasNot(html,"fonts.gstatic.com","geen link naar fonts.gstatic.com meer");has(html,"fonts/poppins-700-latin.woff2","Poppins zelf gehost");has(html,"fonts/mulish-variabel-latin.woff2","Mulish zelf gehost");ok(fs.existsSync(new URL("../fonts/OFL-poppins.txt",import.meta.url))&&fs.existsSync(new URL("../fonts/OFL-mulish.txt",import.meta.url)),"OFL-licentieteksten aanwezig");
 }
 console.log("GîteKompas V4: "+n+" controles geslaagd.");
