@@ -133,7 +133,7 @@
     .dash-next{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
     .dash-next p{margin:0;flex:1;min-width:180px}
     .dash-negative{color:#b00020!important}
-    .project-dashboard button:focus-visible,.btn:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+    .project-dashboard button:focus-visible,.btn:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
     @media(max-width:680px){
       .journey-grid{grid-template-columns:minmax(0,1fr);gap:8px}
       .dash-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -317,7 +317,7 @@
     /* Schakelaar begeleiding, open beslissingen en beslissingenblok in het dossier */
     .schakelaar{display:flex;gap:10px;align-items:center;min-height:44px;margin:4px 0 8px;font-weight:600;cursor:pointer}
     .schakelaar input{width:24px;height:24px;flex:0 0 24px;margin:0;padding:0}
-    .schakelaar:focus-within{outline:3px solid var(--gold);outline-offset:2px}
+    .schakelaar:focus-within{outline:3px solid var(--focus);outline-offset:2px}
     .dash-open-wrap{margin:8px 0}
     /* Open beslissingen: een lijst per stap met kleine stapkoppen, rij voor rij; geen pillen */
     .dash-stapkop{margin:12px 0 4px;font-size:.78rem;letter-spacing:.04em;text-transform:uppercase;color:var(--maroon);font-family:Poppins,system-ui,sans-serif;font-weight:700}
@@ -327,7 +327,7 @@
     .dash-open .chip{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;width:100%;box-sizing:border-box;min-height:44px;text-align:left;white-space:normal;border:0;border-radius:0;background:#fff;padding:8px 12px;cursor:pointer;color:var(--text);font:inherit;font-weight:600;line-height:1.5;overflow-wrap:anywhere}
     .dash-open .chip .chip-stap{margin-left:auto;font-size:.78rem;font-weight:400;color:#555}
     .dash-open .chip:hover{background:var(--maroon-15)}
-    .dash-open .chip:focus-visible{outline:3px solid var(--gold);outline-offset:-3px}
+    .dash-open .chip:focus-visible{outline:3px solid var(--focus);outline-offset:-3px}
     .hulp-regel{margin:8px 0 2px}
     /* Keuzehulp bij het veld: een ingeklapte uitleg direct onder het veld; geen zijstap, geen tweede invoer */
     details.hulp[open]{border-left:4px solid var(--gold)}
@@ -335,6 +335,12 @@
     .verder-lezen a,.hulp .extern-regel a{display:inline-flex;align-items:center;min-height:44px}
     .afleiding{margin:10px 0}
     .afleiding p{margin:6px 0}
+    :focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+    .skip{position:absolute;left:8px;top:-60px;z-index:100;background:var(--maroon);color:#fff;font-weight:700;padding:12px 16px;border-radius:0 0 10px 10px;text-decoration:none;min-height:44px;box-sizing:border-box}
+    .skip:focus{top:0;outline:3px solid var(--focus);outline-offset:2px}
+    #main:focus{outline:none}
+    @media (prefers-reduced-motion: reduce){ *,*::before,*::after{transition:none!important;animation:none!important;scroll-behavior:auto!important} }
+    .dos-links a{display:inline-flex;align-items:center;min-height:44px}
     .sr-only{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
     .hulp .hulp-wat{margin:8px 0 0}
     .hulp .hulp-stand,.hulp .hulp-uit{margin:10px 0}
@@ -343,7 +349,7 @@
     .hulp-eerder{margin:8px 0;padding:8px 12px;border:1px solid var(--line);border-left:4px solid var(--gold);border-radius:8px;background:#fff;overflow-wrap:anywhere}
     .ro-veld{margin:6px 0 10px;padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:#fff;overflow-wrap:anywhere}
     .ro-veld .linkknop{display:inline-block;min-height:44px;padding:10px 4px;margin:0;border:0;background:none;color:var(--maroon);font:inherit;font-weight:700;text-decoration:underline;cursor:pointer}
-    .ro-veld .linkknop:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+    .ro-veld .linkknop:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
     .veldblok{margin:0 0 14px}
     .besluiten{list-style:none;margin:6px 0 12px;padding:0}
     .besluiten li{border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin:0 0 8px;break-inside:avoid;overflow-wrap:anywhere}
@@ -354,7 +360,7 @@
     .legenda-status li{margin:0 0 4px}
     details.help > summary{min-height:44px;display:flex;align-items:center}
     @media (max-width:720px){ .stap .mini a{display:inline-block;padding:13px 2px;min-height:44px;box-sizing:border-box} }
-    details.hulp summary:focus-visible,.hulp input:focus-visible,.hulp button:focus-visible,.hulp-uitkomst button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+    details.hulp summary:focus-visible,.hulp input:focus-visible,.hulp button:focus-visible,.hulp-uitkomst button:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
     .hulp fieldset{border:1px solid var(--line);border-radius:10px;margin:10px 0;padding:6px 12px 10px;min-width:0}
     .hulp legend{font-weight:800;color:var(--maroon);font-family:Poppins,system-ui,sans-serif;padding:0 6px;line-height:1.5}
     .hulp .opt{display:flex;gap:10px;align-items:flex-start;min-height:44px;padding:8px 4px;margin:0;font-weight:400;color:var(--text);cursor:pointer}
@@ -485,10 +491,12 @@
 </head>
 
 <body>
-  <div class="bar no-print" id="bar">
+  <a class="skip no-print" id="skipLink" href="#main">Naar de inhoud</a>
+  <div class="sr-only" id="stapAankondiging" role="status" aria-live="polite"></div>
+  <header class="bar no-print" id="bar">
     <div class="t"><span id="barTitle">Voorblad</span><small id="barSub">GîteKompas</small></div>
     <button type="button" id="barBtn" aria-expanded="false" aria-controls="nav">Stappen</button>
-  </div>
+  </header>
   <div class="app" id="app">
     <nav id="nav" class="no-print" aria-label="Stappen">
       <div class="brand">GîteKompas<small>Van eerste idee tot succesvolle exploitatie</small></div>
@@ -500,7 +508,7 @@
       </div>
     </nav>
 
-    <main class="main" id="main">
+    <main class="main" id="main" tabindex="-1">
       <div class="alert warn no-print" id="storeNotice" role="status" hidden></div>
 
       <!-- STAP 0: voorblad -->
@@ -2038,6 +2046,7 @@
     renderAll();
     try{ document.title = n===0 ? TITEL0 : "Stap "+n+" van 7: "+STAPPEN[n].naam+", GîteKompas"; }catch(e){}
     if(!o.stil){
+      $("stapAankondiging").textContent = n===0 ? "Voorblad" : "Stap "+n+" van 7: "+STAPPEN[n].naam;
       if(!o.vanHash) Hash.schrijf("#stap-"+n);
       if(W){
         sluitNav();
@@ -2091,6 +2100,8 @@
     if(!b) return;
     toonStap(b.dataset.stap);
   });
+  // Skip-link: naar de kop van de huidige stap (de hash blijft de stap, niet #main).
+  $("skipLink").addEventListener("click",e=>{ if(e&&e.preventDefault) e.preventDefault(); try{ $("stap-"+huidig+"-kop").focus(); }catch(err){} });
   $("barBtn").addEventListener("click",()=>{
     const nav=$("nav"), open=!nav.classList.contains("open");
     if(open) nav.classList.add("open"); else nav.classList.remove("open");
@@ -3147,7 +3158,7 @@
     const d=regimeRijen();
     const cel=(r,lijst,naam)=>`<td${r.r?' class="r"':""} data-label="${naam}">${lijst.map(x=>escapeHtml(x)).join("<br>")}</td>`;
     const reden=d.reden?`<p class="mini">${escapeHtml(d.reden)}</p>`:"";
-    return `<div id="regimeVergelijking"><h4>Vergelijking micro-BIC en régime réel</h4><table><caption class="mini" style="text-align:left">Zelfde aannames, alleen het regime verschilt. Geen advies.</caption><thead><tr><th scope="col">Onderdeel</th><th scope="col">Micro-BIC</th><th scope="col">Régime réel</th></tr></thead><tbody>${d.rijen.map(r=>`<tr><th scope="row" style="text-align:left;font-weight:600">${escapeHtml(r.naam)}</th>${cel(r,r.micro,"Micro-BIC")}${cel(r,r.reel,"Régime réel")}</tr>`).join("")}</tbody></table>${reden}<p class="mini"><strong>Kanttekeningen:</strong></p><ul class="mini">${REGIME_KANTTEKENINGEN.map(x=>`<li>${escapeHtml(x)}</li>`).join("")}</ul><p class="mini">${escapeHtml(REGIME_SLOT)}</p></div>`;
+    return `<div id="regimeVergelijking"><h3>Vergelijking micro-BIC en régime réel</h3><table><caption class="mini" style="text-align:left">Zelfde aannames, alleen het regime verschilt. Geen advies.</caption><thead><tr><th scope="col">Onderdeel</th><th scope="col">Micro-BIC</th><th scope="col">Régime réel</th></tr></thead><tbody>${d.rijen.map(r=>`<tr><th scope="row" style="text-align:left;font-weight:600">${escapeHtml(r.naam)}</th>${cel(r,r.micro,"Micro-BIC")}${cel(r,r.reel,"Régime réel")}</tr>`).join("")}</tbody></table>${reden}<p class="mini"><strong>Kanttekeningen:</strong></p><ul class="mini">${REGIME_KANTTEKENINGEN.map(x=>`<li>${escapeHtml(x)}</li>`).join("")}</ul><p class="mini">${escapeHtml(REGIME_SLOT)}</p></div>`;
   }
   function socialRegels(t=taxCompute()){
     const s=socialCompute(t),l=lmpCheck(t);
