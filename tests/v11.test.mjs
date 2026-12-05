@@ -68,7 +68,7 @@ zetJaar(2026);
   ok(d.btwFranchiseLogies.waarde===85000&&d.btwFranchiseLogiesLopend.waarde===93500&&d.btwParaNachten.waarde===30&&d.btwParaDiensten.waarde===3&&d.btwParaDienstenTotaal.waarde===4&&d.btwTarief.waarde===10&&d.zfrrWerknemers.waarde===11,"drempels voor ZFRR en btw uit de regelspecificatie");
   // De dienstenfranchise (37.500 en 41.250) staat sinds de btw-consolidatie als verifieerde tekstwaarde in HULP_DREMPELS (bron en datum, eigen audit), voor BTW_REGEL; de keuzehulp zelf noemt ze nog niet.
   ok(d.btwFranchiseDiensten.waarde===37500&&d.btwFranchiseDienstenLopend.waarde===41250,"dienstenfranchise als drempel met bron en datum");
-  ok(!/\{\{d\.btwFranchiseDiensten/.test(JSON.stringify(t.HULP)),"de keuzehulp noemt de dienstenfranchise niet");
+  ok(/\{\{d\.btwFranchiseDiensten/.test(JSON.stringify(t.HULP))&&/eigen controle/.test(JSON.stringify(t.HULP)),"de keuzehulp noemt de dienstenfranchise via token, met vermelding dat het een eigen controle is en niet in Peil staat");
   // Teksten: geen vaste getallen in tekst (alleen tokens), geen lange streepjes, geen intern label, geen cijfers in I en J.
   const alle=(h)=>{const x=[h.titel,h.intro,...(h.buitenRekenmotor||[]),...(h.uitleg||[]).flatMap(u=>[u.kop,u.tekst])];h.vragen.forEach(q=>x.push(q.tekst,q.waarom,q.controle,...(q.opties||[]).map(o=>o.l)));Object.values(h.uitkomsten).forEach(u=>x.push(u.kop,u.tekst));return x.filter(Boolean);};
   for(const id of ["prijs","bezetting"]){
@@ -167,8 +167,8 @@ zetJaar(2026);
   // Tekst: franchise en para-hôtellerie als uitleg, alleen getallen via tokens, geen dienstenfranchise.
   const h=strip(t.hulpHtml("btw"));
   has(h,"85.000 euro","franchise logies via token");has(h,"93.500 euro","lopend jaar via token");has(h,"maximumduur van 30 nachten","duur via token");has(h,"minstens 3 van de 4 diensten","diensten via token");has(h,"10 procent","tarief via token");
-  hasNot(h,"37.500","geen franchise voor diensten (niet verifieerbaar)");hasNot(h,"41.250","geen franchise voor diensten (lopend)");
-  has(h,"nog niet geverifieerd","de tool zegt dat de dienstengrenzen niet geverifieerd zijn");
+  has(h,"37.500 euro","dienstenfranchise via token, gelijk aan de btw-regel");has(h,"41.250 euro","dienstenfranchise lopend via token");
+  has(h,"eigen controle","de tool vermeldt dat de dienstengrenzen een eigen controle zijn en nog niet in Peil staan");
   has(h,"BOI-TVA-CHAMP-10-10-50-20","bron bij para-hôtellerie");has(h,"Service-Public F17452","bron bij franchise");
   const kaal=JSON.stringify(t.HULP.btw.vragen.concat(t.HULP.btw.uitleg||[]).map(x=>x.tekst+(x.waarom||"")+(x.controle||""))).replace(/art\. 293 B CGI/g,"");
   ok(!/\d{2}/.test(kaal.replace(/\{\{[dg]\.[A-Za-z0-9_.]+\}\}/g,"")),"geen vast getal in btw-teksten buiten tokens: "+kaal.replace(/\{\{[dg]\.[A-Za-z0-9_.]+\}\}/g,"").match(/.{20}\d{2}.{10}/));

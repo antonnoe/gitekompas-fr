@@ -454,7 +454,7 @@ try {
     await px.check('[data-hulp-focus="btw.q1.excl"]');
     ok(await px.locator("#hulp-btw fieldset").count() === 3, "bij exclusief btw verschijnen de twee vragen over para-hôtellerie" + tag);
     const bt = await px.locator("#hulp-btw").innerText();
-    ok(bt.includes("85.000 euro") && bt.includes("93.500 euro") && !bt.includes("37.500") && bt.includes("nog niet geverifieerd"), "franchise logies via token, geen dienstengrens" + tag);
+    ok(bt.includes("85.000 euro") && bt.includes("93.500 euro") && bt.includes("37.500 euro") && bt.includes("eigen controle"), "franchise logies en diensten via token, met vermelding eigen controle" + tag);
     await px.check('[data-hulp-focus="btw.q1.incl"]');
     await px.click('#hulp-btw-uitkomst [data-hulp-act="neem"]');
     ok((await px.locator("#btwBasis").inputValue()) === "incl", "btw: Neem over zet incl" + tag);
