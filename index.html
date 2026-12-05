@@ -584,6 +584,7 @@
                 </select>
               </div>
             </div>
+            <div class="alert warn" id="startConflict" aria-live="polite" style="display:none;margin-top:8px"></div>
           </div>
 
           <div class="card">
@@ -1167,7 +1168,8 @@
     classificatie:{geclassificeerd:"Geclassificeerd (besluit in handen)",voorgenomen:"Voorgenomen of aangevraagd (nog geen besluit)",geen:"Niet geclassificeerd",nog_niet:"Nog niet besloten"},
     prijsBron:BRON_LABELS,
     bezettingBron:BRON_LABELS,
-    btwBasis:{excl:"Exclusief btw",incl:"Inclusief btw"}
+    btwBasis:{excl:"Exclusief btw",incl:"Inclusief btw"},
+    startjaar:{nee:"Nee",start:"Ja, dit is het startjaar",na:"Nee, het jaar na het startjaar"}
   };
   const label = (group,key)=>Object.hasOwn(LABELS[group],key)?LABELS[group][key]:"Niet ingevuld";
   // Toegestane waarden per keuzeveld; alles daarbuiten wordt bij het laden genegeerd.
@@ -2327,6 +2329,12 @@
     if(!sug || state.tax.startjaar===sug) return null;
     return startjaarHint();
   }
+  // Tegenstrijdigheid in Tab 1 en Tab 4 met een knop die het startjaar op de suggestie zet; alleen op klik, nooit stil. De blokkade van de fiscale poort blijft.
+  function startjaarConflictHtml(focusId){
+    const sc = startjaarConflict(), sug = startjaarSuggestie();
+    if(!sc) return "";
+    return `${escapeHtml(sc)} <button type="button" class="btn" data-startjaar-zet="${sug}" data-startjaar-focus="${focusId}">Zet startjaar op &ldquo;${escapeHtml(label("startjaar",sug))}&rdquo;</button>`;
+  }
 
   function microAccess(omzet, mp){
     if(!mp) return { allowed:true, uncertain:true, note:"Activiteit ontbreekt; toegang tot micro-BIC niet vastgesteld." };
@@ -3225,6 +3233,13 @@
     if(state.hulp.modus==="uit"){ naarVeld(b.dataset.resetVeld); return; }
     hulpOpenen(id); hulpFocusNa={summary:id}; renderAll();
   }));
+  ["startConflict","startjaarWarn"].forEach(id=>$(id).addEventListener("click",e=>{
+    const b=e&&e.target&&e.target.closest?e.target.closest("[data-startjaar-zet]"):null;
+    if(!b||!ENUMS.tax.startjaar.includes(b.dataset.startjaarZet)) return;
+    applyInput("tax","startjaar",b.dataset.startjaarZet);
+    renderAll();
+    naarVeld(b.dataset.startjaarFocus);
+  }));
   // Vaste noot bij een voorgenomen classificatie: telt niet mee.
   function voorgenomenNoot(){
     return (state.context.soort==="meuble"&&state.context.classificatie==="voorgenomen")
@@ -3461,8 +3476,11 @@
     }
 
     const sw = $("startjaarWarn");
-    sw.innerHTML = sc ? escapeHtml(sc) : "";
+    sw.innerHTML = startjaarConflictHtml("startjaar");
     sw.style.display = sc ? "block" : "none";
+    const sc1 = $("startConflict");
+    sc1.innerHTML = startjaarConflictHtml("start");
+    sc1.style.display = sc ? "block" : "none";
     const sh = $("startjaarHint"), sht = startjaarHint();
     sh.textContent = sht;
     sh.style.display = sht ? "block" : "none";
