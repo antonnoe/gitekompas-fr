@@ -333,12 +333,18 @@
     .dash-open .chip:hover{background:var(--maroon-15)}
     .dash-open .chip:focus-visible{outline:3px solid var(--gold);outline-offset:-3px}
     .hulp-regel{margin:8px 0 2px}
-    /* Zijstap: een keuzehulp is een uitstapje; kop, korte regel en terugweg staan in huisstijl, geen modal */
+    /* Keuzehulp bij het veld: een ingeklapte uitleg direct onder het veld; geen zijstap, geen tweede invoer */
     details.hulp[open]{border-left:4px solid var(--gold)}
-    .hulp .hulp-zijstap{margin:8px 0 0;font-size:.8rem;letter-spacing:.04em;text-transform:uppercase;color:var(--maroon);font-family:Poppins,system-ui,sans-serif;font-weight:700}
-    .hulp .hulp-ingevuld{margin:8px 0;padding:8px 12px;border:1px solid var(--maroon);border-radius:8px;background:var(--maroon-15);overflow-wrap:anywhere}
-    .hulp .hulp-terug{margin:10px 0 0;padding-top:6px;border-top:1px dashed var(--line)}
-    .hulp .hulp-terug a{display:inline-block;padding:12px 2px;min-height:44px;box-sizing:border-box;font-weight:700}
+    .sr-only{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+    .hulp .hulp-wat{margin:8px 0 0}
+    .hulp .hulp-stand,.hulp .hulp-uit{margin:10px 0}
+    .hulp .alert h4{margin:0 0 4px;font-family:Poppins,system-ui,sans-serif;color:var(--maroon)}
+    .hulp table{margin:8px 0}
+    .hulp-eerder{margin:8px 0;padding:8px 12px;border:1px solid var(--line);border-left:4px solid var(--gold);border-radius:8px;background:#fff;overflow-wrap:anywhere}
+    .ro-veld{margin:6px 0 10px;padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:#fff;overflow-wrap:anywhere}
+    .ro-veld .linkknop{display:inline-block;min-height:44px;padding:10px 4px;margin:0;border:0;background:none;color:var(--maroon);font:inherit;font-weight:700;text-decoration:underline;cursor:pointer}
+    .ro-veld .linkknop:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+    .veldblok{margin:0 0 14px}
     body.hulp-uit .hulp-intro{display:none}
     .besluiten{list-style:none;margin:6px 0 12px;padding:0}
     .besluiten li{border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin:0 0 8px;break-inside:avoid;overflow-wrap:anywhere}
@@ -358,12 +364,10 @@
     .hulp .btn,.hulp-uitkomst .btn{min-height:44px;margin:4px 8px 4px 0}
     .hulp-uitkomst{margin:8px 0}
     .hulp-uitkomst:empty{display:none}
-    .hulp-uitkomst .alert h4{margin:0 0 4px;font-family:Poppins,system-ui,sans-serif;color:var(--maroon)}
-    .hulp-uitkomst table{margin:8px 0}
     .status{display:inline-block;border:1px solid var(--maroon);border-radius:999px;padding:1px 10px;font-size:.82rem;font-weight:700;font-family:Poppins,system-ui,sans-serif;background:#fff;color:var(--maroon);line-height:1.6;vertical-align:middle;margin-left:6px}
     .status.s-onbekend,.status.s-voorgenomen,.status.s-aanname{border-style:dashed}
     .status.s-nvt{color:var(--muted);border-color:var(--muted)}
-    @media (max-width:720px){ .hulp .opt{padding:10px 2px} .hulp .btn,.hulp-uitkomst .btn{width:100%;margin-right:0} }
+    @media (max-width:720px){ .hulp .opt{padding:10px 2px} .hulp .btn,.hulp-uitkomst .btn{width:100%;margin-right:0} .hulp{padding-left:8px;padding-right:8px} .hulp .hulp-stand,.hulp .hulp-uit{padding:10px} .hulp table{font-size:.82rem} .hulp th,.hulp td{padding:6px 4px;overflow-wrap:normal;word-break:normal;hyphens:auto} }
 
     /* Tables */
     table{
@@ -558,7 +562,6 @@
                   <option value="unknown">Niet vastgesteld / nog te bepalen</option>
                 </select>
               </div>
-          <p class="mini muted hulp-intro" style="margin:4px 0 0">Weet je je fiscale residentie niet zeker? Open hieronder de hulp; er wordt niets ingevuld zonder dat je op &ldquo;Neem over&rdquo; klikt.</p>
             <div id="hulp-c" class="hulp-mount"></div>
             <div id="hulp-c-uitkomst" class="hulp-uitkomst" role="status" aria-live="polite"></div>
         </div>
@@ -582,7 +585,6 @@
                   </div>
                 </details>
               </div>
-          <p class="mini muted hulp-intro" style="margin:4px 0 0">Weet je je sociaal stelsel niet zeker? Open hieronder de hulp; er wordt niets ingevuld zonder dat je op &ldquo;Neem over&rdquo; klikt.</p>
             <div id="hulp-d" class="hulp-mount"></div>
             <div id="hulp-d-uitkomst" class="hulp-uitkomst" role="status" aria-live="polite"></div>
         </div>
@@ -591,7 +593,7 @@
           <h2 class="vraagkop">c. Fiscaal huishouden en inkomen</h2>
           <p class="mini">Deze gegevens gebruikt de tool voor de sociale lasten, de keuze tussen LMNP en LMP en de minimumheffing voor niet-residenten.</p>
 <label for="householdScope">Omvat de gekozen jaaromzet alle gemeubileerde verhuurontvangsten van het fiscale huishouden, in deze ene activiteit?</label>
-<select id="householdScope"><option value="no">Nee / onbekend</option><option value="yes">Ja</option></select>
+<select id="householdScope"><option value="no">Nee, of dat weet ik nog niet</option><option value="yes">Ja</option></select>
 <label for="otherIncome">Overige beroepsinkomsten van het fiscale huishouden (salaris, winst uit onderneming, vrij beroep; art. 155 IV CGI)</label>
 <input id="otherIncome" type="number" min="0" step="100" placeholder="Onbekend = leeg; geen inkomen = 0">
 <p class="mini">Voor niet-residenten omvat de toets sinds 2026 ook de toepasselijke inkomsten die in de woonstaat aan inkomstenbelasting zijn onderworpen. <a href="https://bofip.impots.gouv.fr/bofip/14962-PGP.html/ACTU-2026-00029" target="_blank" rel="noopener">BOFiP, 15 april 2026</a>.</p>
@@ -637,7 +639,6 @@
               <option value="cdh">Chambre d’hôtes</option>
               <option value="own_home">Verhuur eigen woning (incidenteel)</option>
             </select>
-            <p class="mini muted hulp-intro" style="margin:4px 0 0">Weet je het zelf al? Kies hierboven. Weet je het niet zeker? Open &ldquo;Help mij kiezen&rdquo;; er wordt niets ingevuld zonder dat je op &ldquo;Neem over&rdquo; klikt.</p>
             <div id="hulp-a" class="hulp-mount"></div>
             <div id="hulp-a-uitkomst" class="hulp-uitkomst" role="status" aria-live="polite"></div>
         </div>
@@ -966,8 +967,8 @@
                 <input id="avgPrice" type="number" min="0" step="1" value="120">
               </div>
               <div>
-                <label for="btwBasis">Prijzen en omzet zijn</label>
-                <select id="btwBasis"><option value="excl">excl. btw (standaard)</option><option value="incl">incl. btw</option></select>
+                <label for="btwBasis">Prijzen en omzet zijn <span id="statusBtwBasis"></span></label>
+                <select id="btwBasis"><option value="excl">excl. btw (standaard)</option><option value="incl">incl. btw</option><option value="onbekend">Dat weet ik nog niet</option></select>
               </div>
               <div>
                 <label for="cleaningPerStay">Schoonmaak per verblijf (€) (optioneel)</label>
@@ -980,7 +981,7 @@
             <div class="grid2">
               <div>
                 <label for="prijsBron">Waar komt je prijsaanname vandaan? <span id="statusPrijsBron"></span></label>
-                <select id="prijsBron"><option value="">Nog onbekend</option><option value="eigen_historie">Eigen ervaring of eigen boekingen</option><option value="vergelijking">Vergelijkbare aanbieders in mijn omgeving</option><option value="platform">Boekingsplatform</option><option value="aanname">Aanname, nog niet onderbouwd</option></select>
+                <select id="prijsBron"><option value="">Dat weet ik nog niet</option><option value="eigen_historie">Eigen ervaring of eigen boekingen</option><option value="vergelijking">Vergelijkbare aanbieders in mijn omgeving</option><option value="platform">Boekingsplatform</option><option value="aanname">Aanname, nog niet onderbouwd</option></select>
               </div>
               <div>
                 <label for="prijsNotitie">Korte notitie bij de prijsbron (optioneel)</label>
@@ -999,7 +1000,7 @@
             <div class="grid2">
               <div>
                 <label for="bezettingBron">Waar komt je bezettingsaanname vandaan? <span id="statusBezettingBron"></span></label>
-                <select id="bezettingBron"><option value="">Nog onbekend</option><option value="eigen_historie">Eigen ervaring of eigen boekingen</option><option value="vergelijking">Vergelijkbare aanbieders in mijn omgeving</option><option value="platform">Boekingsplatform</option><option value="aanname">Aanname, nog niet onderbouwd</option></select>
+                <select id="bezettingBron"><option value="">Dat weet ik nog niet</option><option value="eigen_historie">Eigen ervaring of eigen boekingen</option><option value="vergelijking">Vergelijkbare aanbieders in mijn omgeving</option><option value="platform">Boekingsplatform</option><option value="aanname">Aanname, nog niet onderbouwd</option></select>
               </div>
               <div>
                 <label for="bezettingNotitie">Korte notitie bij de bezettingsbron (optioneel)</label>
@@ -1113,27 +1114,26 @@
 
         <div class="card">
           <h2 class="vraagkop">b. Verhuurstatus en regime</h2>
-          <div class="grid2">
-              <div>
+          <p class="mini ro-veld" id="roScopeB"></p>
+          <div class="veldblok">
                 <label for="verhuurStatus">Verhuurstatus</label>
                 <select id="verhuurStatus">
                   <option value="lmnp" selected>Niet-beroepsmatig (LMNP)</option>
                   <option value="lmp">Beroepsmatig (LMP)</option>
                 </select>
-              </div>
-              <div>
+<div id="hulp-e" class="hulp-mount"></div>
+<div id="hulp-e-uitkomst" class="hulp-uitkomst" role="status" aria-live="polite"></div>
+          </div>
+          <div class="veldblok">
                 <label for="regime">Regime</label>
                 <select id="regime">
                   <option value="advise" selected>Laat tool adviseren</option>
                   <option value="micro">Micro-BIC</option>
                   <option value="reel">Régime réel</option>
                 </select>
-              </div>
-          </div>
-<div id="hulp-e" class="hulp-mount"></div>
-<div id="hulp-e-uitkomst" class="hulp-uitkomst" role="status" aria-live="polite"></div>
             <div id="hulp-f" class="hulp-mount"></div>
             <div id="hulp-f-uitkomst" class="hulp-uitkomst" role="status" aria-live="polite"></div>
+          </div>
             <details class="help">
               <summary>Parameters</summary>
               <div class="muted">
@@ -1191,6 +1191,7 @@
           <h2 class="vraagkop">d. Sociale lasten, inkomsten 2026</h2>
 <p class="mini">Micro-BIC (belasting) en micro-social (Urssaf) zijn verschillende regimes. De berekening is beperkt tot bevestigde, enkelvoudige verhuursituaties; geen automatische vaststelling van grensoverschrijdende verzekeringsplicht.</p>
 <div id="ps-uitleg"></div>
+<p class="mini ro-veld" id="roScopeD"></p>
 <label for="socialMode">Bevestigd toepasselijk sociaal regime voor deze verhuuractiviteit</label>
 <select id="socialMode"><option value="">Nog te bepalen</option><option value="patrimoine">Geen cotisations; prélèvements sociaux op verhuurinkomen</option><option value="micro">Franse micro-social aangesloten (classé / chambre d’hôtes)</option><option value="other">Ander / complex regime (Urssaf of adviseur raadplegen)</option></select>
 <div id="resetSocialMode" class="alert warn reset-melding" role="status" aria-live="polite" style="display:none"></div>
@@ -1369,7 +1370,7 @@
   // Alle regelinhoud is data: voorwaarden zijn objecten, nooit functies. Getallen staan nooit in een voorwaarde of tekst; ze komen uit GK (peil-config) of HULP_DREMPELS via een token {{g.PAD}} of {{d.SLEUTEL}}.
   const HULP = {
     a:{mount:"hulp-a",uitkomstMount:"hulp-a-uitkomst",titel:"Help mij kiezen: type activiteit",bron:BRON_A,
-      intro:"Beantwoord wat je kunt beantwoorden. Weet je het niet zeker, kies dan \"Weet ik niet\": de hulp doet dan geen voorstel en neemt nooit een gunstige aanname. Er wordt niets ingevuld zonder je klik op \"Neem over\".",
+      intro:"Beantwoord wat je kunt beantwoorden. Weet je het niet zeker, kies dan \"Weet ik niet\": de hulp doet dan geen voorstel en neemt nooit een gunstige aanname. Er wordt niets ingevuld zonder je klik op \"Gebruik dit\".",
       vragen:[
         {id:"q1",type:"jnw",tekst:"Verhuur je kamers in het huis waar je zelf woont, en ontvang je de gasten zelf?",waarom:"Een chambre d’hôtes is een kamer in het huis van de bewoner zelf; een losse woning voor de gast alleen is een meublé.",controle:"Kijk of je zelf in hetzelfde huis woont en de gasten zelf ontvangt.",bron:"Code du tourisme art. D324-13; Service-Public F17452"},
         {id:"q2",type:"jnw",toon:{v:"q1",is:"ja"},tekst:"Zit het ontbijt standaard in de prijs per nacht?",waarom:"Zonder ontbijt in de prijs is het geen chambre d’hôtes in de zin van de wet, ook al woon je er zelf.",controle:"Kijk in je prijslijst en boekingsvoorwaarden of nacht en ontbijt samen één prijs zijn.",bron:"Code du tourisme art. D324-13"},
@@ -1394,29 +1395,28 @@
       },
       buitenRekenmotor:["Verhuur via een vennootschap (SCI of SARL), of met personeel of hotelorganisatie.","Een combinatie van meerdere vormen (bijvoorbeeld gîte en chambres d’hôtes, of meerdere gîtes): de tool rekent één activiteit.","Hotelachtige diensten (ontbijt, regelmatige schoonmaak, linnen, receptie) kunnen btw-plicht geven (para-hôtellerie; BOI-TVA-CHAMP-10-10-50-20). De tool rekent geen btw.","Langdurige verhuur (bail meublé) is geen toeristische verhuur."]},
     b:{mount:"hulp-b",uitkomstMount:"hulp-b-uitkomst",titel:"Help mij kiezen: officiële classificatie",bron:BRON_B,toon:{s:"context.soort",is:"meuble"},
-      intro:"De classificatie is een aparte beslissing met een eigen status. Alleen een classementsbesluit dat je hebt, telt als geclassificeerd in de berekening. Voorgenomen, aangevraagd of nog niet besloten telt nooit mee in een definitieve uitkomst.",
+      intro:"De classificatie is een aparte beslissing met een eigen status. Kies zelf in het veld wat voor jou klopt; hier staat wat de keuzes betekenen. Alleen een classementsbesluit dat je hebt, telt als geclassificeerd in de berekening. Voorgenomen, aangevraagd of nog niet besloten telt nooit mee in een definitieve uitkomst.",
       vragen:[
-        {id:"q1",type:"keuze",tekst:"Is je meublé officieel geclassificeerd (met sterren)?",opties:[{v:"besluit",l:"Ja, ik heb een classementsbesluit"},{v:"aangevraagd",l:"Aangevraagd of gepland, nog geen besluit"},{v:"nee",l:"Nee, en ik ben dat niet van plan"},{v:"nog_niet",l:"Nog niet besloten"}],waarom:"Een geclassificeerd meublé heeft een hoger micro-BIC-plafond en abattement dan een niet-geclassificeerd meublé (waarden uit Peil).",controle:"Zoek het classementsbesluit of het certificaat van de keuringsinstantie op.",bron:"Code du tourisme art. D324-4; Service-Public F23267"},
-        {id:"q2",type:"keuze",toon:{v:"q1",is:"besluit"},tekst:"Is het besluit nog geldig? Een classement geldt {{d.classementJaren}} jaar.",opties:[{v:"geldig",l:"Ja, het is nog geldig in het belastingjaar"},{v:"verlopen",l:"Nee, het is verlopen of verloopt dit jaar"},{v:"weet_niet",l:"Weet ik niet"}],waarom:"Na de geldigheidsduur vervalt het classement tenzij het is vernieuwd.",controle:"Tel vanaf de datum op het besluit.",bron:"Code du tourisme art. D324-4"}
+        {id:"q1",type:"keuze",toon:{s:"context.classificatie",is:"geclassificeerd"},tekst:"Is het besluit nog geldig? Een classement geldt {{d.classementJaren}} jaar.",opties:[{v:"geldig",l:"Ja, het is nog geldig in het belastingjaar"},{v:"verlopen",l:"Nee, het is verlopen of verloopt dit jaar"},{v:"weet_niet",l:"Weet ik niet"}],waarom:"Na de geldigheidsduur vervalt het classement tenzij het is vernieuwd.",controle:"Tel vanaf de datum op het besluit.",bron:"Code du tourisme art. D324-4"}
       ],
       regels:[
-        {als:{all:[{v:"q1",is:"besluit"},{v:"q2",is:"geldig"}]},uitkomst:"geclassificeerd"},
-        {als:{all:[{v:"q1",is:"besluit"},{v:"q2",is:"verlopen"}]},uitkomst:"verlopen"},
-        {als:{all:[{v:"q1",is:"besluit"},{v:"q2",is:"weet_niet"}]},uitkomst:"onbekend"},
-        {als:{v:"q1",is:"aangevraagd"},uitkomst:"voorgenomen"},
-        {als:{v:"q1",is:"nee"},uitkomst:"geen"},
-        {als:{v:"q1",is:"nog_niet"},uitkomst:"nog_niet"},
+        {als:{v:"q1",is:"geldig"},uitkomst:"geclassificeerd"},
+        {als:{v:"q1",is:"verlopen"},uitkomst:"verlopen"},
+        {als:{v:"q1",is:"weet_niet"},uitkomst:"onbekend"},
         {uitkomst:"open"}
       ],
       uitkomsten:{
         geclassificeerd:{kop:"Geclassificeerd",tekst:"Je hebt een geldig classementsbesluit. De tool rekent dan als meublé classé (hoger abattement en plafond, waarden uit Peil).",status:"bevestigd",onzeker:false,doorgifte:[{pad:"context.classificatie",waarde:"geclassificeerd",veld:"Officiële classificatie"}]},
         verlopen:{kop:"Classement verlopen: reken als niet geclassificeerd",tekst:"Een verlopen classement telt niet. De tool rekent als niet geclassificeerd tenzij je het hebt vernieuwd; is het vernieuwd, kies dan opnieuw Ja met een geldig besluit.",status:"aanname",onzeker:true,doorgifte:[{pad:"context.classificatie",waarde:"geen",veld:"Officiële classificatie"}]},
-        voorgenomen:{kop:"Voorgenomen: telt niet mee in de berekening",tekst:"Een aanvraag of plan is geen classement. Het is pas verworven met een besluit dat niet binnen de bezwaartermijn is geweigerd. De tool rekent daarom als niet geclassificeerd en toont hieronder naast elkaar wat het verschil zou zijn.",status:"voorgenomen",onzeker:false,doorgifte:[{pad:"context.classificatie",waarde:"voorgenomen",veld:"Officiële classificatie"}],widget:"voorgenomenVergelijking"},
-        geen:{kop:"Niet geclassificeerd",tekst:"De tool rekent als meublé non classé.",status:"bevestigd",onzeker:false,doorgifte:[{pad:"context.classificatie",waarde:"geen",veld:"Officiële classificatie"}]},
-        nog_niet:{kop:"Nog niet besloten: geen definitieve uitkomst",tekst:"Zolang je dit niet hebt besloten, toont de tool geen definitief bedrag voor belasting en sociale lasten (Niet vastgesteld). Hieronder staat wat het verschil zou zijn.",status:"onbekend",onzeker:false,doorgifte:[{pad:"context.classificatie",waarde:"nog_niet",veld:"Officiële classificatie"}],widget:"voorgenomenVergelijking"},
         onbekend:{kop:"Nog geen voorstel",tekst:"Je weet niet of het besluit nog geldig is, dus doet de hulp geen voorstel en vult niets in. Zoek de datum op het besluit.",status:"onbekend",onzeker:false,doorgifte:[]},
-        open:{kop:"Nog geen uitkomst",tekst:"Beantwoord de vragen hierboven om een voorstel te krijgen.",status:"onbekend",onzeker:false,doorgifte:[]}
+        open:{kop:"Nog geen uitkomst",tekst:"Beantwoord de vraag hierboven om een voorstel te krijgen.",status:"onbekend",onzeker:false,doorgifte:[]}
       },
+      // Uitleg bij de waarde die al in het veld staat (geen antwoord, geen tweede invoer): alleen tekst en de vergelijking met identieke aannames.
+      stand:[
+        {als:{s:"context.classificatie",is:"voorgenomen"},cls:"warn",kop:"Voorgenomen: telt niet mee in de berekening",tekst:"Een aanvraag of plan is geen classement. Het is pas verworven met een besluit dat niet binnen de bezwaartermijn is geweigerd. De tool rekent daarom als niet geclassificeerd en toont hieronder naast elkaar wat het verschil zou zijn.",widget:"voorgenomenVergelijking"},
+        {als:{s:"context.classificatie",is:"nog_niet"},cls:"warn",kop:"Nog niet besloten: geen definitieve uitkomst",tekst:"Zolang je dit niet hebt besloten, toont de tool geen definitief bedrag voor belasting en sociale lasten (Niet vastgesteld). Hieronder staat wat het verschil zou zijn.",widget:"voorgenomenVergelijking"},
+        {als:{s:"context.classificatie",is:"geen"},kop:"Niet geclassificeerd",tekst:"De tool rekent als meublé non classé."}
+      ],
       uitleg:[
         {kop:"Procedure",tekst:"Een geaccrediteerde keuringsinstantie bezoekt de woning, stelt een rapport en een voorstel op, waarna een bezwaartermijn loopt. Pas daarna is het classement verworven (arrêté van 2 augustus 2010; Code du tourisme art. D324-4)."},
         {kop:"Kosten",tekst:"Er is geen landelijk tarief; keuringsinstanties bepalen hun prijs zelf. De tool toont geen bedrag."},
@@ -1427,7 +1427,7 @@
     // WP2: keuzehulp C (fiscale residentie), D (sociaal stelsel, stap 1) en D2 (sociaal regime van de verhuur, stap 6).
     // Uitkomsten zijn voorlopige inschattingen. Bij "Weet ik niet" is er geen voorstel en nooit een gunstige aanname.
     c:{mount:"hulp-c",uitkomstMount:"hulp-c-uitkomst",titel:"Help mij kiezen: fiscale residentie",bron:BRON_C,
-      intro:"Fiscale residentie hangt af van feitelijke omstandigheden; één criterium volstaat om volgens Frans recht inwoner van Frankrijk te zijn. Weet je het niet zeker, kies dan \"Weet ik niet\": de hulp doet dan geen voorstel en de tool toont geen belasting- of sociale bedragen (Niet vastgesteld). Dit is een voorlopige inschatting; de belastingdienst beslist. Er wordt niets ingevuld zonder je klik op \"Neem over\".",
+      intro:"Fiscale residentie hangt af van feitelijke omstandigheden; één criterium volstaat om volgens Frans recht inwoner van Frankrijk te zijn. Weet je het niet zeker, kies dan \"Weet ik niet\": de hulp doet dan geen voorstel en de tool toont geen belasting- of sociale bedragen (Niet vastgesteld). Dit is een voorlopige inschatting; de belastingdienst beslist. Er wordt niets ingevuld zonder je klik op \"Gebruik dit\".",
       vragen:[
         {id:"q1",type:"jnw",tekst:"Woont je gezin (partner, minderjarige kinderen) duurzaam in Frankrijk? (foyer)",waarom:"Een duurzaam gezinsverband of tehuis in Frankrijk is een van de vier criteria voor een fiscaal domicilie in Frankrijk.",controle:"Kijk waar je gezin het grootste deel van het jaar woont en waar je een woning ter beschikking hebt.",bron:"Art. 4 B CGI; BOI-IR-CHAMP-10"},
         {id:"q2",type:"jnw",toon:{v:"q1",is:"nee"},tekst:"Verblijf je zelf het grootste deel van het jaar in Frankrijk? (lieu de séjour principal)",waarom:"Zonder gezin in Frankrijk telt je hoofdverblijfplaats. De bron noemt als vuistregel een verblijf van meer dan de helft van het jaar; dat is een richtlijn, geen absolute grens.",controle:"Tel je verblijfsdagen in Frankrijk over het hele jaar, bijvoorbeeld met je agenda of reisbewijzen.",bron:"BOI-IR-CHAMP-10, § 130 tot 150"},
@@ -1463,7 +1463,7 @@
       buitenRekenmotor:["Een woonplaats in een ander land dan Nederland of Frankrijk: de tool geeft dan geen verdragstoets.","Nationaliteit en onderling overleg als laatste stappen van de verdragstoets."],
       poort:{code:"residentie",tekst:"fiscale residentie is niet vastgesteld (stap 1)",als:{s:"context.residentie",is:"unknown"}}},
     d:{mount:"hulp-d",uitkomstMount:"hulp-d-uitkomst",titel:"Help mij kiezen: sociaal stelsel",bron:BRON_D,
-      intro:"Hier staan twee aparte vragen: waar ben je nu verzekerd, en kan de verhuur zelf een verzekeringsplicht geven? De uitkomst is een voorlopige inschatting. Weet je het niet zeker, kies dan \"Weet ik niet\": de hulp doet dan geen voorstel. Er wordt niets ingevuld zonder je klik op \"Neem over\".",
+      intro:"Hier staan twee aparte vragen: waar ben je nu verzekerd, en kan de verhuur zelf een verzekeringsplicht geven? De uitkomst is een voorlopige inschatting. Weet je het niet zeker, kies dan \"Weet ik niet\": de hulp doet dan geen voorstel. Er wordt niets ingevuld zonder je klik op \"Gebruik dit\".",
       vragen:[
         {id:"q1",type:"keuze",tekst:"In welk land woon je?",opties:[{v:"fr",l:"Frankrijk"},{v:"nl",l:"Nederland"},{v:"ander",l:"Een ander land"}],waarom:"Het woonland is het uitgangspunt voor de beoordeling van je stelsel.",controle:"Je woonland is waar je werkelijk woont, niet waar je staat ingeschreven voor andere doeleinden.",bron:"Verordening (EG) nr. 883/2004 (nog te verifiëren); SVB"},
         {id:"q2",type:"keuze",tekst:"Werk je nog, in loondienst of als zelfstandige? Waar?",opties:[{v:"geen",l:"Nee, ik werk niet meer"},{v:"alleen_fr",l:"Ja, alleen in Frankrijk"},{v:"elders",l:"Ja, alleen in een ander land dan Frankrijk"},{v:"meerdere",l:"Ja, in meerdere landen"},{v:"weet_niet",l:"Weet ik niet"}],waarom:"Wie in één lidstaat werkt, valt in principe onder de wetgeving van dat land; werk in meerdere landen vraagt een eigen beoordeling. De precieze EU-regels zijn nog te verifiëren.",controle:"Kijk waar je werkgever of je eigen onderneming is gevestigd en waar je het werk uitvoert.",bron:"Verordening (EG) nr. 883/2004 (nog te verifiëren); SVB"},
@@ -1495,42 +1495,34 @@
       ],
       buitenRekenmotor:["Werk in meerdere landen en de bepaling van de toepasselijke wetgeving.","Of verhuur in Frankrijk als werkzaamheid als zelfstandige geldt bij een grensoverschrijdende situatie."]},
     d2:{mount:"hulp-d2",uitkomstMount:"hulp-d2-uitkomst",titel:"Help mij kiezen: sociaal regime van de verhuur",bron:BRON_D2,
-      intro:"Dit gaat over de verhuur zelf: prélèvements sociaux of een Franse bijdrageplicht (cotisations). De tool gebruikt je profiel in stap 1 en 2 en de drempels uit Peil en rekent niets anders dan de bestaande regel. De uitkomst is een voorlopige inschatting. Er wordt niets ingevuld zonder je klik op \"Neem over\".",
-      vragen:[
-        {id:"q1",type:"jnw",tekst:"Omvat de gekozen jaaromzet alle gemeubileerde verhuurontvangsten van je fiscale huishouden, in deze ene activiteit?",waarom:"De sociale toets kijkt naar de ontvangsten van het hele fiscale huishouden, niet alleen naar één woning.",controle:"Tel de gemeubileerde verhuurontvangsten van jou en je partner of gezinsleden bij elkaar.",bron:"BOI-BIC-CHAMP-40-10"}
-      ],
+      intro:"Dit gaat over de verhuur zelf: prélèvements sociaux of een Franse bijdrageplicht (cotisations). De tool gebruikt je profiel in stap 1 en 2 (ook je keuze over de ontvangsten van het fiscale huishouden in stap 1) en de drempels uit Peil en rekent niets anders dan de bestaande regel. De uitkomst is een voorlopige inschatting. Er wordt niets ingevuld zonder je klik op \"Gebruik dit\".",
+      vragen:[],
       regels:[
-        {als:{v:"q1",is:"weet_niet"},uitkomst:"onbekend"},
-        {als:{v:"q1",is:"nee"},uitkomst:"omvang"},
-        {als:{all:[{v:"q1",is:"ja"},{calc:"socialeModus",is:"onbekend"}]},uitkomst:"vooraf"},
-        {als:{all:[{v:"q1",is:"ja"},{calc:"socialeModus",is:"patrimoine"}]},uitkomst:"patrimoine"},
-        {als:{all:[{v:"q1",is:"ja"},{calc:"socialeModus",is:"micro"}]},uitkomst:"micro"},
-        {als:{v:"q1",is:"ja"},uitkomst:"complex"},
-        {uitkomst:"open"}
+        {als:{s:"tax.householdScope",is:"no"},uitkomst:"omvang"},
+        {als:{calc:"socialeModus",is:"onbekend"},uitkomst:"vooraf"},
+        {als:{calc:"socialeModus",is:"patrimoine"},uitkomst:"patrimoine"},
+        {als:{calc:"socialeModus",is:"micro"},uitkomst:"micro"},
+        {uitkomst:"complex"}
       ],
       uitkomsten:{
-        patrimoine:{kop:"Voorlopige inschatting: prélèvements sociaux, geen cotisations",tekst:"Met je ingevulde profiel blijft de ontvangst onder de drempel van de Urssaf (waarde uit Peil) en is de LMNP-status passend. De tool rekent dan met prélèvements sociaux op het verhuurinkomen. Voor grensoverschrijdende situaties is niet vastgesteld of verhuur als werkzaamheid als zelfstandige telt (nog te verifiëren); controleer dat bij Urssaf of CLEISS.",status:"aanname",onzeker:true,doorgifte:[{pad:"tax.householdScope",waarde:"yes",veld:"Ontvangsten van het fiscale huishouden",onzeker:false},{pad:"tax.socialMode",waarde:"patrimoine",veld:"Sociaal regime"}],widget:"socialeToets"},
-        micro:{kop:"Voorlopige inschatting: Franse micro-social",tekst:"Met je ingevulde profiel zit de ontvangst boven de drempel van de Urssaf (waarde uit Peil) en past in de tool alleen het regime micro-social (classé of chambre d’hôtes). Of je daarvoor bij Urssaf bent aangesloten, controleert de tool niet. Voor grensoverschrijdende situaties is niet vastgesteld of verhuur als werkzaamheid als zelfstandige telt (nog te verifiëren).",status:"aanname",onzeker:true,doorgifte:[{pad:"tax.householdScope",waarde:"yes",veld:"Ontvangsten van het fiscale huishouden",onzeker:false},{pad:"tax.socialMode",waarde:"micro",veld:"Sociaal regime"}],widget:"socialeToets"},
-        complex:{kop:"Niet vastgesteld: de tool kan het regime niet bepalen",tekst:"Met deze gegevens past geen van de twee regimes in de tool. De reden staat hieronder. Laat het sociale regime door Urssaf of een adviseur vaststellen; de tool geeft geen definitieve uitkomst en toont de sociale lasten als onbekend.",status:"onbekend",onzeker:false,doorgifte:[{pad:"tax.householdScope",waarde:"yes",veld:"Ontvangsten van het fiscale huishouden",onzeker:false}],widget:"socialeToets"},
-        vooraf:{kop:"Niet vastgesteld: rond eerst je profiel af",tekst:"De tool kan de drempel pas toetsen met een afgerond profiel en bevestigde gegevens (stap 1 tot en met 5). Tot dan is er geen voorstel voor het sociale regime.",status:"onbekend",onzeker:false,doorgifte:[{pad:"tax.householdScope",waarde:"yes",veld:"Ontvangsten van het fiscale huishouden",onzeker:false}],widget:"socialeToets"},
-        omvang:{kop:"Nog niet vast te stellen: bevestig eerst de totale ontvangsten",tekst:"Zolang je niet weet of de jaaromzet alle gemeubileerde verhuurontvangsten van je fiscale huishouden omvat, kan de tool het sociale regime niet toetsen. Het veld blijft op Nee of onbekend.",status:"onbekend",onzeker:false,doorgifte:[]},
-        onbekend:{kop:"Nog geen voorstel",tekst:"Je weet het nog niet zeker, dus doet de hulp geen voorstel en vult niets in. Tel de gemeubileerde ontvangsten van je fiscale huishouden op en probeer het opnieuw.",status:"onbekend",onzeker:false,doorgifte:[]},
-        open:{kop:"Nog geen uitkomst",tekst:"Beantwoord de vraag hierboven om een voorstel te krijgen.",status:"onbekend",onzeker:false,doorgifte:[]}
+        patrimoine:{kop:"Voorlopige inschatting: prélèvements sociaux, geen cotisations",tekst:"Met je ingevulde profiel blijft de ontvangst onder de drempel van de Urssaf (waarde uit Peil) en is de LMNP-status passend. De tool rekent dan met prélèvements sociaux op het verhuurinkomen. Voor grensoverschrijdende situaties is niet vastgesteld of verhuur als werkzaamheid als zelfstandige telt (nog te verifiëren); controleer dat bij Urssaf of CLEISS.",status:"aanname",onzeker:true,doorgifte:[{pad:"tax.socialMode",waarde:"patrimoine",veld:"Sociaal regime"}],widget:"socialeToets"},
+        micro:{kop:"Voorlopige inschatting: Franse micro-social",tekst:"Met je ingevulde profiel zit de ontvangst boven de drempel van de Urssaf (waarde uit Peil) en past in de tool alleen het regime micro-social (classé of chambre d’hôtes). Of je daarvoor bij Urssaf bent aangesloten, controleert de tool niet. Voor grensoverschrijdende situaties is niet vastgesteld of verhuur als werkzaamheid als zelfstandige telt (nog te verifiëren).",status:"aanname",onzeker:true,doorgifte:[{pad:"tax.socialMode",waarde:"micro",veld:"Sociaal regime"}],widget:"socialeToets"},
+        complex:{kop:"Niet vastgesteld: de tool kan het regime niet bepalen",tekst:"Met deze gegevens past geen van de twee regimes in de tool. De reden staat hieronder. Laat het sociale regime door Urssaf of een adviseur vaststellen; de tool geeft geen definitieve uitkomst en toont de sociale lasten als onbekend.",status:"onbekend",onzeker:false,doorgifte:[],widget:"socialeToets"},
+        vooraf:{kop:"Niet vastgesteld: rond eerst je profiel af",tekst:"De tool kan de drempel pas toetsen met een afgerond profiel en bevestigde gegevens (stap 1 tot en met 5). Tot dan is er geen voorstel voor het sociale regime.",status:"onbekend",onzeker:false,doorgifte:[],widget:"socialeToets"},
+        omvang:{kop:"Nog niet vast te stellen: bevestig eerst de totale ontvangsten",tekst:"Zolang je niet weet of de jaaromzet alle gemeubileerde verhuurontvangsten van je fiscale huishouden omvat, kan de tool het sociale regime niet toetsen. Tel die ontvangsten op en kies daarna in stap 1 bij het fiscale huishouden Ja; het veld staat nu op Nee of nog onbekend.",status:"onbekend",onzeker:false,doorgifte:[]}
       },
       uitleg:[
         {kop:"Bijdrageplicht door de verhuur",tekst:"Bij meublé de tourisme boven de drempel van de Urssaf is inschrijving en betaling van cotisations nodig; daaronder gelden prélèvements sociaux. Chambres d’hôtes hebben een eigen drempel op het belastbaar inkomen. De drempels en tarieven komen uit Peil."}
       ],
       buitenRekenmotor:["Grensoverschrijdende situaties: of verhuur zelf een werkzaamheid als zelfstandige is, wordt niet vastgesteld (nog te verifiëren).","Bijzondere bijdragen, ACRE en andere correcties."]},
     e:{mount:"hulp-e",uitkomstMount:"hulp-e-uitkomst",titel:"Help mij kiezen: LMNP of LMP (verhuurstatus)",bron:BRON_E,
-      intro:"De tool past de bestaande toets toe: LMP als je ontvangsten de drempel (waarde uit Peil) overschrijden én hoger zijn dan de overige beroepsinkomsten van je fiscale huishouden; anders LMNP. Ontbreekt een van beide gegevens, dan is de status Niet vastgesteld. Er wordt niets ingevuld zonder je klik op \"Neem over\"; de uitkomst is een voorlopige inschatting.",
+      intro:"De tool past de bestaande toets toe: LMP als je ontvangsten de drempel (waarde uit Peil) overschrijden én hoger zijn dan de overige beroepsinkomsten van je fiscale huishouden; anders LMNP. Ontbreekt een van beide gegevens, dan is de status Niet vastgesteld. Er wordt niets ingevuld zonder je klik op \"Gebruik dit\"; de uitkomst is een voorlopige inschatting.",
       vragen:[
-        {id:"q1",type:"jnw",tekst:"Omvat de gekozen jaaromzet alle gemeubileerde verhuurontvangsten van je fiscale huishouden, inclusief belastingen?",waarom:"De toets kijkt naar het hele fiscale huishouden, niet naar één woning. Subsidies en financiële opbrengsten tellen niet mee; huurvervangende verzekeringsuitkeringen wel.",controle:"Tel de gemeubileerde verhuurontvangsten van alle leden van je fiscale huishouden bij elkaar, ook van andere woningen.",bron:"BOI-BIC-CHAMP-40-10 § 50, 110"},
-        {id:"q2",type:"keuze",toon:{all:[{v:"q1",is:"ja"},{calc:"lmpCode",in:["inkomen","ok"]}]},opties:[{v:"ingevuld",l:"Ja, ingevuld in het veld hierboven"},{v:"weet_niet",l:"Weet ik niet"}],tekst:"Heb je de overige beroepsinkomsten van je fiscale huishouden ingevuld (loon inclusief pensioenen, winst, vrij beroep, bestuurdersbeloning)?",waarom:"Je bent pas LMP als de ontvangsten boven de drempel liggen én hoger zijn dan deze inkomsten. Zijn ze onbekend, dan is de status niet vast te stellen.",controle:"Neem het netto bedrag per categorie uit je belastingaangifte. Vrijgestelde inkomsten en verliezen van eerdere jaren tellen niet mee.",bron:"BOI-BIC-CHAMP-40-10 § 150, 160, 165"}
+        {id:"q1",type:"keuze",toon:{all:[{s:"tax.householdScope",is:"yes"},{calc:"lmpCode",in:["inkomen","ok"]}]},opties:[{v:"ingevuld",l:"Ja, ingevuld in stap 1"},{v:"weet_niet",l:"Weet ik niet"}],tekst:"Heb je de overige beroepsinkomsten van je fiscale huishouden ingevuld (loon inclusief pensioenen, winst, vrij beroep, bestuurdersbeloning)?",waarom:"Je bent pas LMP als de ontvangsten boven de drempel liggen én hoger zijn dan deze inkomsten. Zijn ze onbekend, dan is de status niet vast te stellen.",controle:"Neem het netto bedrag per categorie uit je belastingaangifte. Vrijgestelde inkomsten en verliezen van eerdere jaren tellen niet mee.",bron:"BOI-BIC-CHAMP-40-10 § 150, 160, 165"}
       ],
       regels:[
+        {als:{s:"tax.householdScope",is:"no"},uitkomst:"omvang"},
         {als:{v:"q1",is:"weet_niet"},uitkomst:"onbekend"},
-        {als:{v:"q1",is:"nee"},uitkomst:"omvang"},
-        {als:{v:"q2",is:"weet_niet"},uitkomst:"onbekend"},
         {als:{calc:"lmpCode",is:"gate"},alle:true,uitkomst:"gate"},
         {als:{calc:"lmpCode",is:"activiteit"},alle:true,uitkomst:"nvt"},
         {als:{calc:"lmpCode",is:"startjaar"},alle:true,uitkomst:"startjaar"},
@@ -1540,13 +1532,13 @@
         {uitkomst:"open"}
       ],
       uitkomsten:{
-        lmnp:{kop:"Voorlopige inschatting: LMNP (niet-beroepsmatig)",tekst:"Volgens de toets van de tool liggen je ontvangsten niet boven de drempel van € {{g.SOCIAL.lmpThreshold}} (waarde uit Peil) of niet boven de overige beroepsinkomsten van je huishouden. De tool rekent dan met niet-beroepsmatige verhuur. Dit is een voorlopige inschatting; bij twijfel beslist de belastingdienst.",status:"aanname",onzeker:true,doorgifte:[{pad:"tax.householdScope",waarde:"yes",veld:"Ontvangsten van het fiscale huishouden",onzeker:false},{pad:"tax.status",waarde:"lmnp",veld:"Verhuurstatus"}],widget:"lmpToets"},
-        lmp:{kop:"Voorlopige inschatting: LMP (beroepsmatig)",tekst:"Volgens de toets van de tool liggen je ontvangsten boven de drempel van € {{g.SOCIAL.lmpThreshold}} (waarde uit Peil) én boven de overige beroepsinkomsten van je huishouden. Bij LMP rekent de tool de sociale lasten niet als prélèvements sociaux: de sociale aansluiting moet individueel worden gecontroleerd. Dit is een voorlopige inschatting; de belastingdienst beslist.",status:"aanname",onzeker:true,doorgifte:[{pad:"tax.householdScope",waarde:"yes",veld:"Ontvangsten van het fiscale huishouden",onzeker:false},{pad:"tax.status",waarde:"lmp",veld:"Verhuurstatus"}],widget:"lmpToets"},
-        inkomen:{kop:"Niet vastgesteld: overige beroepsinkomsten ontbreken",tekst:"Je ontvangsten liggen boven de drempel, dus de uitkomst hangt af van de overige beroepsinkomsten van je fiscale huishouden. Vul die in (0 als er geen zijn). Tot dan kiest de tool geen status.",status:"onbekend",onzeker:false,doorgifte:[{pad:"tax.householdScope",waarde:"yes",veld:"Ontvangsten van het fiscale huishouden",onzeker:false}],widget:"lmpToets"},
-        gate:{kop:"Niet vastgesteld: rond eerst je profiel af",tekst:"De toets gebruikt de omzet en het profiel. Zolang de fiscale uitkomsten Niet vastgesteld zijn, kiest de tool geen status. De reden staat hieronder.",status:"onbekend",onzeker:false,doorgifte:[{pad:"tax.householdScope",waarde:"yes",veld:"Ontvangsten van het fiscale huishouden",onzeker:false}],widget:"lmpToets"},
-        startjaar:{kop:"Niet vastgesteld: startjaar",tekst:"In het startjaar worden de ontvangsten naar een vol jaar omgerekend; dat doet de tool niet. Laat de status door een adviseur beoordelen. De tool kiest geen status.",status:"onbekend",onzeker:false,doorgifte:[{pad:"tax.householdScope",waarde:"yes",veld:"Ontvangsten van het fiscale huishouden",onzeker:false}],widget:"lmpToets"},
+        lmnp:{kop:"Voorlopige inschatting: LMNP (niet-beroepsmatig)",tekst:"Volgens de toets van de tool liggen je ontvangsten niet boven de drempel van € {{g.SOCIAL.lmpThreshold}} (waarde uit Peil) of niet boven de overige beroepsinkomsten van je huishouden. De tool rekent dan met niet-beroepsmatige verhuur. Dit is een voorlopige inschatting; bij twijfel beslist de belastingdienst.",status:"aanname",onzeker:true,doorgifte:[{pad:"tax.status",waarde:"lmnp",veld:"Verhuurstatus"}],widget:"lmpToets"},
+        lmp:{kop:"Voorlopige inschatting: LMP (beroepsmatig)",tekst:"Volgens de toets van de tool liggen je ontvangsten boven de drempel van € {{g.SOCIAL.lmpThreshold}} (waarde uit Peil) én boven de overige beroepsinkomsten van je huishouden. Bij LMP rekent de tool de sociale lasten niet als prélèvements sociaux: de sociale aansluiting moet individueel worden gecontroleerd. Dit is een voorlopige inschatting; de belastingdienst beslist.",status:"aanname",onzeker:true,doorgifte:[{pad:"tax.status",waarde:"lmp",veld:"Verhuurstatus"}],widget:"lmpToets"},
+        inkomen:{kop:"Niet vastgesteld: overige beroepsinkomsten ontbreken",tekst:"Je ontvangsten liggen boven de drempel, dus de uitkomst hangt af van de overige beroepsinkomsten van je fiscale huishouden. Vul die in bij stap 1 (0 als er geen zijn). Tot dan kiest de tool geen status.",status:"onbekend",onzeker:false,doorgifte:[],widget:"lmpToets"},
+        gate:{kop:"Niet vastgesteld: rond eerst je profiel af",tekst:"De toets gebruikt de omzet en het profiel. Zolang de fiscale uitkomsten Niet vastgesteld zijn, kiest de tool geen status. De reden staat hieronder.",status:"onbekend",onzeker:false,doorgifte:[],widget:"lmpToets"},
+        startjaar:{kop:"Niet vastgesteld: startjaar",tekst:"In het startjaar worden de ontvangsten naar een vol jaar omgerekend; dat doet de tool niet. Laat de status door een adviseur beoordelen. De tool kiest geen status.",status:"onbekend",onzeker:false,doorgifte:[],widget:"lmpToets"},
         nvt:{kop:"Niet vastgesteld of niet van toepassing",tekst:"De toets is in deze tool alleen voor meublés de tourisme ingericht. Voor een chambre d’hôtes of verhuur van de eigen woning is niet vastgesteld of de toets van toepassing is (nog te verifiëren). De tool kiest geen status.",status:"onbekend",onzeker:false,doorgifte:[],widget:"lmpToets"},
-        omvang:{kop:"Nog niet vast te stellen: bevestig eerst de totale ontvangsten",tekst:"Zolang je niet weet of de jaaromzet alle gemeubileerde verhuurontvangsten van je fiscale huishouden omvat, kan de tool de status niet toetsen.",status:"onbekend",onzeker:false,doorgifte:[]},
+        omvang:{kop:"Nog niet vast te stellen: bevestig eerst de totale ontvangsten",tekst:"Zolang je niet weet of de jaaromzet alle gemeubileerde verhuurontvangsten van je fiscale huishouden omvat, kan de tool de status niet toetsen. Tel die ontvangsten op en kies daarna in stap 1 bij het fiscale huishouden Ja; het veld staat nu op Nee of nog onbekend.",status:"onbekend",onzeker:false,doorgifte:[]},
         onbekend:{kop:"Niet vastgesteld: nog geen voorstel",tekst:"Je weet het nog niet zeker, dus doet de hulp geen voorstel en neemt ze geen gunstige aanname. Zoek de gegevens op (zie \"Zo controleer je dit\") of vraag een adviseur. Je gekozen status blijft ongewijzigd.",status:"onbekend",onzeker:false,doorgifte:[]},
         open:{kop:"Nog geen uitkomst",tekst:"Beantwoord de vragen hierboven om een voorstel te krijgen.",status:"onbekend",onzeker:false,doorgifte:[]}
       },
@@ -1556,7 +1548,7 @@
       ],
       buitenRekenmotor:["Gevolgen van de status: LMNP-verlies is alleen verrekenbaar met LMNP-winst, LMP-verlies met het totale inkomen.","Meerwaarde bij verkoop: bij LMNP worden afschrijvingen sinds 15 februari 2025 teruggenomen, bij LMP geldt de beroepsmatige meerwaarde.","Omrekening naar een vol jaar in het startjaar.","Toepasselijkheid van de toets op chambres d’hôtes (nog te verifiëren)."]},
     f:{mount:"hulp-f",uitkomstMount:"hulp-f-uitkomst",titel:"Help mij kiezen: micro-BIC of régime réel",bron:BRON_F,
-      intro:"De vergelijking hieronder (bij het fiscale resultaat) zet beide regimes naast elkaar met dezelfde aannames. De hulp kiest nooit op grondslag alleen: een lagere belastbare grondslag zegt niets over het netto voordeel. Er wordt niets ingevuld zonder je klik op \"Neem over\".",
+      intro:"De vergelijking hieronder (bij het fiscale resultaat) zet beide regimes naast elkaar met dezelfde aannames. De hulp kiest nooit op grondslag alleen: een lagere belastbare grondslag zegt niets over het netto voordeel. Er wordt niets ingevuld zonder je klik op \"Gebruik dit\".",
       vragen:[
         {id:"q1",type:"jnw",tekst:"Ben je bereid de boekhouding voor régime réel te voeren, zelf of met een comptable?",waarom:"Régime réel vraagt een volledige boekhouding met bewijsstukken; micro-BIC niet. Kosten van een comptable staan alleen in de berekening als je ze in stap 4 invult.",controle:"Vraag zo nodig een offerte bij een comptable; de tool noemt geen bedragen.",bron:"Service-Public F23267"}
       ],
@@ -1583,7 +1575,7 @@
       ],
       buitenRekenmotor:["Kosten van boekhouding of comptable (alleen mee als je ze in stap 4 invult).","Meerwaarde bij verkoop en verliesverrekening.","Totale inkomstenbelasting van het huishouden."]},
     zfrr:{mount:"hulp-zfrr",uitkomstMount:"hulp-zfrr-uitkomst",titel:"Controlelijst ZFRR: voorwaarden en hotelachtige diensten",bron:BRON_ZFRR,
-      intro:"Beantwoord elke voorwaarde met Ja, Nee of Weet ik niet. Eén Nee zet de vrijstelling uit; bij Weet ik niet past de tool de vrijstelling ook niet toe (nooit een gunstige aanname). De tool toetst zelf niets: het zijn jouw antwoorden. Er wordt niets ingevuld zonder je klik op \"Neem over\".",
+      intro:"Beantwoord elke voorwaarde met Ja, Nee of Weet ik niet. Eén Nee zet de vrijstelling uit; bij Weet ik niet past de tool de vrijstelling ook niet toe (nooit een gunstige aanname). De tool toetst zelf niets: het zijn jouw antwoorden. Er wordt niets ingevuld zonder je klik op \"Gebruik dit\".",
       vragen:[
         {id:"z1",type:"jnw",tekst:"Staat je gemeente op de officiële lijst van de zones France Ruralités Revitalisation (FRR of FRR+)?",waarom:"De vrijstelling is zonegebonden: alleen gemeenten op de lijst tellen.",controle:"Zoek je gemeente op in de officiële zonecheck, of in de arrêtés op Légifrance (FRR: arrêté van 19 juni 2024, gewijzigd op 14 april 2025; FRR+: arrêté van 9 juli 2025). De tool toetst de lijst niet; zet daarna bovenaan \"ZFRR bevestigd via officiële simulator\" op Ja.",bron:"BOI-BIC-CHAMP-80-10-75-20 § 40 tot 50"},
         {id:"z2",type:"jnw",tekst:"Is je onderneming tussen 1 juli 2024 en 31 december 2029 opgericht of overgenomen?",waarom:"Alleen oprichting of overname binnen dit tijdvak geeft recht op de vrijstelling. Voor FRR+ gelden eigen perioden.",controle:"Kijk naar de datum van je eerste handelingen als ondernemer, niet naar de datum van inschrijving. De startmaand in stap 2 moet hierbij passen; de tool controleert die maand.",bron:"BOI-BIC-CHAMP-80-10-75-10 § 1 en 30"},
@@ -1619,31 +1611,28 @@
       ],
       buitenRekenmotor:["Toetsing van de gemeente aan de officiële lijst.","Berekening van de de-minimisruimte.","Btw op hotelachtige diensten (zie de btw-hulp in stap 6)."]},
     btw:{mount:"hulp-btw",uitkomstMount:"hulp-btw-uitkomst",titel:"Controlelijst btw: prijsbasis, franchise en para-hôtellerie",bron:BRON_BTW,
-      intro:"De tool rekent geen btw. Wel rekent ze micro-BIC en régime réel met omzet exclusief btw, dus de basis van je prijzen moet kloppen. Hieronder staat ook wat para-hôtellerie en de franchise betekenen. Weet je de basis niet, dan blijven de fiscale bedragen Niet vastgesteld.",
+      intro:"De tool rekent geen btw. Wel rekent ze micro-BIC en régime réel met omzet exclusief btw, dus de basis van je prijzen moet kloppen. Hieronder staat ook wat para-hôtellerie en de franchise betekenen. De prijsbasis kies je zelf in het veld bij de prijs (stap 5), met de keuze Dat weet ik nog niet als je het niet weet; dan blijven de fiscale bedragen Niet vastgesteld.",
       vragen:[
-        {id:"q1",type:"keuze",tekst:"Zijn de prijzen en de omzet die je invult inclusief of exclusief btw?",opties:[{v:"excl",l:"Exclusief btw"},{v:"incl",l:"Inclusief btw"},{v:"weet_niet",l:"Weet ik niet"}],waarom:"Een omzet inclusief btw is te hoog voor de fiscale berekening. De tool blokkeert de fiscale bedragen zolang de basis niet exclusief btw is of niet bekend is.",controle:"Kijk in je prijslijst of op je boekingsplatform of de prijs per nacht btw bevat. Reken zo nodig zelf om naar een prijs zonder btw.",bron:"Service-Public F17452"},
-        {id:"q2",type:"jnw",toon:{v:"q1",is:"excl"},optioneel:true,tekst:"Bied je minstens {{d.btwParaDiensten}} van deze {{d.btwParaDienstenTotaal}} diensten aan: ontbijt, regelmatige schoonmaak, linnen, receptie (ook niet persoonlijk)?",waarom:"Met deze diensten is je verhuur para-hôtellerie en dus btw-plichtig. Aanbieden volstaat, maar het moet aantoonbaar zijn.",controle:"Kijk op je website, in je prijslijst en je contracten welke diensten erbij horen.",bron:"BOI-TVA-CHAMP-10-10-50-20 § 60 tot 100"},
-        {id:"q3",type:"jnw",toon:{v:"q1",is:"excl"},optioneel:true,tekst:"Kunnen gasten per nacht boeken, met een maximale verblijfsduur van {{d.btwParaNachten}} nachten?",waarom:"De duurvoorwaarde hoort bij para-hôtellerie: verhuur per nacht of kort verblijf binnen een maximumduur.",controle:"Kijk in je boekingsvoorwaarden.",bron:"BOI-TVA-CHAMP-10-10-50-20 § 40"}
+        {id:"q2",type:"jnw",toon:{all:[{s:"tax.btwBasis",is:"excl"},{not:{status:"tax.btwBasis",is:"onbekend"}}]},optioneel:true,tekst:"Bied je minstens {{d.btwParaDiensten}} van deze {{d.btwParaDienstenTotaal}} diensten aan: ontbijt, regelmatige schoonmaak, linnen, receptie (ook niet persoonlijk)?",waarom:"Met deze diensten is je verhuur para-hôtellerie en dus btw-plichtig. Aanbieden volstaat, maar het moet aantoonbaar zijn.",controle:"Kijk op je website, in je prijslijst en je contracten welke diensten erbij horen.",bron:"BOI-TVA-CHAMP-10-10-50-20 § 60 tot 100"},
+        {id:"q3",type:"jnw",toon:{all:[{s:"tax.btwBasis",is:"excl"},{not:{status:"tax.btwBasis",is:"onbekend"}}]},optioneel:true,tekst:"Kunnen gasten per nacht boeken, met een maximale verblijfsduur van {{d.btwParaNachten}} nachten?",waarom:"De duurvoorwaarde hoort bij para-hôtellerie: verhuur per nacht of kort verblijf binnen een maximumduur.",controle:"Kijk in je boekingsvoorwaarden.",bron:"BOI-TVA-CHAMP-10-10-50-20 § 40"}
       ],
       regels:[
-        {als:{v:"q1",is:"weet_niet"},uitkomst:"basis_onbekend"},
-        {als:{v:"q1",is:"incl"},uitkomst:"basis_incl"},
-        {als:{all:[{v:"q1",is:"excl"},{v:"q2",is:"ja"},{v:"q3",is:"ja"}]},uitkomst:"para"},
-        {als:{all:[{v:"q1",is:"excl"},{any:[{v:"q2",is:"nee"},{v:"q3",is:"nee"}]}]},uitkomst:"para_nee"},
-        {als:{all:[{v:"q1",is:"excl"},{any:[{v:"q2",is:"weet_niet"},{v:"q3",is:"weet_niet"}]}]},uitkomst:"para_open"},
-        {als:{v:"q1",is:"excl"},uitkomst:"basis_excl"},
-        {uitkomst:"open"}
+        {als:{status:"tax.btwBasis",is:"onbekend"},uitkomst:"basis_onbekend"},
+        {als:{s:"tax.btwBasis",is:"incl"},uitkomst:"basis_incl"},
+        {als:{all:[{v:"q2",is:"ja"},{v:"q3",is:"ja"}]},uitkomst:"para"},
+        {als:{any:[{v:"q2",is:"nee"},{v:"q3",is:"nee"}]},uitkomst:"para_nee"},
+        {als:{any:[{v:"q2",is:"weet_niet"},{v:"q3",is:"weet_niet"}]},uitkomst:"para_open"},
+        {uitkomst:"basis_excl"}
       ],
       uitkomsten:{
-        basis_onbekend:{kop:"Niet vastgesteld: prijsbasis onbekend",tekst:"Zolang je niet weet of je prijzen btw bevatten, toont de tool geen fiscale bedragen (Niet vastgesteld). Zoek het op en beantwoord de vraag opnieuw, of wis je antwoord.",status:"onbekend",onzeker:false,doorgifte:[]},
-        basis_incl:{kop:"Prijzen inclusief btw: fiscale bedragen blijven geblokkeerd",tekst:"De tool rekent niet om naar een omzet exclusief btw. Zolang de basis inclusief btw staat, blijven de fiscale bedragen Niet vastgesteld. Reken je prijzen zelf om naar exclusief btw, vul die in en kies daarna Exclusief btw.",status:"bevestigd",onzeker:false,doorgifte:[{pad:"tax.btwBasis",waarde:"incl",veld:"Prijsbasis (btw)"}]},
-        basis_excl:{kop:"Prijzen exclusief btw: de basis klopt",tekst:"De fiscale berekening kan met deze basis rekenen. Of je btw-plichtig bent, beoordeelt de tool niet: lees hieronder over para-hôtellerie en de franchise, of beantwoord de twee vragen over je diensten.",status:"bevestigd",onzeker:false,doorgifte:[{pad:"tax.btwBasis",waarde:"excl",veld:"Prijsbasis (btw)"}]},
-        para:{kop:"Signaal: para-hôtellerie, mogelijk btw-plichtig",tekst:"Volgens je antwoorden voldoet je verhuur aan de voorwaarden van para-hôtellerie en is die btw-plichtig, tenzij de franchise geldt (zie hieronder). De tool rekent geen btw. Laat de btw-plicht en het tarief vaststellen door een comptable.",status:"aanname",onzeker:true,doorgifte:[{pad:"tax.btwBasis",waarde:"excl",veld:"Prijsbasis (btw)"}]},
-        para_nee:{kop:"Volgens je antwoorden geen para-hôtellerie",tekst:"Een of beide voorwaarden (aantal diensten, verblijf per nacht) zijn volgens jou niet vervuld. Dan is para-hôtellerie niet aan de orde. Controleer dat nog bij een comptable: de toets kijkt naar wat je aanbiedt, niet naar wat je gasten gebruiken.",status:"aanname",onzeker:true,doorgifte:[{pad:"tax.btwBasis",waarde:"excl",veld:"Prijsbasis (btw)"}]},
-        para_open:{kop:"Niet vastgesteld: para-hôtellerie onbekend",tekst:"Je weet niet of je verhuur aan de voorwaarden voldoet, dus gaat de tool niet uit van geen btw-plicht. Zoek op welke diensten je aanbiedt en hoe lang gasten maximaal blijven, of vraag een comptable.",status:"onbekend",onzeker:false,doorgifte:[{pad:"tax.btwBasis",waarde:"excl",veld:"Prijsbasis (btw)"}]},
-        open:{kop:"Nog geen uitkomst",tekst:"Beantwoord de vraag hierboven om een voorstel te krijgen.",status:"onbekend",onzeker:false,doorgifte:[]}
+        basis_onbekend:{kop:"Niet vastgesteld: prijsbasis onbekend",tekst:"Zolang je niet weet of je prijzen btw bevatten, toont de tool geen fiscale bedragen (Niet vastgesteld). Zoek het op en kies daarna in stap 5 bij de prijs Exclusief of Inclusief btw.",status:"onbekend",onzeker:false,doorgifte:[]},
+        basis_incl:{kop:"Prijzen inclusief btw: fiscale bedragen blijven geblokkeerd",tekst:"De tool rekent niet om naar een omzet exclusief btw. Zolang de basis inclusief btw staat, blijven de fiscale bedragen Niet vastgesteld. Reken je prijzen zelf om naar exclusief btw, vul die in en kies daarna Exclusief btw.",status:"bevestigd",onzeker:false,doorgifte:[]},
+        basis_excl:{kop:"Prijzen exclusief btw: de basis klopt",tekst:"De fiscale berekening kan met deze basis rekenen. Of je btw-plichtig bent, beoordeelt de tool niet: lees hieronder over para-hôtellerie en de franchise, of beantwoord de twee vragen over je diensten.",status:"bevestigd",onzeker:false,doorgifte:[]},
+        para:{kop:"Signaal: para-hôtellerie, mogelijk btw-plichtig",tekst:"Volgens je antwoorden voldoet je verhuur aan de voorwaarden van para-hôtellerie en is die btw-plichtig, tenzij de franchise geldt (zie hieronder). De tool rekent geen btw. Laat de btw-plicht en het tarief vaststellen door een comptable.",status:"aanname",onzeker:true,doorgifte:[]},
+        para_nee:{kop:"Volgens je antwoorden geen para-hôtellerie",tekst:"Een of beide voorwaarden (aantal diensten, verblijf per nacht) zijn volgens jou niet vervuld. Dan is para-hôtellerie niet aan de orde. Controleer dat nog bij een comptable: de toets kijkt naar wat je aanbiedt, niet naar wat je gasten gebruiken.",status:"aanname",onzeker:true,doorgifte:[]},
+        para_open:{kop:"Niet vastgesteld: para-hôtellerie onbekend",tekst:"Je weet niet of je verhuur aan de voorwaarden voldoet, dus gaat de tool niet uit van geen btw-plicht. Zoek op welke diensten je aanbiedt en hoe lang gasten maximaal blijven, of vraag een comptable.",status:"onbekend",onzeker:false,doorgifte:[]}
       },
-      poort:{code:"btwbasis",tekst:"niet bekend of prijzen en omzet incl. of excl. btw zijn (btw-hulp, stap 6)",als:{v:"q1",is:"weet_niet"},vrij:{pad:"tax.btwBasis",status:"bevestigd"}},
+      poort:{code:"btwbasis",tekst:"niet bekend of prijzen en omzet incl. of excl. btw zijn (prijsbasis, stap 5)",als:{status:"tax.btwBasis",is:"onbekend"}},
       uitleg:[
         {kop:"Para-hôtellerie",tekst:"Verhuur die per nacht of kort verblijf mogelijk maakt, met een maximumduur van {{d.btwParaNachten}} nachten, en minstens {{d.btwParaDiensten}} van de {{d.btwParaDienstenTotaal}} diensten (ontbijt, regelmatige schoonmaak, linnen, receptie) biedt, is btw-plichtig. Een classement of RCS-inschrijving speelt daarbij geen rol. Bij een chambre d’hôtes telt het ontbijt mee; er is geen aparte regeling."},
         {kop:"Franchise",tekst:"Blijft je omzet exclusief btw in het vorige jaar en in het lopende jaar onder de grenzen, dan ben je niet btw-plichtig (franchise en base, art. 293 B CGI). Voor logies zijn die grenzen {{d.btwFranchiseLogies}} euro en {{d.btwFranchiseLogiesLopend}} euro in het lopende jaar. Voor andere diensten dan logies zijn ze {{d.btwFranchiseDiensten}} euro en {{d.btwFranchiseDienstenLopend}} euro; die waarden komen uit een eigen controle en staan nog niet in Peil."},
@@ -1651,26 +1640,10 @@
       ],
       buitenRekenmotor:["Btw-aangifte, btw-nummer en aftrek van btw op kosten.","Beoordeling of de franchise voor jou geldt.","Btw op andere diensten dan logies."]},
     prijs:{mount:"hulp-prijs",uitkomstMount:"hulp-prijs-uitkomst",titel:"Prijsaanname onderbouwen",bron:BRON_I,
-      intro:"De tool noemt geen marktprijzen en geen gemiddelden: elke prijs in de scenario’s is jouw eigen aanname. Hieronder staat hoe je die onderbouwt, en je kunt vastleggen waar je prijs vandaan komt. Zolang die bron Aanname of Nog onbekend is, blijft het een aanname.",
-      vragen:[
-        {id:"q1",type:"keuze",tekst:"Waar komt je prijs per nacht vandaan?",opties:[{v:"eigen_historie",l:"Eigen ervaring of eigen boekingen"},{v:"vergelijking",l:"Vergelijkbare aanbieders in mijn omgeving"},{v:"platform",l:"Een boekingsplatform"},{v:"aanname",l:"Een aanname, nog niet onderbouwd"},{v:"onbekend",l:"Weet ik niet of nog niet bekend"}],waarom:"Het verschil tussen een onderbouwde prijs en een aanname bepaalt hoeveel vertrouwen je in de scenario’s mag hebben.",controle:"Bewaar je boekingsoverzichten of noteer welke vergelijkbare aanbiedingen je bekeek, met datum.",bron:"Eigen gegevens"}
-      ],
-      regels:[
-        {als:{v:"q1",is:"eigen_historie"},uitkomst:"eigen_historie"},
-        {als:{v:"q1",is:"vergelijking"},uitkomst:"vergelijking"},
-        {als:{v:"q1",is:"platform"},uitkomst:"platform"},
-        {als:{v:"q1",is:"aanname"},uitkomst:"aanname"},
-        {als:{v:"q1",is:"onbekend"},uitkomst:"onbekend"},
-        {uitkomst:"open"}
-      ],
-      uitkomsten:{
-        eigen_historie:{kop:"Onderbouwd met eigen ervaring",tekst:"Je prijs komt uit je eigen boekingen of ervaring. Dat is de sterkste onderbouwing; de tool controleert het niet.",status:"bevestigd",onzeker:false,doorgifte:[{pad:"marketing.prijsBron",waarde:"eigen_historie",veld:"Bron van de prijsaanname"}]},
-        vergelijking:{kop:"Onderbouwd met vergelijkbare aanbieders",tekst:"Je prijs rust op vergelijkbare aanbieders. Noteer in het notitieveld wat je vergeleek en wanneer; een vergelijking is een indicatie, geen vaststelling van wat gasten bij jou betalen.",status:"bevestigd",onzeker:false,doorgifte:[{pad:"marketing.prijsBron",waarde:"vergelijking",veld:"Bron van de prijsaanname"}]},
-        platform:{kop:"Onderbouwd met een boekingsplatform",tekst:"Je prijs rust op wat een boekingsplatform toont. Noteer in het notitieveld wat je zag en wanneer; vraagprijzen zijn niet hetzelfde als betaalde prijzen.",status:"bevestigd",onzeker:false,doorgifte:[{pad:"marketing.prijsBron",waarde:"platform",veld:"Bron van de prijsaanname"}]},
-        aanname:{kop:"Aanname: nog niet onderbouwd",tekst:"Je prijs is een aanname. Dat is prima als startpunt, maar de scenario’s zijn dan een rekenvoorbeeld en geen voorspelling.",status:"aanname",onzeker:false,doorgifte:[{pad:"marketing.prijsBron",waarde:"aanname",veld:"Bron van de prijsaanname"}]},
-        onbekend:{kop:"Nog onbekend",tekst:"Je weet nog niet waar je prijs vandaan komt. De tool vult niets in en noemt geen marktprijs. Zoek eerst een onderbouwing (zie de methode hieronder).",status:"onbekend",onzeker:false,doorgifte:[]},
-        open:{kop:"Nog geen uitkomst",tekst:"Beantwoord de vraag hierboven om een voorstel te krijgen.",status:"onbekend",onzeker:false,doorgifte:[]}
-      },
+      intro:"De tool noemt geen marktprijzen en geen gemiddelden: elke prijs in de scenario’s is jouw eigen aanname. Hieronder staat hoe je die onderbouwt. Waar je prijs vandaan komt, leg je vast in het veld hierboven. Zolang die bron Aanname of Nog onbekend is, blijft het een aanname.",
+      vragen:[],
+      regels:[],
+      uitkomsten:{},
       uitleg:[
         {kop:"Hoog- en laagseizoen",tekst:"Verdeel je jaar in periodes (bijvoorbeeld hoogseizoen, tussenseizoen en laagseizoen) en schat per periode je prijs en het aantal beschikbare nachten. De tool rekent met één gemiddelde prijs per nacht: neem een gewogen gemiddelde (nachten per periode maal de prijs, gedeeld door het totaal aantal nachten)."},
         {kop:"Je eigen kalender",tekst:"Heb je al verhuurd, haal dan de prijs per nacht en de bezetting uit je eigen boekingsoverzichten. Dat is een betere onderbouwing dan welke vergelijking ook."},
@@ -1681,26 +1654,10 @@
       ],
       buitenRekenmotor:["Marktprijzen en gemiddelden: de tool noemt die niet.","Seizoenscorrecties: je vult één gemiddelde prijs in."]},
     bezetting:{mount:"hulp-bezetting",uitkomstMount:"hulp-bezetting-uitkomst",titel:"Bezettingsaanname onderbouwen",bron:BRON_I,
-      intro:"De tool noemt geen bezettingscijfers en geen regionale gemiddelden: de drie scenario’s zijn jouw eigen aannames. Hieronder staat hoe je ze onderbouwt en je kunt vastleggen waar ze vandaan komen. Zolang de bron Aanname of Nog onbekend is, blijft het een aanname.",
-      vragen:[
-        {id:"q1",type:"keuze",tekst:"Waar komen je bezettingsscenario’s vandaan?",opties:[{v:"eigen_historie",l:"Eigen ervaring of eigen boekingen"},{v:"vergelijking",l:"Vergelijkbare aanbieders in mijn omgeving"},{v:"platform",l:"Een boekingsplatform"},{v:"aanname",l:"Een aanname, nog niet onderbouwd"},{v:"onbekend",l:"Weet ik niet of nog niet bekend"}],waarom:"Bezetting is de grootste onzekerheid in je omzet. Weten waar je cijfers vandaan komen helpt je het conservatieve scenario serieus te nemen.",controle:"Bewaar je boekingsoverzichten of noteer welke bronnen je gebruikte, met datum.",bron:"Eigen gegevens"}
-      ],
-      regels:[
-        {als:{v:"q1",is:"eigen_historie"},uitkomst:"eigen_historie"},
-        {als:{v:"q1",is:"vergelijking"},uitkomst:"vergelijking"},
-        {als:{v:"q1",is:"platform"},uitkomst:"platform"},
-        {als:{v:"q1",is:"aanname"},uitkomst:"aanname"},
-        {als:{v:"q1",is:"onbekend"},uitkomst:"onbekend"},
-        {uitkomst:"open"}
-      ],
-      uitkomsten:{
-        eigen_historie:{kop:"Onderbouwd met eigen ervaring",tekst:"Je bezetting komt uit je eigen boekingen of ervaring. De tool controleert het niet.",status:"bevestigd",onzeker:false,doorgifte:[{pad:"marketing.bezettingBron",waarde:"eigen_historie",veld:"Bron van de bezettingsaanname"}]},
-        vergelijking:{kop:"Onderbouwd met vergelijkbare aanbieders",tekst:"Je bezetting rust op vergelijkbare aanbieders. Noteer wat je zag en wanneer; dat is een indicatie, geen vaststelling van je eigen bezetting.",status:"bevestigd",onzeker:false,doorgifte:[{pad:"marketing.bezettingBron",waarde:"vergelijking",veld:"Bron van de bezettingsaanname"}]},
-        platform:{kop:"Onderbouwd met een boekingsplatform",tekst:"Je bezetting rust op gegevens van een boekingsplatform. Noteer wat je zag en wanneer; platformcijfers gaan over andere aanbieders dan jij.",status:"bevestigd",onzeker:false,doorgifte:[{pad:"marketing.bezettingBron",waarde:"platform",veld:"Bron van de bezettingsaanname"}]},
-        aanname:{kop:"Aanname: nog niet onderbouwd",tekst:"Je bezetting is een aanname. De scenario’s zijn dan een rekenvoorbeeld en geen voorspelling.",status:"aanname",onzeker:false,doorgifte:[{pad:"marketing.bezettingBron",waarde:"aanname",veld:"Bron van de bezettingsaanname"}]},
-        onbekend:{kop:"Nog onbekend",tekst:"Je weet nog niet waar je bezetting vandaan komt. De tool vult niets in en noemt geen bezettingscijfer. Zoek eerst een onderbouwing (zie de methode hieronder).",status:"onbekend",onzeker:false,doorgifte:[]},
-        open:{kop:"Nog geen uitkomst",tekst:"Beantwoord de vraag hierboven om een voorstel te krijgen.",status:"onbekend",onzeker:false,doorgifte:[]}
-      },
+      intro:"De tool noemt geen bezettingscijfers en geen regionale gemiddelden: de drie scenario’s zijn jouw eigen aannames. Hieronder staat hoe je ze onderbouwt. Waar ze vandaan komen, leg je vast in het veld hierboven. Zolang de bron Aanname of Nog onbekend is, blijft het een aanname.",
+      vragen:[],
+      regels:[],
+      uitkomsten:{},
       uitleg:[
         {kop:"Beschikbare nachten",tekst:"Bezetting is een percentage van je beschikbare nachten, niet van het hele jaar. Beschikbare nachten zijn de nachten van het jaar min je eigen gebruik (stap 3) en de geblokkeerde dagen (hieronder). In het startjaar tellen alleen de exploitatiedagen."},
         {kop:"Eigen gebruik",tekst:"Elke nacht die je zelf of je familie gebruikt, kun je niet verhuren en haalt de tool uit de beschikbare nachten. Vul het eigen gebruik in stap 3 in."},
@@ -1737,6 +1694,8 @@
       ],
       buitenRekenmotor:["Bankvoorwaarden voor niet-residenten: geen advies en geen tarieven.","Meerwaarde bij verkoop.","Verdeling van de koopprijs over onderdelen."]}
   };
+  // Controlelijsten: hun antwoorden zijn zelf gegevens en staan in state.hulp.antw (opgeslagen). Alle andere hulpen zijn uitleg bij één veld: hun antwoorden staan alleen in hulpWerk.
+  const HULP_LIJSTEN = ["zfrr","btw","afschr"];
   const PRIVACY_TEKST = "Privacy: je gegevens blijven in je browser; je adres gaat naar de Franse adresdienst data.geopf.fr (de gemeentecode naar het DILA-annuaire bij de mairie-opzoeking); de lettertypen worden vanaf deze site zelf geladen, niet van een externe dienst.";
   // Btw (GK-002). De tool rekent geen btw; de regel staat vast. De signaalgrens voor de extra waarschuwing (btwSignaalOmzet in HULP_DREMPELS) is een eigen signaalgrens onder de franchise voor logies, geen wettelijke waarde.
   const BTW_REGEL = vulTokens("Btw: para-hôtellerie (minstens 3 van de 4 diensten: ontbijt, dagelijkse schoonmaak, linnen, receptie) is btw-plichtig, tegen {{d.btwTarief}}%. Franchise: logies {{d.btwFranchiseLogies}} euro ({{d.btwFranchiseLogiesLopend}}), diensten {{d.btwFranchiseDiensten}} euro ({{d.btwFranchiseDienstenLopend}}), ongewijzigd in 2026. Btw is niet gemodelleerd. Bronnen: BOI-TVA-CHAMP-10-10-50-20 en Service-Public F21746.");
@@ -1783,7 +1742,8 @@
       occLow:25, occMid:40, occHigh:55,
       avgStayNights:5, blockDays:0, prijsBron:"", bezettingBron:"", confirmed:"no"
     },
-    hulp: { antw:{}, status:{}, notitie:{}, modus:"auto" },
+    // antw: alleen de antwoorden van de controlelijsten (HULP_LIJSTEN); antwoorden van keuzehulpen bij één veld blijven in het geheugen (hulpWerk). eerder: korte notitie bij een veld na een eerder, niet overgenomen hulpresultaat.
+    hulp: { antw:{}, status:{}, notitie:{}, eerder:{}, modus:"auto" },
     // Stapbevestiging: een ISO-datum per stap die geen eigen vlag heeft (1, 2 en 6). Stap 3, 4 en 5 gebruiken de bestaande vlaggen project, financials en marketing .confirmed.
     stappen: { bevestigd: {1:"",2:"",6:""} }
   };
@@ -2017,7 +1977,7 @@
     },
     "5a":()=>{
       const m=state.marketing;
-      return [{naam:"Gemiddelde prijs per nacht",tekst:fmtEUR(m.avgPrice)+" ("+label("btwBasis",state.tax.btwBasis).toLowerCase()+")"},
+      return [{naam:"Gemiddelde prijs per nacht",tekst:fmtEUR(m.avgPrice)+" ("+(statusVan("tax.btwBasis")==="onbekend"?"prijsbasis nog onbekend":label("btwBasis",state.tax.btwBasis).toLowerCase())+")"},
         {naam:"Bezetting (conservatief, realistisch, optimistisch)",tekst:m.occLow+", "+m.occMid+" en "+m.occHigh+" procent"}];
     },
     "5b":()=>{
@@ -2182,6 +2142,7 @@
     // Handmatige wijziging van een statusveld: status volgt de waarde (leeg = geen status).
     const pad=root+"."+key;
     if(STATUSVELDEN.includes(pad)) zetStatus(pad,statusVoorWaarde(pad,value));
+    if(Object.hasOwn(state.hulp.eerder,pad)) delete state.hulp.eerder[pad];
     // Soort en classificatie bepalen samen de afgeleide activiteit (de enige sleutel waar de rekenmotor naar kijkt).
     if(root==="context" && (key==="soort"||key==="classificatie")){
       const act=activiteitUit(state.context.soort,state.context.classificatie);
@@ -2325,9 +2286,14 @@
   bind("zfrrVoorwaarden","tax.zfrrVoorwaarden");
   bind("startjaar","tax.startjaar");
   bind("verhuurStatus","tax.status");
-  bind("btwBasis","tax.btwBasis");
-  // Bevestigen van de al getoonde btw-keuze (de standaard excl. is anders niet 'gekozen'): zet alleen de status, geen waarde.
-  $("btwPoort").addEventListener("click",e=>{ if(e&&e.target&&e.target.id==="btwBevestig"){ zetStatus("tax.btwBasis","bevestigd"); renderAll(); naarVeld("btwBasis"); } });
+  // Prijsbasis (btw): de waarde blijft excl of incl; Dat weet ik nog niet is de status Nog onbekend van dit ene veld (de fiscale poort blijft dan dicht). Elke keuze is een bewuste keuze: ook excl na onbekend zet de status op Door gebruiker bevestigd.
+  VELD_PAD["btwBasis"]="tax.btwBasis";
+  $("btwBasis").addEventListener("change",()=>{
+    const v=$("btwBasis").value;
+    if(v==="onbekend") zetStatus("tax.btwBasis","onbekend");
+    else if(ENUMS.tax.btwBasis.includes(v)){ applyInput("tax","btwBasis",v); zetStatus("tax.btwBasis","bevestigd"); }
+    renderAll();
+  });
   bind("prijsBron","marketing.prijsBron");
   bind("bezettingBron","marketing.bezettingBron");
   // Korte notitie bij de bron (maximaal 300 tekens, altijd geëscaped getoond); opgeslagen onder hulp.notitie.
@@ -2453,7 +2419,7 @@
           if(c) state[r][k]=c.v;
         });
       });
-      laadHulp(s.hulp);
+      const oudeAntw=laadHulp(s.hulp);
       laadOpexKeuzes(s.financials);
       laadStappen(s.stappen);
       migreerNaarV3(s.schema);
@@ -2461,6 +2427,7 @@
       if(!state.tax.zfrrConfirmedV2) state.tax.zfrrVoorwaarden="unknown";
       if(!state.context.confirmedAddress || state.context.confirmedAddress!==state.context.adres) clearLocation();
       migreerNaarV4(s.schema,raw);
+      migreerHulpAntwoorden(oudeAntw);
     }catch(e){}
   }
   // Stapbevestigingen: alleen stap 1, 2 en 6, alleen een ISO-datum (onbekende sleutels, ook __proto__, worden genegeerd).
@@ -2481,7 +2448,43 @@
     if(!b[2]&&c.activiteit&&c.start&&hasLocation()) b[2]=d;
     if(!b[6]&&fiscalGate().ok) b[6]=d;
   }
-  // Antwoorden, statussen, notities en modus van de keuzehulp: alleen bekende sleutels met geldige waarden (onbekende sleutels, ook __proto__, worden genegeerd).
+  // Eerder opgeslagen antwoorden van keuzehulpen (schema 3, en schema 4 van vóór de keuzehulp bij het veld): het veld verandert nooit. Gaf de hulp met die antwoorden een uitkomst die afwijkt van het veld, dan komt er een korte notitie bij het veld (state.hulp.eerder), zichtbaar bij het veld en in het dossier.
+  function migreerHulpAntwoorden(oud){
+    if(!oud||!Object.keys(oud).length) return;
+    const g=k=>Object.hasOwn(oud,k)?oud[k]:undefined;
+    const noteer=(pad,kop,waarde)=>{ if(statusPadWaarde(pad)!==waarde) state.hulp.eerder[pad]="Eerdere keuzehulp: "+kop+", niet overgenomen"; };
+    const metWerk=(werk,fn)=>{
+      const bewaard=Object.assign({},hulpWerk);
+      Object.keys(hulpWerk).forEach(k=>delete hulpWerk[k]); Object.assign(hulpWerk,werk);
+      try{ return fn(); } finally{ Object.keys(hulpWerk).forEach(k=>delete hulpWerk[k]); Object.assign(hulpWerk,bewaard); }
+    };
+    const werkVan=(id,map)=>{
+      const w={};
+      HULP[id].vragen.forEach(q=>{ const x=g(Object.hasOwn(map,q.id)?map[q.id]:id+"."+q.id); if(x===undefined) return; const v=hulpAntwoordGeldig(id+"."+q.id,x); if(v!==undefined) w[id+"."+q.id]=v; });
+      return w;
+    };
+    const uit=(id,werk,patch)=>metWerk(werk,()=>patch?runAs(patch,()=>hulpUitkomst(id)):hulpUitkomst(id));
+    const eerste=(u)=>{ if(u&&u.doorgifte&&u.doorgifte.length) noteer(u.doorgifte[0].pad,u.kop,u.doorgifte[0].waarde); };
+    ["a","c","d","f"].forEach(id=>{ const w=werkVan(id,{}); if(Object.keys(w).length) eerste(uit(id,w)); });
+    if(g("d2.q1")==="ja") eerste(uit("d2",{},{tax:{householdScope:"yes"}}));
+    if(g("e.q1")==="ja") eerste(uit("e",werkVan("e",{q1:"e.q2"}),{tax:{householdScope:"yes"}}));
+    // Classificatie: de oude eerste vraag was het veld zelf; de geldigheidsvraag heette toen q2.
+    if(hulpZichtbaar("b")){
+      const q1=g("b.q1"), q2=g("b.q2");
+      let lb=null;
+      if(q1==="besluit"){ if(q2==="geldig") lb=["geclassificeerd","Geclassificeerd"]; else if(q2==="verlopen") lb=["geen","Classement verlopen: reken als niet geclassificeerd"]; }
+      else if(q1==="aangevraagd") lb=["voorgenomen","Voorgenomen"];
+      else if(q1==="nee") lb=["geen","Niet geclassificeerd"];
+      else if(q1==="nog_niet") lb=["nog_niet","Nog niet besloten"];
+      if(lb) noteer("context.classificatie",lb[1],lb[0]);
+    }
+    [["prijs","marketing.prijsBron"],["bezetting","marketing.bezettingBron"]].forEach(([id,pad])=>{
+      const v=g(id+".q1");
+      if(["eigen_historie","vergelijking","platform","aanname"].includes(v)) noteer(pad,"bron "+veldWaardeLabel(pad,v).toLowerCase(),v);
+    });
+  }
+  // Antwoorden van de controlelijsten, statussen, notities en modus: alleen bekende sleutels met geldige waarden (onbekende sleutels, ook __proto__, worden genegeerd).
+  // Antwoorden van keuzehulpen bij één veld worden niet meer opgeslagen; een eerder opgeslagen antwoord gaat alleen naar migreerHulpAntwoorden (notitie bij het veld, het veld zelf blijft ongewijzigd).
   function hulpAntwoordGeldig(sleutel,v){
     const i=sleutel.indexOf(".");
     if(i<1) return undefined;
@@ -2494,12 +2497,23 @@
     return (typeof v==="string"&&opts.includes(v)) ? v : undefined;
   }
   function laadHulp(h){
-    if(!h||typeof h!=="object"||Array.isArray(h)) return;
+    const oud={};
+    if(!h||typeof h!=="object"||Array.isArray(h)) return oud;
     const eigen=(o,f)=>{ if(!o||typeof o!=="object"||Array.isArray(o)) return; Object.keys(o).forEach(k=>{ if(Object.hasOwn(o,k)) f(k,o[k]); }); };
-    eigen(h.antw,(k,v)=>{ const w=hulpAntwoordGeldig(k,v); if(w!==undefined) state.hulp.antw[k]=w; });
+    eigen(h.antw,(k,v)=>{
+      const id=k.split(".")[0];
+      const w=HULP_LIJSTEN.includes(id)?hulpAntwoordGeldig(k,v):undefined;
+      if(w!==undefined) state.hulp.antw[k]=w;
+      // Een vraag die niet meer bestaat (zoals btw.q1) of van een keuzehulp bij één veld is: alleen voor de migratie onthouden.
+      else if(/^[a-z0-9]+\.q\d$/.test(k)&&typeof v==="string"&&v.length<=40) oud[k]=v;
+    });
     eigen(h.status,(k,v)=>{ if(STATUSVELDEN.includes(k)&&typeof v==="string"&&v!=="feit"&&Object.hasOwn(STATUS,v)) state.hulp.status[k]=v; });
     eigen(h.notitie,(k,v)=>{ if(STATUSVELDEN.includes(k)&&typeof v==="string"&&v.length<=300) state.hulp.notitie[k]=v; });
+    eigen(h.eerder,(k,v)=>{ if(STATUSVELDEN.includes(k)&&typeof v==="string"&&v.length<=300) state.hulp.eerder[k]=v; });
     if(["auto","uit"].includes(h.modus)) state.hulp.modus=h.modus;
+    // Een eerdere btw-hulp met Weet ik niet is nu de status Nog onbekend van het veld zelf (de poort blijft dicht), tenzij je het veld zelf had bevestigd.
+    if(oud["btw.q1"]==="weet_niet"&&state.hulp.status["tax.btwBasis"]!=="bevestigd") state.hulp.status["tax.btwBasis"]="onbekend";
+    return oud;
   }
   function laadOpexKeuzes(f){
     if(!f||typeof f!=="object") return;
@@ -3242,6 +3256,7 @@
     let val;
     if(c.v!==undefined) val=antw[c.v];
     else if(c.s!==undefined) val=STATUSVELDEN.includes(c.s)?statusPadWaarde(c.s):undefined;
+    else if(c.status!==undefined) val=STATUSVELDEN.includes(c.status)?statusVan(c.status):undefined;
     else if(c.calc!==undefined) val=Object.hasOwn(HULP_CALC,c.calc)?HULP_CALC[c.calc]():undefined;
     else return true;
     if(c.is!==undefined) return val===c.is;
@@ -3251,12 +3266,15 @@
     return false;
   }
   // Zichtbare vragen en hun antwoorden: een verborgen vraag telt niet mee, maar zijn antwoord blijft in de toestand staan.
+  // Antwoorden van keuzehulpen bij één veld leven alleen in het geheugen; die van de controlelijsten zijn gegevens en staan in de opgeslagen toestand.
+  const hulpWerk={};
+  function hulpOpslag(id){ return HULP_LIJSTEN.includes(id) ? state.hulp.antw : hulpWerk; }
   function hulpAntwoorden(id){
     const h=HULP[id], antw={}, zicht=[];
     h.vragen.forEach(q=>{
       if(q.toon && !hulpCond(q.toon,antw)) return;
       zicht.push(q.id);
-      const w=state.hulp.antw[id+"."+q.id];
+      const w=hulpOpslag(id)[id+"."+q.id];
       if(w!==undefined) antw[q.id]=w;
     });
     return {antw,zicht};
@@ -3264,11 +3282,16 @@
   function hulpZichtbaar(id){ return !HULP[id].toon || hulpCond(HULP[id].toon,{}); }
   function hulpUitkomst(id){
     const h=HULP[id], {antw,zicht}=hulpAntwoorden(id);
-    if(!Object.keys(antw).length) return null;
+    if(zicht.some(z=>!h.vragen.find(q=>q.id===z).optioneel)&&!Object.keys(antw).length) return null;
+    if(!h.regels.length) return null;
     // Een regel met alle:true telt pas mee als elke zichtbare vraag (behalve optionele) is beantwoord; zo volgt er geen uitkomst op halve antwoorden.
     const volledig=h.vragen.every(q=>!zicht.includes(q.id)||q.optioneel||antw[q.id]!==undefined);
     for(const r of h.regels){
-      if((!r.alle||volledig)&&hulpCond(r.als,antw)){ const u=h.uitkomsten[r.uitkomst]; return u ? Object.assign({key:r.uitkomst},u) : null; }
+      if((!r.alle||volledig)&&hulpCond(r.als,antw)){
+        // De terugval "Nog geen uitkomst" hoort bij onbeantwoorde vragen; zonder zichtbare vraag valt er niets te beantwoorden.
+        if(r.uitkomst==="open"&&!zicht.length) return null;
+        const u=h.uitkomsten[r.uitkomst]; return u ? Object.assign({key:r.uitkomst},u) : null;
+      }
     }
     return null;
   }
@@ -3308,7 +3331,7 @@
         ["Minimumheffing niet-residenten (art. 197 A CGI)","Niet van toepassing",non.ok&&non.min!==null?fmtEUR(non.min):NV],
         ["Sociale lasten (indicatief)",fr.soc!==null?fmtEUR(fr.soc):NV,non.soc!==null?fmtEUR(non.soc):NV]];
       const reden=fr.ok?"":`<p class="mini">${escapeHtml("Bedragen niet vastgesteld: "+fr.reden+".")}</p>`;
-      return `<table><caption class="mini" style="text-align:left">Scenario: zelfde aannames, alleen de residentie verschilt</caption><thead><tr><th scope="col">Onderdeel</th><th scope="col" class="r">Inwoner van Frankrijk</th><th scope="col" class="r">Niet-resident</th></tr></thead><tbody>${rows.map(r=>`<tr><th scope="row" style="text-align:left;font-weight:600">${escapeHtml(r[0])}</th><td class="r">${escapeHtml(r[1])}</td><td class="r">${escapeHtml(r[2])}</td></tr>`).join("")}</tbody></table>${reden}<p class="mini">Dit zijn twee scenario&rsquo;s, geen vaststelling: pas na je klik op &ldquo;Neem over&rdquo; rekent de tool met één residentie. Voor een inwoner van Frankrijk toont de tool geen inkomstenbelasting over je totale inkomen. Parameters komen uit Peil (${escapeHtml(GK.peilStandNl())}).</p>`;
+      return `<table><caption class="mini" style="text-align:left">Scenario: zelfde aannames, alleen de residentie verschilt</caption><thead><tr><th scope="col">Onderdeel</th><th scope="col" class="r">Inwoner van Frankrijk</th><th scope="col" class="r">Niet-resident</th></tr></thead><tbody>${rows.map(r=>`<tr><th scope="row" style="text-align:left;font-weight:600">${escapeHtml(r[0])}</th><td class="r">${escapeHtml(r[1])}</td><td class="r">${escapeHtml(r[2])}</td></tr>`).join("")}</tbody></table>${reden}<p class="mini">Dit zijn twee scenario&rsquo;s, geen vaststelling: pas na je klik op &ldquo;Gebruik dit&rdquo; rekent de tool met één residentie. Voor een inwoner van Frankrijk toont de tool geen inkomstenbelasting over je totale inkomen. Parameters komen uit Peil (${escapeHtml(GK.peilStandNl())}).</p>`;
     },
     // LMNP/LMP: de uitkomst van lmpAfleiding() met de gegevens waarop ze rust en wat ontbreekt. Geen eigen berekening.
     lmpToets(){
@@ -3373,37 +3396,6 @@
     bezetting:{naam:"Bron van de bezettingsaanname",stap:5,velden:["marketing.bezettingBron"]},
     afschr:{naam:"Afschrijving",stap:4,velden:["tax.depPct"]}
   };
-  // Hulpvragen die 1-op-1 een veld zijn: de huidige veldwaarde is het startantwoord (kaart: veldwaarde naar antwoord). Het veld wint bij een wijziging van het veld; een antwoord in de hulp schrijft nooit naar het veld (alleen Neem over doet dat).
-  const HULP_ZAAD = [
-    {hulp:"b",q:"q1",pad:"context.classificatie",kaart:{geclassificeerd:"besluit",voorgenomen:"aangevraagd",geen:"nee",nog_niet:"nog_niet"}},
-    {hulp:"d2",q:"q1",pad:"tax.householdScope",kaart:{yes:"ja"}},
-    {hulp:"e",q:"q1",pad:"tax.householdScope",kaart:{yes:"ja"}},
-    {hulp:"btw",q:"q1",pad:"tax.btwBasis",kaart:{excl:"excl",incl:"incl"}},
-    {hulp:"prijs",q:"q1",pad:"marketing.prijsBron",kaart:{eigen_historie:"eigen_historie",vergelijking:"vergelijking",platform:"platform",aanname:"aanname"}},
-    {hulp:"bezetting",q:"q1",pad:"marketing.bezettingBron",kaart:{eigen_historie:"eigen_historie",vergelijking:"vergelijking",platform:"platform",aanname:"aanname"}}
-  ];
-  // Een veld is door de gebruiker ingevuld als het een waarde en een opgeslagen status heeft; een standaardwaarde zonder status telt niet.
-  function veldIngevuld(pad){
-    const v=statusPadWaarde(pad);
-    return v!==""&&v!==null&&v!==undefined&&Object.hasOwn(state.hulp.status,pad);
-  }
-  const hulpZaadLaatst={};
-  function hulpZaadWaarde(z){
-    const v=statusPadWaarde(z.pad);
-    return veldIngevuld(z.pad)&&Object.hasOwn(z.kaart,v) ? z.kaart[v] : undefined;
-  }
-  // Startantwoord uit het veld, bij het openen van de hulp en zolang ze openstaat: waar nog geen antwoord is, of waar het veld sinds het laatste inlezen is gewijzigd (het veld wint). Een eigen afwijkend antwoord blijft staan zolang het veld niet verandert. Geeft true als er iets is gewijzigd.
-  function hulpSync(id){
-    let veranderd=false;
-    HULP_ZAAD.forEach(z=>{
-      if(z.hulp!==id) return;
-      const k=id+"."+z.q, w=hulpZaadWaarde(z);
-      if(w===undefined){ delete hulpZaadLaatst[k]; return; }
-      if(state.hulp.antw[k]===undefined||(Object.hasOwn(hulpZaadLaatst,k)&&hulpZaadLaatst[k]!==w)){ if(state.hulp.antw[k]!==w){ state.hulp.antw[k]=w; veranderd=true; } }
-      hulpZaadLaatst[k]=w;
-    });
-    return veranderd;
-  }
   const STATUS_UITLEG = {
     feit:"De tool heeft dit zelf vastgesteld, met de adreszoeker of een rekenregel.",
     bevestigd:"Jij hebt dit zelf ingevuld of gekozen.",
@@ -3452,6 +3444,7 @@
       uitkomst=b.velden.map(pad=>besluitWaarde(pad)).join("; ");
       // Staat de fiscale poort door dit hulp-antwoord dicht (bijvoorbeeld btw Weet ik niet), dan is de beslissing nog onbekend, ook al staat het veld op de standaardwaarde.
       if(hulpPoortDicht(id)){ status="onbekend"; uitkomst="Niet vastgesteld: "+HULP[id].poort.tekst.replace(/ \(.*\)$/,"")+". Kies zelf een waarde in het veld"; }
+      { const n=Object.hasOwn(state.hulp.eerder,b.velden[0])?state.hulp.eerder[b.velden[0]]:""; if(n) uitkomst+=" ("+n+")"; }
       if(id==="f"&&state.tax.regime==="advise"){
         const t=taxCompute();
         if(t.gate.ok){ status="aanname"; uitkomst="Nog niet gekozen. De tool rekent voorlopig met "+(t.chosen==="micro"?"micro-BIC":"régime réel")+" op grond van de vergelijking van de grondslag; dat is een vergelijking en geen keuze."; }
@@ -3507,16 +3500,8 @@
   }
   // Een keuzehulp staat alleen open na een eigen keuze van de gebruiker (hulpOpen); nooit standaard. Er is er hooguit één tegelijk open.
   function hulpIsOpen(id){ return !!hulpOpen[id]; }
-  // Bovenaan de hulp: wat de gebruiker al in het veld heeft ingevuld (nooit een ruwe waarde), zodat niets opnieuw hoeft.
-  function hulpIngevuldHtml(id){
-    const b=Object.hasOwn(HULP_BESLUIT,id)?HULP_BESLUIT[id]:null, pad=b?b.velden[0]:"";
-    if(!pad||pad==="tax.depPct"||!veldIngevuld(pad)) return "";
-    return `<p class="hulp-ingevuld" data-hulp-ingevuld="${id}"><strong>Je hebt dit al ingevuld:</strong> ${escapeHtml(besluitWaarde(pad))} ${statusBadge(pad)}</p>`;
-  }
-  // Id van het veld waar de beslissing van een hulp in staat (eerste veld uit HULP_BESLUIT).
-  function hulpVeldId(id){ const b=Object.hasOwn(HULP_BESLUIT,id)?HULP_BESLUIT[id]:null; return b?(VELD_ID[b.velden[0]]||VELD_EXTRA_ID[b.velden[0]]||""):""; }
   // Zet de open-stand in de toestand én in de DOM, zodat het lezen van de DOM bij het renderen dezelfde stand geeft.
-  function hulpZet(k,open){ if(open&&!hulpOpen[k]) hulpSync(k); hulpOpen[k]=open; const d=hulpDetails(k); if(d&&"open" in d&&d.open!==open) d.open=open; }
+  function hulpZet(k,open){ hulpOpen[k]=open; const d=hulpDetails(k); if(d&&"open" in d&&d.open!==open) d.open=open; }
   function hulpOpenen(id){ Object.keys(HULP).forEach(k=>hulpZet(k,k===id)); }
   // Compacte regel bij een open beslissing (onbekend of voorgenomen), alleen voor de hulpen van de gekozen route en alleen zolang de hulp dicht is.
   function hulpCompactRegel(id){
@@ -3524,6 +3509,17 @@
     if(!r||hulpIsOpen(id)||!(r.regel==="alle"||(Array.isArray(r.regel)&&r.regel.includes(id)))) return "";
     const rij=besluitRij(id);
     return rij&&(rij.status==="onbekend"||rij.status==="voorgenomen") ? `<p class="mini hulp-regel" data-hulp-regel="${id}">Nog open: ${besluitKortHtml(rij)} <button type="button" class="btn" data-hulp-act="open" data-hulp="${id}" data-hulp-focus="${id}.open">Help mij kiezen</button></p>` : "";
+  }
+  // Het veld waar een hulp bij hoort (eerste veld van de beslissing).
+  function hulpVeldPad(id){ const b=Object.hasOwn(HULP_BESLUIT,id)?HULP_BESLUIT[id]:null; return b?b.velden[0]:""; }
+  // Korte notitie bij het veld na een eerder, niet overgenomen hulpresultaat (zie migreerHulpAntwoorden). Ze verdwijnt zodra je het veld zelf wijzigt of de hulp opnieuw gebruikt.
+  function hulpEerderHtml(id){
+    const pad=hulpVeldPad(id), n=pad&&Object.hasOwn(state.hulp.eerder,pad)?state.hulp.eerder[pad]:"";
+    return n ? `<p class="mini hulp-eerder" data-hulp-eerder="${id}">${escapeHtml(n)}. Je veld is niet gewijzigd.</p>` : "";
+  }
+  // Uitleg bij de waarde die al in het veld staat (HULP.<id>.stand): geen antwoord en geen tweede invoer.
+  function hulpStandHtml(id){
+    return (HULP[id].stand||[]).filter(x=>hulpCond(x.als,{})).map(x=>`<div class="alert ${x.cls||""} hulp-stand"><h4>${escapeHtml(x.kop)}</h4><p>${hulpTekst(x.tekst)}</p>${x.widget&&Object.hasOwn(HULP_WIDGETS,x.widget)?HULP_WIDGETS[x.widget]():""}</div>`).join("");
   }
 
   function hulpHtml(id){
@@ -3539,33 +3535,32 @@
     const extra=(h.uitleg||[]).map(x=>`<p class="mini"><strong>${escapeHtml(x.kop)}.</strong> ${hulpTekst(x.tekst)}</p>`).join("")+
       (h.buitenRekenmotor?`<p class="mini"><strong>Buiten de rekenmotor van deze tool:</strong></p><ul class="mini">${h.buitenRekenmotor.map(x=>`<li>${hulpTekst(x)}</li>`).join("")}</ul>`:"");
     const bronnen=`<p class="mini muted">Bronnen: ${h.bron.map(b=>escapeHtml(b.t)+" (gelezen "+escapeHtml(datumNl(b.d))+")").join("; ")}. Voorlopige, indicatieve uitleg; geen fiscaal of juridisch advies.</p>`;
-    const vid=hulpVeldId(id), terug=vid?`<p class="hulp-terug"><a href="#${escapeHtml(vid)}" data-hulp-terug="${escapeHtml(vid)}" data-hulp-focus="${id}.terug">Terug naar ${escapeHtml(HULP_BESLUIT[id].naam)}</a></p>`:"";
-    return hulpCompactRegel(id)+`<details class="help hulp" data-hulp="${id}"${hulpIsOpen(id)?" open":""}><summary data-hulp-focus="${id}.summary">${escapeHtml(h.titel)}</summary><h4 class="hulp-zijstap">Zijstap: help mij kiezen</h4><p class="mini muted hulp-zijstap-regel">Wat je hier invult, komt na Neem over in je profiel.</p>${hulpIngevuldHtml(id)}<p class="mini muted">${hulpTekst(h.intro)}</p>${vragen}${extra}${bronnen}${terug}</details>`;
+    const wat=!h.vragen.length ? "" : HULP_LIJSTEN.includes(id)
+      ? `<p class="mini muted hulp-wat">Deze antwoorden bewaart de tool bij je gegevens, als jouw antwoorden op de controlelijst.</p>`
+      : `<p class="mini muted hulp-wat">Je antwoorden hier worden niet opgeslagen. Het veld verandert pas als je op Gebruik dit klikt.</p>`;
+    return hulpCompactRegel(id)+hulpEerderHtml(id)+`<details class="help hulp" data-hulp="${id}"${hulpIsOpen(id)?" open":""}><summary data-hulp-focus="${id}.summary">${escapeHtml(h.titel)}</summary>${wat}<p class="mini muted">${hulpTekst(h.intro)}</p>${hulpStandHtml(id)}${vragen}${hulpUitkomstHtml(id)}${extra}${bronnen}</details>`;
   }
+  // De uitkomst staat in de uitleg zelf, direct onder de vragen. De enige schrijfactie is de knop Gebruik dit (hulpKies); een uitkomst zonder wijziging toont geen knop.
   function hulpUitkomstHtml(id){
     const h=HULP[id];
     if(!h||!hulpZichtbaar(id)) return "";
     const u=hulpUitkomst(id);
-    if(!u) return "";
+    if(!u||(u.key==="open"&&!h.vragen.length)) return "";
     const cls=u.status==="bevestigd"?"ok":(u.status==="aanname"||u.status==="voorgenomen"||u.status==="onbekend")?"warn":"";
     const widget=u.widget&&Object.hasOwn(HULP_WIDGETS,u.widget)?HULP_WIDGETS[u.widget]():"";
     let veld="", knop="";
-    const dg=u.doorgifte||[];
+    const dg=u.doorgifte||[], afwijk=dg.filter(d=>statusPadWaarde(d.pad)!==d.waarde);
     if(dg.length){
-      const afwijk=dg.filter(d=>statusPadWaarde(d.pad)!==d.waarde);
-      const leeg=afwijk.every(d=>statusPadWaarde(d.pad)==="");
-      if(!afwijk.length) veld=`<p class="mini">Je veld komt overeen met dit antwoord.</p>`;
-      else{
-        veld=leeg?"":`<p class="mini"><strong>Je veld wijkt af van dit antwoord</strong> (nu: ${afwijk.map(d=>escapeHtml(d.veld+": "+veldWaardeLabel(d.pad,statusPadWaarde(d.pad)))).join("; ")}). Er is niets overschreven.</p>`;
-        knop=`<button type="button" class="btn btn-primary" data-hulp-act="neem" data-hulp="${id}" data-hulp-focus="${id}.neem">Neem over in &ldquo;${escapeHtml(dg[0].veld)}&rdquo;</button>`;
-      }
+      if(!afwijk.length) veld=`<p class="mini">Het veld staat al zo.</p>`;
+      else knop=`<button type="button" class="btn btn-primary" data-hulp-act="gebruik" data-hulp="${id}" data-hulp-focus="${id}.gebruik">Gebruik dit: ${escapeHtml(afwijk.map(d=>besluitWaarde(d.pad,d.waarde)).join("; "))}</button>`;
     }
-    return `<div class="alert ${cls}"><h4>${escapeHtml(u.kop)} ${statusBadgeCode(u.status)}</h4><p>${hulpTekst(u.tekst)}</p>${widget}${veld}${knop}<button type="button" class="btn" data-hulp-act="wis" data-hulp="${id}" data-hulp-focus="${id}.wis">Wis mijn antwoorden</button></div>`;
+    const wis=h.vragen.length?`<button type="button" class="btn" data-hulp-act="wis" data-hulp="${id}" data-hulp-focus="${id}.wis">Wis mijn antwoorden</button>`:"";
+    return `<div class="alert ${cls} hulp-uit"><h4>${escapeHtml(u.kop)} ${statusBadgeCode(u.status)}</h4><p>${hulpTekst(u.tekst)}</p>${widget}${veld}${knop}${wis}</div>`;
   }
-  // Doorgifte alleen op klik: via applyInput (zodat bestaande resets blijven werken); status: bevestigd, aanname bij een onzeker antwoord, of de status van de waarde zelf.
-  function hulpNeemOver(id){
+  // Gebruik dit: de enige schrijfactie van een keuzehulp, via applyInput (zodat bestaande resets en meldingen blijven werken); status: bevestigd, aanname bij een onzeker antwoord, of de status van de waarde zelf.
+  function hulpKies(id){
     const u=hulpUitkomst(id);
-    if(!u||!u.doorgifte) return false;
+    if(!u||!u.doorgifte||!u.doorgifte.length) return false;
     u.doorgifte.forEach(d=>{
       const [r,k]=d.pad.split(".");
       if(!STATUSVELDEN.includes(d.pad)||!state[r]||!Object.hasOwn(state[r],k)) return;
@@ -3574,25 +3569,26 @@
       if(st==="bevestigd"&&(d.onzeker!==undefined?d.onzeker:u.onzeker)) st="aanname";
       if(d.status&&Object.hasOwn(STATUS,d.status)&&d.status!=="feit") st=d.status;
       zetStatus(d.pad,st);
+      delete state.hulp.eerder[d.pad];
     });
-    // Wat jij met Neem over doorgeeft, is geen wijziging van het veld die je hulp-antwoorden mag veranderen.
-    u.doorgifte.forEach(d=>HULP_ZAAD.forEach(z=>{ if(z.pad===d.pad){ const w=hulpZaadWaarde(z); if(w!==undefined) hulpZaadLaatst[z.hulp+"."+z.q]=w; } }));
     return true;
   }
   function hulpWis(id){
-    Object.keys(state.hulp.antw).forEach(k=>{ if(k.startsWith(id+".")) delete state.hulp.antw[k]; });
+    const o=hulpOpslag(id);
+    Object.keys(o).forEach(k=>{ if(k.startsWith(id+".")) delete o[k]; });
   }
-  const hulpOpen={}, hulpCache={};
+  const hulpOpen={}, hulpCache={}, hulpMelding={};
   let hulpFocusNa=null;
   function hulpChange(e){
     const t=e&&e.target;
     if(!t||!t.dataset||!t.dataset.hulp||!t.dataset.q||!Object.hasOwn(HULP,t.dataset.hulp)) return;
     const w=hulpAntwoordGeldig(t.dataset.hulp+"."+t.dataset.q,t.value);
     if(w===undefined) return;
-    state.hulp.antw[t.dataset.hulp+"."+t.dataset.q]=w;
+    hulpOpslag(t.dataset.hulp)[t.dataset.hulp+"."+t.dataset.q]=w;
+    delete hulpMelding[t.dataset.hulp];
     renderAll();
   }
-  // Terugweg uit een hulp: scrollt naar het veld en geeft het focus (geen modal, niets wordt ingevuld).
+  // Scrollt naar het veld en geeft het focus (geen modal, niets wordt ingevuld).
   function naarVeld(vid){
     try{
       if(Object.hasOwn(VELD_STAP,vid)&&VELD_STAP[vid]!==huidig) toonStap(VELD_STAP[vid],{focus:false});
@@ -3600,13 +3596,19 @@
     }catch(err){}
   }
   function hulpClick(e){
-    const a=e&&e.target&&e.target.closest?e.target.closest("[data-hulp-terug]"):null;
-    if(a){ if(e.preventDefault) e.preventDefault(); naarVeld(a.dataset.hulpTerug); return; }
     const b=e&&e.target&&e.target.closest?e.target.closest("[data-hulp-act]"):null;
     if(!b||!b.dataset.hulp||!Object.hasOwn(HULP,b.dataset.hulp)) return;
     const id=b.dataset.hulp;
-    if(b.dataset.hulpAct==="neem"){ const u=hulpUitkomst(id); if(hulpNeemOver(id)) hulpFocusNa={veld:u&&u.doorgifte[0]?u.doorgifte[0].pad:null}; }
-    else if(b.dataset.hulpAct==="wis"){ hulpWis(id); hulpFocusNa={summary:id}; }
+    if(b.dataset.hulpAct==="gebruik"){
+      const u=hulpUitkomst(id);
+      if(hulpKies(id)){
+        const pad=u.doorgifte[0].pad;
+        hulpMelding[id]="Overgenomen in "+u.doorgifte.map(d=>(HULP_BESLUIT[id]?HULP_BESLUIT[id].naam:d.veld)+": "+besluitWaarde(d.pad)).join("; ")+".";
+        hulpZet(id,false);
+        hulpFocusNa={veld:pad,summary:id};
+      }
+    }
+    else if(b.dataset.hulpAct==="wis"){ hulpWis(id); delete hulpMelding[id]; hulpFocusNa={summary:id}; }
     else if(b.dataset.hulpAct==="open"){ hulpOpenen(id); hulpFocusNa={summary:id}; }
     else return;
     renderAll();
@@ -3620,7 +3622,7 @@
     const id=d.dataset.hulp;
     if(hulpDetails(id)!==d) return;
     hulpOpen[id]=!!d.open;
-    if(d.open){ Object.keys(HULP).forEach(k=>{ if(k!==id) hulpZet(k,false); }); if(hulpSync(id)) renderAll(); }
+    if(d.open) Object.keys(HULP).forEach(k=>{ if(k!==id) hulpZet(k,false); });
   }
   const VELD_ID = {"tax.status":"verhuurStatus","tax.regime":"regime","context.soort":"soort","context.classificatie":"classificatie","context.residentie":"residentie","context.sociaal":"sociaal","tax.socialMode":"socialMode","tax.householdScope":"householdScope","tax.zfrrVoorwaarden":"zfrrVoorwaarden","tax.zfrrDiensten":"zfrrDiensten","tax.btwBasis":"btwBasis","marketing.prijsBron":"prijsBron","marketing.bezettingBron":"bezettingBron"};
   function renderHulpen(){
@@ -3632,9 +3634,11 @@
       // Open-stand uit de DOM lezen vóór het herschrijven: het toggle-event komt asynchroon en kan na een snel antwoord nog niet binnen zijn (anders klapt het blok dicht en gaat de focus verloren).
       const dd=hulpDetails(id);
       if(dd&&"open" in dd) hulpOpen[id]=!!dd.open;
-      if(hulpOpen[id]) hulpSync(id);
+      // Begeleiding uit verbergt alleen de uitleg; de notitie over een eerder, niet overgenomen resultaat hoort bij het veld en blijft staan.
       const uitMod=state.hulp.modus==="uit";
-      const html=uitMod?"":hulpHtml(id), uit=uitMod?"":hulpUitkomstHtml(id);
+      const html=uitMod?(hulpZichtbaar(id)?hulpEerderHtml(id):""):hulpHtml(id);
+      // Het uitkomstvlak is een verborgen live-regio voor schermlezers: het meldt alleen wat Gebruik dit heeft gedaan.
+      const uit=(!uitMod&&Object.hasOwn(hulpMelding,id))?`<span class="sr-only">${escapeHtml(hulpMelding[id])}</span>`:"";
       if(hulpCache[id+".v"]!==html){ $(h.mount).innerHTML=html; hulpCache[id+".v"]=html; }
       if(hulpCache[id+".u"]!==uit){ $(h.uitkomstMount).innerHTML=uit; hulpCache[id+".u"]=uit; }
     });
@@ -3642,22 +3646,21 @@
     try{
       if(hulpFocusNa){
         const f=hulpFocusNa; hulpFocusNa=null;
-        if(f.veld&&Object.hasOwn(VELD_ID,f.veld)) $(VELD_ID[f.veld]).focus();
-        else if(f.summary){ const sm=$(HULP[f.summary].mount).querySelector&&$(HULP[f.summary].mount).querySelector("summary"); if(sm) sm.focus(); }
+        let gelukt=false;
+        if(f.veld&&Object.hasOwn(VELD_ID,f.veld)){ const el=$(VELD_ID[f.veld]); el.focus(); gelukt=document.activeElement===el; }
+        if(!gelukt&&f.summary){ const sm=$(HULP[f.summary].mount).querySelector&&$(HULP[f.summary].mount).querySelector("summary"); if(sm) sm.focus(); }
       }else if(focusKey){
         Object.keys(HULP).forEach(id=>{
-          [HULP[id].mount,HULP[id].uitkomstMount].forEach(m=>{ const el=$(m); const t=el.querySelector&&el.querySelector('[data-hulp-focus="'+focusKey+'"]'); if(t&&document.activeElement!==t) t.focus(); });
+          const m=$(HULP[id].mount); const t=m.querySelector&&m.querySelector('[data-hulp-focus="'+focusKey+'"]'); if(t&&document.activeElement!==t) t.focus();
         });
       }
     }catch(e){}
   }
   Object.keys(HULP).forEach(id=>{
-    [HULP[id].mount,HULP[id].uitkomstMount].forEach(m=>{
-      const el=$(m);
-      el.addEventListener("change",hulpChange);
-      el.addEventListener("click",hulpClick);
-      el.addEventListener("toggle",hulpToggle,true);
-    });
+    const el=$(HULP[id].mount);
+    el.addEventListener("change",hulpChange);
+    el.addEventListener("click",hulpClick);
+    el.addEventListener("toggle",hulpToggle,true);
   });
   // Schakelaar begeleiding uit: verbergt alleen de keuzehulpen; antwoorden en statussen blijven staan.
   $("hulpModus").addEventListener("change",()=>{ state.hulp.modus=$("hulpModus").checked?"uit":"auto"; renderAll(); });
@@ -3686,6 +3689,14 @@
     if(!m) return "";
     const uit=state.hulp.modus==="uit";
     return `<strong>Teruggezet:</strong> ${escapeHtml(p.naam)} (${escapeHtml(besluitWaarde(m.pad,m.oud))}) ${p.werkwoord} teruggezet omdat ${escapeHtml(m.reden)}; kies opnieuw.${m.zone?" De zonebevestiging bovenaan is ook teruggezet.":""} <button type="button" class="btn" data-reset-hulp="${p.hulp}" data-reset-veld="${p.veld}">${uit?"Naar het veld":"Help mij kiezen"}</button>`;
+  }
+  // Een veld dat in een andere stap wordt ingevuld, staat hier alleen als tekst met een knop naar de plek: één invoerplek per beslissing.
+  function renderLeesRegels(){
+    [["roScopeB","tax.householdScope","Ontvangsten van het fiscale huishouden",1],["roScopeD","tax.householdScope","Ontvangsten van het fiscale huishouden",1]].forEach(([id,pad,naam,stap])=>{
+      const w=besluitWaarde(pad);
+      const h=`<strong>${escapeHtml(naam)}:</strong> ${escapeHtml(w)} ${statusBadge(pad)} <button type="button" class="linkknop" data-stap-terug="${VELD_ID[pad]}">Wijzig in stap ${stap}</button>`;
+      if(kaderCache["ro"+id]!==h){ $(id).innerHTML=h; kaderCache["ro"+id]=h; }
+    });
   }
   function renderResetMeldingen(){
     Object.keys(RESET_PLEK).forEach(k=>{
@@ -3851,9 +3862,10 @@
   }
   function renderBtw(t){
     $("btwWarn").innerHTML=btwWaarschuwingenHtml(t);
-    { const bp=hulpPoortDicht("btw")?`<div class="alert warn"><strong>Niet vastgesteld:</strong> je hebt in de btw-hulp Weet ik niet gekozen, dus de fiscale bedragen blijven dicht. Kies zelf in stap 5 (Omzet) of je prijzen incl. of excl. btw zijn; dat gaat voor op de hulp. Staat het veld al goed? <button type="button" class="btn" id="btwBevestig">Bevestig: ${state.tax.btwBasis==="incl"?"incl.":"excl."} btw</button></div>`:""; if($("btwPoort").innerHTML!==bp) $("btwPoort").innerHTML=bp; }
+    { const bp=hulpPoortDicht("btw")?`<div class="alert warn"><strong>Niet vastgesteld:</strong> bij de prijsbasis staat Dat weet ik nog niet, dus de fiscale bedragen blijven dicht. Kies in stap 5 of je prijzen incl. of excl. btw zijn. <button type="button" class="btn" data-stap-terug="btwBasis">Naar de prijsbasis</button></div>`:""; if($("btwPoort").innerHTML!==bp) $("btwPoort").innerHTML=bp; }
     const incl = state.tax.btwBasis==="incl";
-    $("btwBox").innerHTML=`<h3>Btw</h3><div class="mini">${escapeHtml(BTW_REGEL)}</div><div class="mini"><b>Jouw keuze (stap 5):</b> prijzen en omzet zijn ${incl?"incl. btw (zie waarschuwing)":"excl. btw"}.</div>${btwWaarschuwingenHtml(t)}`;
+    const onb=statusVan("tax.btwBasis")==="onbekend";
+    $("btwBox").innerHTML=`<h3>Btw</h3><div class="mini">${escapeHtml(BTW_REGEL)}</div><div class="mini ro-veld"><b>Jouw keuze (stap 5):</b> ${onb?"je weet nog niet of prijzen en omzet incl. of excl. btw zijn":"prijzen en omzet zijn "+(incl?"incl. btw (zie waarschuwing)":"excl. btw")}. ${statusBadge("tax.btwBasis")} <button type="button" class="linkknop" data-stap-terug="btwBasis">Wijzig in stap 5</button></div>${btwWaarschuwingenHtml(t)}`;
     $("omzetLabel").textContent = "Eigen brutojaaromzet (incl. doorberekende schoonmaak), "+(incl?"incl. btw, zie waarschuwing":"excl. btw");
   }
 
@@ -4286,6 +4298,7 @@
     renderStapKaders();
     renderContextCard();
     renderHulpen();
+    renderLeesRegels();
     renderResetMeldingen();
     renderStrategieCard();
     renderOpex();
@@ -4305,7 +4318,9 @@
     $("omzetBron").value=state.tax.omzetBron;
     $("socialMode").value=state.tax.socialMode;
     $("householdScope").value=state.tax.householdScope;
-    $("btwBasis").value=state.tax.btwBasis;
+    // Prijsbasis: Dat weet ik nog niet is de status Nog onbekend van het veld; de waarde zelf blijft excl of incl.
+    $("btwBasis").value=statusVan("tax.btwBasis")==="onbekend"?"onbekend":state.tax.btwBasis;
+    $("statusBtwBasis").innerHTML=Object.hasOwn(state.hulp.status,"tax.btwBasis")?statusBadge("tax.btwBasis"):"";
     if($("prijsBron").value!==state.marketing.prijsBron) $("prijsBron").value=state.marketing.prijsBron;
     if($("bezettingBron").value!==state.marketing.bezettingBron) $("bezettingBron").value=state.marketing.bezettingBron;
     [["prijsNotitie","marketing.prijsBron"],["bezettingNotitie","marketing.bezettingBron"]].forEach(([id,pad])=>{ const n=Object.hasOwn(state.hulp.notitie,pad)?state.hulp.notitie[pad]:""; if($(id).value!==n) $(id).value=n; });
