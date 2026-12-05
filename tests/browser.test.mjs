@@ -345,6 +345,61 @@ try {
     await cx.close();
   }
 
+  // 3h. V10 (WP3 en WP4): keuzehulp E (LMNP of LMP), kostenchecklist en regimevergelijking op desktop en mobiel.
+  for (const [w, h] of [[1280, 900], [390, 800]]) {
+    const cx = await browser.newContext({ viewport: { width: w, height: h }, locale: "nl-NL" }); const px = await cx.newPage(); px.setDefaultTimeout(5000);
+    const errx = []; px.on("pageerror", e => errx.push(String(e)));
+    await px.route(/^(?!file:)/, r => r.abort());
+    await px.goto(url.href);
+    const tag = " (" + w + " px)";
+    const focusKey = () => px.evaluate(() => document.activeElement && document.activeElement.getAttribute("data-hulp-focus"));
+    const geenScroll = async m => ok(await px.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), "geen horizontale scroll: " + m + tag);
+    // Kostenchecklist in Tab 3.
+    await px.click('[data-tab="t2"]'); await px.fill("#unitCount", "3");
+    await px.click('[data-tab="t3"]');
+    ok(await px.locator("#opexSt-opexEnergie option").count() === 4 && await px.locator("#opexSt-opexAdmin").isVisible(), "elke kostenpost heeft een status met vier keuzes" + tag);
+    ok(await px.locator("#opexBs-opexEnergie").isVisible(), "bij meer dan een eenheid is de keuze totaal of per eenheid zichtbaar" + tag);
+    await px.fill("#opexEnergie", "1000");
+    ok((await px.locator("#opexSt-opexEnergie").inputValue()) === "ingevuld", "een bedrag zet de status op ingevuld" + tag);
+    await px.selectOption("#opexBs-opexEnergie", "per_eenheid");
+    let os = await px.locator("#opexSummary").innerText();
+    ok(os.includes("3.000") && os.includes("Eén keer vermenigvuldigd met 3 eenheden"), "per eenheid: 1.000 x 3 = 3.000, één keer vermenigvuldigd: " + os.replace(/\n/g, " ").slice(0, 120) + tag);
+    ok(os.toLowerCase().includes("onvolledig"), "lege posten zonder keuze: totaal is onvolledig" + tag);
+    for (const k of ["Internet", "Verz", "Schoon", "Onderhoud", "Admin", "CFE", "Overig"]) await px.selectOption("#opexSt-opex" + k, "nvt");
+    await px.selectOption("#opexSt-opexOverig", "nul");
+    os = await px.locator("#opexSummary").innerText();
+    ok(!os.toLowerCase().includes("onvolledig") && os.includes("3.000"), "Niet van toepassing en Werkelijk nul: geen onvolledig-melding" + tag);
+    await px.selectOption("#opexSt-opexAdmin", "onbekend");
+    ok((await px.locator("#opexSummary").innerText()).toLowerCase().includes("onvolledig"), "Dat weet ik nog niet maakt het totaal weer onvolledig" + tag);
+    ok(await px.locator("#opexHint-opexAdmin").innerText() !== "", "contextafhankelijke aanwijzing bij de post accountant" + tag);
+    await geenScroll("Tab 3");
+    // Hulp E in Tab 4 met het toetsenbord.
+    await px.click('[data-tab="t4"]');
+    ok(await px.locator("#hulp-e details").count() === 1 && !(await px.locator("#hulp-e details").evaluate(d => d.open)), "hulp E is native details en standaard dicht" + tag);
+    ok((await px.locator("#hulp-e-uitkomst").getAttribute("role")) === "status" && (await px.locator("#hulp-e-uitkomst").getAttribute("aria-live")) === "polite", "uitkomst van E is een role=status met aria-live" + tag);
+    await px.focus("#hulp-e summary"); await px.keyboard.press("Enter"); await px.keyboard.press("Tab");
+    ok((await focusKey()) === "e.q1.ja", "Tab gaat naar het eerste keuzerondje van E" + tag);
+    await px.keyboard.press("Space");
+    ok(await px.locator('[data-hulp-focus="e.q1.ja"]').isChecked() && (await focusKey()) === "e.q1.ja", "Spatie kiest Ja en de focus blijft staan" + tag);
+    let et = await px.locator("#hulp-e-uitkomst").innerText();
+    ok(et.includes("Niet vastgesteld") && et.includes("Wat ontbreekt") && !/\bLMP\b.*Voorlopige/.test(et), "onvolledig profiel: Niet vastgesteld met wat ontbreekt, geen status: " + et.replace(/\n/g, " ").slice(0, 100) + tag);
+    ok((await px.locator("#verhuurStatus").inputValue()) === "lmnp", "E wijzigt de verhuurstatus niet zonder klik" + tag);
+    await px.check('[data-hulp-focus="e.q1.weet_niet"]');
+    et = await px.locator("#hulp-e-uitkomst").innerText();
+    ok(et.includes("geen gunstige aanname") && !(await px.locator('#hulp-e-uitkomst [data-hulp-act="neem"]').count()), "Weet ik niet: geen voorstel en geen Neem over" + tag);
+    const maat = await px.evaluate(() => document.querySelector("#hulp-e .opt").getBoundingClientRect().height);
+    ok(maat >= 44, "keuzerondjes van E minstens 44 px hoog" + tag);
+    await geenScroll("hulp E");
+    // Regimevergelijking.
+    ok(await px.locator("#regimeVergelijking table").count() === 1, "regimevergelijking staat in Tab 4" + tag);
+    const rv = await px.locator("#regimeVergelijking").innerText();
+    ok(rv.includes("Kanttekeningen") && rv.includes("geen advies") && !rv.toLowerCase().includes("lager is beter"), "vergelijking met kanttekeningen, zonder oordeel" + tag);
+    ok(await px.locator("#hulp-f details").count() === 1, "hulp F staat bij het regime" + tag);
+    await geenScroll("regimevergelijking");
+    ok(errx.length === 0, "geen scriptfouten in WP3 en WP4" + tag + ": " + errx.join("; "));
+    await cx.close();
+  }
+
   // 4. localStorage met XSS-payload en schema ontbreekt (V1).
   const ctx2 = await browser.newContext(); const p2 = await ctx2.newPage(); p2.setDefaultTimeout(5000);
   const errors2 = [];
