@@ -1552,32 +1552,31 @@
     const d = proratieDagen();
     return d===null ? "" : `Kosten en leninglast zijn voor het startjaar naar rato van ${d} dagen gerekend; pas aan als dat niet klopt.`;
   }
-  // Waarschuwing als het veld "startjaar" (tab 4) en de startmaand (tab 1) elkaar tegenspreken; er wordt niets gewijzigd.
-  function startjaarConflict(){
+  // Eén bron voor de suggestie bij het veld "Is dit het startjaar?": uit de startmaand (tab 1) en het huidige kalenderjaar.
+  // Startjaar van de startmaand gelijk aan of later dan het huidige jaar: 'start'; een jaar eerder: 'na'; eerder: 'nee'. Zonder geldige startmaand: null.
+  function startjaarSuggestie(){
     const m = /^(\d{4})-(\d{2})$/.exec(String(state.context.start||""));
     if(!m) return null;
-    const y = Number(m[1]), cur = new Date().getFullYear(), mj = inkomstenjaar(), v = state.tax.startjaar;
-    const stand = v==="start" ? "Ja, dit is het startjaar" : v==="na" ? "Nee, het jaar na het startjaar" : "Nee";
-    if(v!=="start" && (y===cur || (mj!==null && y===mj))){
-      return `Tegenstrijdige invoer: de startmaand ${state.context.start} (tab 1) valt in ${y===cur?"het huidige kalenderjaar":"inkomstenjaar "+mj}, maar bij "Is dit het startjaar?" (tab 4) staat ${stand}. Er is niets aangepast; controleer beide velden. Alleen bij "Ja, dit is het startjaar" rekent de tool naar rato van de exploitatiedagen.`;
-    }
-    if(v==="start" && y!==cur && y!==cur+1){
-      return `Tegenstrijdige invoer: bij "Is dit het startjaar?" (tab 4) staat ${stand}, maar de startmaand ${state.context.start} (tab 1) valt niet in het huidige of het volgende kalenderjaar. Er is niets aangepast; controleer beide velden.`;
-    }
-    return null;
+    const y = Number(m[1]), cur = new Date().getFullYear();
+    return y>=cur ? "start" : y===cur-1 ? "na" : "nee";
   }
-  // Hulpregel bij het veld "Is dit het startjaar?": een suggestie afgeleid uit de startmaand; de keuze blijft aan de gebruiker.
+  // Hulpregel bij het veld "Is dit het startjaar?": de suggestie als tekst; de keuze blijft aan de gebruiker.
   function startjaarHint(){
-    const m = /^(\d{4})-(\d{2})$/.exec(String(state.context.start||""));
-    if(!m) return "";
-    const y = Number(m[1]), cur = new Date().getFullYear(), st = state.context.start;
-    if(y===cur || y===cur+1){
+    const sug = startjaarSuggestie();
+    if(!sug) return "";
+    const st = state.context.start;
+    if(sug==="start"){
       const d = startjaarDagen();
       return `Je startmaand is ${st}, dus waarschijnlijk: Ja, dit is het startjaar.${d!==null && d<365 ? " Bij Ja rekent de tool omzet, kosten en leninglast naar rato van "+d+" dagen." : ""}`;
     }
-    if(y===cur-1) return `Je startmaand is ${st}, dus waarschijnlijk: Nee, het jaar na het startjaar.`;
-    if(y<cur-1) return `Je startmaand is ${st}, dus waarschijnlijk: Nee, dit is een later jaar.`;
-    return `Je startmaand ${st} ligt na volgend jaar; controleer de startmaand in Tab 1.`;
+    if(sug==="na") return `Je startmaand is ${st}, dus waarschijnlijk: Nee, het jaar na het startjaar.`;
+    return `Je startmaand is ${st}, dus waarschijnlijk: Nee, dit is een later jaar.`;
+  }
+  // Waarschuwing alleen als de keuze in tab 4 afwijkt van de suggestie; dezelfde tekst als de hulpregel. Er wordt niets gewijzigd.
+  function startjaarConflict(){
+    const sug = startjaarSuggestie();
+    if(!sug || state.tax.startjaar===sug) return null;
+    return startjaarHint();
   }
 
   function microAccess(omzet, mp){
@@ -1853,7 +1852,8 @@
   function renderDashboard(){
     journeyButtons.forEach(b=>b.setAttribute("aria-pressed",String(state.journey===b.dataset.journey)));
     const ready=revenueReady()&&hasTab3(),cf=cashflowCompute(),sc=socialCompute(),be=breakEvenCompute();
-    const metrics=[["Brutojaaromzet",revenueReady()?cf.gross:null],["Jaarlijkse bedrijfskosten incl. kanalen",ready?cf.opex+cf.fees:null],["Financieringslast (jaar)",hasTab3()?cf.debt:null],["Cashflow vóór heffingen",ready?cf.cash:null]];
+    const sj=proratieDagen()!==null?" (startjaar, naar rato)":"";
+    const metrics=[["Brutojaaromzet"+sj,revenueReady()?cf.gross:null],["Jaarlijkse bedrijfskosten incl. kanalen"+sj,ready?cf.opex+cf.fees:null],["Financieringslast (jaar)",hasTab3()?cf.debt:null],["Cashflow vóór heffingen",ready?cf.cash:null]];
     $("dashMetrics").innerHTML=metrics.map(([k,v])=>'<div class="dash-metric"><span>'+escapeHtml(k)+'</span><strong'+(v!==null&&v<0?' class="dash-negative"':'')+'>'+(v===null?'Nog open':fmtEUR(v))+'</strong></div>').join("");
     const n=[];
     if(ready)n.push("Omzetbron: "+revenueCompute().label+".");
@@ -2190,17 +2190,20 @@
     // Basic admin (praktische adviezen, geen wettelijke claim)
     list.push("Kies en documenteer je regime (micro vs réel) en houd bewijs van kosten/investeringen bij.");
     list.push("Controleer lokale regels bij de mairie (toeristische verhuur, eventuele registratie/voorwaarden per commune).");
+    list.push("Registratie van de activiteit via het guichet unique (formalites.entreprises.gouv.fr; geraadpleegd 4 december 2026).");
+    list.push("Taxe de séjour: per persoon per nacht. Platforms die als betaalintermediair optreden voor niet-professionele verhuurders innen de taxe en dragen die af voor 30 juni en 31 december (art. L2333-34 CGCT; Service-Public F31635, 1 januari 2026). Controleer als verhuurder de aangifte en afdracht bij de gemeente.");
 
     // Per activiteit; elke wettelijke verplichting met bron en datum van raadpleging
     if(c.activiteit==="cdh"){
       list.push("Chambre d’hôtes: maximaal 5 kamers en 15 personen; aangifte bij de burgemeester (art. D324-13 en D324-15 Code du tourisme; Légifrance, geraadpleegd 4 december 2026).");
     }
     if(c.activiteit==="meuble_non" || c.activiteit==="meuble_classe"){
-      list.push("Registratienummer: het landelijke registratienummer voor meublés de tourisme staat sinds 20 mei 2026 in de wet (art. L324-1-1 Code du tourisme; Légifrance, consolidatie 8 juli 2026). De aanvraagdienst is nog niet open, voorzien in het vierde kwartaal van 2026 (Service-Public A18880, 27 juli 2026). Volg tot dan de procedure van je gemeente.");
-      list.push("DPE: voor alle meublés geldt de algemene DPE-plicht pas vanaf 1 januari 2034 (art. L324-2-2 Code du tourisme).");
-      list.push("DPE bij changement d’usage: klasse A tot en met E, vanaf 1 januari 2034 klasse A tot en met D (art. L631-10 CCH).");
+      list.push("Registratienummer: het landelijke registratienummer voor meublés de tourisme staat sinds 20 mei 2026 in de wet (art. L324-1-1 Code du tourisme; Légifrance, consolidatie 8 juli 2026). Service-Public meldde op 27 juli 2026 dat de landelijke aanvraagdienst voor het vierde kwartaal 2026 was voorzien; controleer de actuele stand (Service-Public A18880).");
+      list.push("DPE: voor alle meublés geldt de algemene DPE-plicht pas vanaf 1 januari 2034 (art. L324-2-2 Code du tourisme; Légifrance, geraadpleegd 4 december 2026).");
+      list.push("Bij changement d’usage (art. L631-10 CCH): DPE klasse A tot en met E, vanaf 1 januari 2034 klasse A tot en met D (Légifrance, geraadpleegd 4 december 2026). Vanaf 1 januari 2034 geldt ook art. L324-2-2 Code du tourisme: de burgemeester kan een DPE opvragen; geldt niet als het meublé je hoofdverblijf is.");
     }
     if(c.activiteit==="own_home"){
+      list.push("Registratie meublé de tourisme geldt ook bij verhuur van je eigen woning (art. L324-1-1 Code du tourisme, in vigueur sinds 20 mei 2026; Légifrance, consolidatie 8 juli 2026).");
       list.push("Hoofdverblijf: maximaal 120 dagen verhuur per jaar; de gemeente kan dit verlagen tot 90 dagen (art. L324-1-1, IV Code du tourisme; Légifrance, consolidatie 8 juli 2026).");
     }
 
@@ -2367,6 +2370,12 @@
 
     // Peil-stempel direct onder de disclaimer, voettekstalinea onderaan
     $("reportPeil").innerHTML = GK.peilRegelHtml();
+    // De toegankelijke naam begint met de zichtbare tekst (WCAG 2.5.3, axe label-content-name-mismatch).
+    const stempel = $("reportPeil").querySelector ? $("reportPeil").querySelector(".peil-stempel") : null;
+    if(stempel){
+      const t1 = stempel.querySelector(".peil-stempel__t1"), t2 = stempel.querySelector(".peil-stempel__t2");
+      if(t1 && t2) stempel.setAttribute("aria-label", t1.textContent.trim()+", "+t2.textContent.replace(/[\u2197\s]+$/,"").trim()+", bekijk wat er gecontroleerd is");
+    }
     const voet = $("peilVoet");
     voet.innerHTML = GK.peilVoetHtml();
     voet.hidden = !GK.PEIL_LABEL_AAN;

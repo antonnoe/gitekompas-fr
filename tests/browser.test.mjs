@@ -88,6 +88,8 @@ try {
   const rapport = await page.locator("#report").innerText();
   ok(rapport.includes("para-hôtellerie") && rapport.includes("85.000") && rapport.includes("37.500") && rapport.includes("Service-Public F21746"), "btw-regel in het rapport");
   ok(rapport.includes("Je aangifte in je woonstaat is apart nodig") && rapport.includes("verdrag Nederland-Frankrijk art. 6 en 24 A"), "niet-resident-regel in het rapport");
+  const stempelNaam = await page.locator("#reportPeil .peil-stempel").getAttribute("aria-label");
+  ok(/^Gecontroleerd tegen Peil, stand \d{1,2} \p{L}+ \d{4}/u.test(stempelNaam || ""), "Peil-stempel: aria-label begint met de zichtbare tekst: " + stempelNaam);
   ok(rapport.includes("Barème inkomsten 2025") && rapport.includes("Schumacker"), "barèmejaar en beperkingen in het rapport");
   await page.selectOption("#btwBasis", "excl").catch(() => {});
 

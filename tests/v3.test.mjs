@@ -51,9 +51,9 @@ const volledig=(t,sociaal="fr")=>{
   // Startjaar-veld op "nee" terwijl de startmaand dit jaar is: geen stille proratie meer (V5), wel een waarschuwing; niets stilzwijgend gewijzigd.
   t.state.tax.startjaar="nee";
   ok(t.marketingCompute().availableDays===365,"bij nee geen proratie, ook niet stilzwijgend");
-  ok(t.startjaarConflict()&&/Tegenstrijdige invoer/.test(t.startjaarConflict()),"waarschuwing bij tegenstrijdige invoer");
+  ok(t.startjaarConflict()&&/waarschijnlijk: Ja, dit is het startjaar/.test(t.startjaarConflict()),"waarschuwing bij tegenstrijdige invoer (tekst van de hulpregel)");
   ok(t.state.tax.startjaar==="nee","het veld startjaar is niet aangepast");
-  t.renderAll();ok(el("startjaarWarn").innerHTML.includes("Tegenstrijdige"),"waarschuwing zichtbaar in tab 4");
+  t.renderAll();ok(el("startjaarWarn").innerHTML.includes("waarschijnlijk"),"waarschuwing zichtbaar in tab 4");
   t.state.tax.startjaar="start";ok(t.startjaarConflict()===null,"geen waarschuwing als de invoer klopt");
   // Start in een eerder jaar: volledig jaar, 365 nachten.
   t.state.context.start=`${cur-1}-01`;t.state.tax.startjaar="na";

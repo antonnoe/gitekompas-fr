@@ -130,11 +130,13 @@ const scenario=(startjaar,start=`${cur+1}-07`)=>{
   ok(el("startjaarHint").style.display==="block","hulpregel getoond");
   t.state.tax.startjaar="start";ok(t.startjaarConflict()===null,"dit jaar met 'start': geen waarschuwing");
   t.state.context.start=`${cur-1}-03`;has(t.startjaarHint(),"waarschijnlijk: Nee, het jaar na het startjaar","hulpregel: vorig jaar");
-  t.state.tax.startjaar="nee";ok(t.startjaarConflict()===null,"vorig jaar met 'nee': geen waarschuwing (alleen huidig of inkomstenjaar)");
+  t.state.tax.startjaar="nee";ok(/waarschijnlijk: Nee, het jaar na het startjaar/.test(t.startjaarConflict()),"vorig jaar met 'nee': waarschuwing (suggestie 'na')");
+  t.state.tax.startjaar="na";ok(t.startjaarConflict()===null,"vorig jaar met 'na': geen waarschuwing");
+  t.state.tax.startjaar="nee";
   t.state.context.start=`${cur-3}-03`;has(t.startjaarHint(),"waarschijnlijk: Nee","hulpregel: ver verleden");
   ok(t.startjaarConflict()===null,"ver verleden met 'nee': geen waarschuwing");
-  t.state.tax.startjaar="start";ok(/Tegenstrijdige invoer/.test(t.startjaarConflict()),"ver verleden met 'start': waarschuwing");
-  t.state.context.start=`${cur+3}-03`;ok(/Tegenstrijdige invoer/.test(t.startjaarConflict()),"ver in de toekomst met 'start': waarschuwing");
+  t.state.tax.startjaar="start";ok(/waarschijnlijk: Nee, dit is een later jaar/.test(t.startjaarConflict()),"ver verleden met 'start': waarschuwing");
+  t.state.context.start=`${cur+3}-03`;ok(t.startjaarConflict()===null,"ver in de toekomst met 'start': geen waarschuwing (suggestie 'start')");
   t.state.context.start="";ok(t.startjaarHint()===""&&t.startjaarConflict()===null,"zonder startmaand geen hulpregel of waarschuwing");
 }
 
@@ -181,7 +183,7 @@ const scenario=(startjaar,start=`${cur+1}-07`)=>{
   const cdh=comp("cdh");
   has(cdh,"(art. D324-13 en D324-15 Code du tourisme; Légifrance, geraadpleegd 4 december 2026)","cdh: bron en datum");
   const mt=comp("meuble_classe",true);
-  for(const w of ["art. L324-1-1 Code du tourisme; Légifrance, consolidatie 8 juli 2026","Service-Public A18880, 27 juli 2026","vierde kwartaal van 2026","art. L324-2-2 Code du tourisme","art. L631-10 CCH","klasse A tot en met E","klasse A tot en met D","Service-Public F1722, 13 februari 2026"])has(mt,w,"meublé: "+w);
+  for(const w of ["art. L324-1-1 Code du tourisme; Légifrance, consolidatie 8 juli 2026","Service-Public A18880","vierde kwartaal 2026","art. L324-2-2 Code du tourisme","art. L631-10 CCH","klasse A tot en met E","klasse A tot en met D","Service-Public F1722, 13 februari 2026"])has(mt,w,"meublé: "+w);
   const own=comp("own_home");
   has(own,"art. L324-1-1, IV Code du tourisme","hoofdverblijf: bron");has(own,"120 dagen","hoofdverblijf 120");has(own,"90 dagen","hoofdverblijf 90");
   for(const x of [cdh,mt,own])for(const w of ["CESEDA R814-1 en volgende; Service-Public F33458, gecontroleerd 22 januari 2025","Service-Public F19950, 13 mei 2026","Service-Public F23547, 2 april 2026"])has(x,w,"algemeen: "+w);
