@@ -3,6 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%276%27 fill=%27%23800000%27/%3E%3Cpath d=%27M16 5l3 11-3 11-3-11z%27 fill=%27%23d4af37%27/%3E%3C/svg%3E">
   <title>GîteKompas – Van eerste idee tot succesvolle exploitatie</title>
 
   <style>
@@ -163,7 +164,9 @@
     /* Ingebed op Infofrankrijk (klasse is-ingebed op html): de iframe volgt de hoogte van de tool, dus niets is fixed en niets hangt aan de viewporthoogte. */
     .alleen-ingebed{display:none}
     .is-ingebed .alleen-ingebed{display:block}
-    .alleen-ingebed a{display:inline-flex;align-items:center;min-height:44px;font-weight:700}
+    .alleen-ingebed a{display:inline-flex;align-items:center;min-height:44px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--maroon);font-family:Poppins,system-ui,sans-serif;font-weight:700;text-decoration:none;transition:all .2s ease}
+    .alleen-ingebed a:hover{background:var(--maroon-15)}
+    .alleen-ingebed a:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
     @media(max-width:699px){
       .is-ingebed .bar{position:static}
       .is-ingebed #nav{position:static;top:auto;left:auto;right:auto;bottom:auto;z-index:auto;max-height:none;overflow:visible;overscroll-behavior:auto}

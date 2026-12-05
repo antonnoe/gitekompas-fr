@@ -133,6 +133,10 @@ try {
     await gaNaarStap(fr, 7); await rust();
     const lnk = fr.locator('a[href="https://gitekompas-fr.vercel.app/#stap-7"]');
     ok(await lnk.isVisible() && (await lnk.getAttribute("target")) === "_blank" && /noopener/.test(await lnk.getAttribute("rel")), w + ": link Open op volledige pagina zichtbaar met target=_blank en rel=noopener");
+    // De link is opgemaakt als secundaire knop: niet de standaard blauwe linkkleur, aanraakdoel van minstens 44 px.
+    const lst = await lnk.evaluate(a => { const c = getComputedStyle(a), r = a.getBoundingClientRect(); return { kleur: c.color, h: r.height, rand: c.borderTopWidth }; });
+    ok(lst.kleur !== "rgb(0, 0, 238)" && lst.kleur !== "rgb(0, 0, 255)", w + ": link Open op volledige pagina niet in standaard blauw (" + lst.kleur + ")");
+    ok(lst.h >= 44, w + ": link Open op volledige pagina minstens 44 px hoog (" + lst.h + ")");
     // Een externe link opent veilig in een nieuw tabblad.
     const ext = await frame.evaluate(() => [...document.querySelectorAll('a[target="_blank"]')].every(a => /noopener/.test(a.rel)));
     ok(ext, w + ": alle links met target=_blank hebben rel=noopener in de DOM");

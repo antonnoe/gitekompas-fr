@@ -116,6 +116,8 @@ const alleenToegestaan=p=>{
   ok(m,"blok met link naar volledige pagina bestaat");
   ok(/href="https:\/\/gitekompas-fr\.vercel\.app\/#stap-7"/.test(m[0])&&/target="_blank"/.test(m[0])&&/rel="noopener"/.test(m[0]),"link naar #stap-7 met target=_blank en rel=noopener");
   ok(/Open op volledige pagina/.test(m[0]),"linktekst");
+  ok(/\.alleen-ingebed a\{[^}]*color:var\(--maroon\)/.test(html)&&/\.alleen-ingebed a\{[^}]*min-height:44px/.test(html)&&/\.alleen-ingebed a:focus-visible\{outline:3px/.test(html),"link opgemaakt als secundaire knop met focus");
+  ok(/<link rel="icon" href="data:/.test(html),"inline favicon, geen /favicon.ico-404");
   ok(/\.alleen-ingebed\{display:none\}/.test(html)&&/\.is-ingebed \.alleen-ingebed\{display:block\}/.test(html),"alleen zichtbaar in ingebedde modus");
   ok(/no-print/.test(m[0]),"niet in print");
   ok(/\.is-ingebed #nav\{position:static/.test(html)&&/\.is-ingebed \.bar\{position:static\}/.test(html),"mobiel ingebed: balk en paneel in de stroom");

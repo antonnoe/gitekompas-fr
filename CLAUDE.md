@@ -73,7 +73,7 @@ GîteKompas staat als iframe in een bericht op https://infofrankrijk.com/ (slug 
 - Berichten naar de ouder (alleen in ingebedde modus, `parent.postMessage(m,"*")`, nooit gebruikersinvoer of andere velden): `{bron:"gitekompas",type:"hoogte",hoogte:<geheel getal px>}` en `{bron:"gitekompas",type:"boven"}`. Hoogte = inhoudshoogte van de body (niet documentElement.scrollHeight, want die blijft nooit kleiner dan het iframe en laat een eerder gezette hoogte plakken); verstuurd bij laden, via ResizeObserver op documentElement, na elke stapwissel, na openen of sluiten van een keuzehulp en van het stappenpaneel; requestAnimationFrame-debounce en alleen als de hoogte meer dan 2 px veranderd is. `boven` volgt op elke stapwissel (niet bij het starten); focus en schermlezer-aankondiging blijven gelijk.
 - Ouderpagina: accepteert alleen berichten van origin https://gitekompas-fr.vercel.app (en bij voorkeur e.source === iframe.contentWindow) met bron "gitekompas"; zet de iframe-hoogte uit `hoogte` en scrolt bij `boven` naar de bovenkant van de iframe. Geen vaste iframe-hoogte.
 - Mobiel (onder 700 px) in ingebedde modus: de balk met de knop Stappen is static en staat in de stroom boven de stapinhoud; het stappenpaneel opent in de documentstroom direct onder de balk (niet fixed); Escape sluit het en geeft de focus terug. Er is in ingebedde modus geen zichtbaar fixed element en geen vh-eenheid (geen min-height:100vh-lus).
-- Stap 7: alleen in ingebedde modus staat naast Print/PDF de link "Open op volledige pagina" (https://gitekompas-fr.vercel.app/#stap-7, target=_blank, rel=noopener) met een korte zin dat afdrukken daar soms beter werkt en de invoer er alleen zichtbaar is als de browser die deelt. Opslagmodel ongewijzigd.
+- Stap 7: alleen in ingebedde modus staat naast Print/PDF de link "Open op volledige pagina" (https://gitekompas-fr.vercel.app/#stap-7, target=_blank, rel=noopener) opgemaakt als secundaire knop (rand, maroon, 44 px, zichtbare focus) met een korte zin dat afdrukken daar soms beter werkt en de invoer er alleen zichtbaar is als de browser die deelt. Opslagmodel ongewijzigd.
 - Testregel: tests/v19.test.mjs (detectie, berichtvorm, niets buiten een iframe, debounce) en tests/iframe.test.mjs (ouderpagina met luisteraar op 390 en 1280 px). Nieuwe code die iets naar de ouder stuurt, gaat uitsluitend via stuurBericht.
 
 ## Peil-verzoeken
@@ -91,6 +91,7 @@ Zodra een waarde in peil-config.js staat, de entry in HULP_DREMPELS vervangen do
 ## Externe diensten en namen van omgevingsvariabelen
 - Adreszoeker data.geopf.fr (geocodage) en het DILA-annuaire (api-lannuaire.service-public.gouv.fr) voor de mairie-opzoeking
 - Lettertypen zelf gehost (fonts/), geen Google Fonts
+- Favicon: inline data-URI via <link rel="icon"> (anders geeft de browser een 404 op /favicon.ico)
 - Geen omgevingsvariabelen, geen sleutels
 
 ## Regels en besluiten
