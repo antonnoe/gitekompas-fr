@@ -48,7 +48,7 @@ jobs:
         run: node tests/v15.test.mjs
       - name: V16 regressiecontroles (controlelijsten als invoer, afleiding ZFRR, migratie, links)
         run: node tests/v16.test.mjs
-      - name: V17 regressiecontroles (dossier: scherm en tekst uit één model, poort dicht, XSS, lege state, Kopieer, print-CSS)
+      - name: "V17 regressiecontroles (dossier: scherm en tekst uit één model, poort dicht, XSS, lege state, Kopieer, print-CSS)"
         run: node tests/v17.test.mjs
       - name: V18 regressiecontroles (stap 7 en dashboard bij open punten, prijsbasis, één knop per hulp, label)
         run: node tests/v18.test.mjs
