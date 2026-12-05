@@ -7,7 +7,7 @@ const script=html.match(/<script>\s*([\s\S]*?)<\/script>/)[1];
 const ids=new Set([...html.matchAll(/\bid="([^"]+)"/g)].map(x=>x[1]));
 const init='  load();\n  setTab("t1");\n  renderAll();';
 if(!script.includes(init))throw Error("test hook missing");
-const expose=script.replace(init,init+'\n  window.test={HULP,HULP_ROUTE,HULP_BESLUIT,HULP_STAP,VELD_STAP,STATUS,STATUS_UITLEG,state,renderAll,applyInput,taxCompute,socialCompute,fiscalGate,marketingCompute,cashflowCompute,besluitRegels,besluitOpen,besluitDashHtml,besluitRapportHtml,hulpHtml,hulpIsOpen,hulpWis,statusBadgeCode,GK};');
+const expose=script.replace(init,init+'\n  window.test={hulpWerk,HULP,HULP_ROUTE,HULP_BESLUIT,HULP_STAP,VELD_STAP,STATUS,STATUS_UITLEG,state,renderAll,applyInput,taxCompute,socialCompute,fiscalGate,marketingCompute,cashflowCompute,besluitRegels,besluitOpen,besluitDashHtml,besluitRapportHtml,hulpHtml,hulpIsOpen,hulpWis,statusBadgeCode,GK};');
 
 const RealDate=Date;
 const zetJaar=y=>{globalThis.Date=class extends RealDate{constructor(...a){a.length?super(...a):super(RealDate.UTC(y,5,1))}static now(){return RealDate.UTC(y,5,1)}}};
@@ -79,10 +79,10 @@ zetJaar(2026);
   t.state.journey="explore";
   t.state.hulp.modus="uit";t.renderAll();
   ok(el("hulp-c").innerHTML===""&&el("hulp-a").innerHTML===""&&el("hulp-f").innerHTML==="","modus uit: geen blokken");
-  t.state.hulp.antw["a.q1"]="ja";t.renderAll();ok(el("hulp-a-uitkomst").innerHTML==="","modus uit: ook geen uitkomstvlak");
-  ok(t.state.hulp.antw["a.q1"]==="ja","modus uit wist niets");
+  t.hulpWerk["a.q1"]="ja";t.renderAll();ok(el("hulp-a-uitkomst").innerHTML==="","modus uit: ook geen uitkomstvlak");
+  ok(t.hulpWerk["a.q1"]==="ja","modus uit wist niets");
   ok(el("dashOpen").innerHTML.includes("Open beslissingen")&&el("hulpModus").checked===true,"dashboard blijft de open beslissingen tonen; schakelaar staat aan");
-  t.state.hulp.modus="auto";t.renderAll();ok(el("hulp-a").innerHTML.includes("<details"),"terug aan: blokken terug, antwoorden bewaard");
+  t.state.hulp.modus="auto";t.renderAll();ok(el("hulp-a").innerHTML.includes("<details"),"terug aan: blokken terug, antwoorden in het geheugen bewaard");
 }
 
 // 3. Bedragen hangen niet af van route of modus (volledig bevestigde profielen).
@@ -168,15 +168,15 @@ zetJaar(2026);
     ok(paneOf(VELD[b.velden[0]])===t.VELD_STAP[VELD[b.velden[0]]],"HULP_BESLUIT."+id+": veld staat in de stap van VELD_STAP");
   }
   ok(t.HULP_BESLUIT.btw.stap===6,"btw verwijst naar stap 6 (de btw-hulp staat bij Belasting)");
-  // 7b. btw-poort: hulp Weet ik niet sluit de poort, het veld zelf opent hem; incl blijft blokkeren.
+  // 7b. btw-poort (pakket 3): de status Nog onbekend van het veld btwBasis sluit de poort, een keuze in het veld opent hem; incl blijft blokkeren.
   const b=boot();volledig(b.t);b.t.state.hulp.modus="uit";
   ok(b.t.fiscalGate().ok,"basis: poort open");
-  b.t.state.hulp.antw["btw.q1"]="weet_niet";b.t.renderAll();
-  ok(b.t.fiscalGate().reasons.some(r=>r.code==="btwbasis"),"hulp Weet ik niet: poort dicht");
+  b.t.state.hulp.status["tax.btwBasis"]="onbekend";b.t.renderAll();
+  ok(b.t.fiscalGate().reasons.some(r=>r.code==="btwbasis"),"veld Dat weet ik nog niet: poort dicht");
   const bt=b.t.besluitRegels().find(x=>x.id==="btw");
   ok(bt.status==="onbekend"&&bt.stap===6&&bt.veldId==="btwBasis","Open beslissingen: btw onbekend, met link naar stap 6 en het veld");
   ok(b.el("dashOpen").innerHTML.includes('data-besluit="btw"')&&b.el("dashOpen").innerHTML.includes('data-ga-veld="btwBasis"'),"dashboard toont de btw-regel bij begeleiding uit");
-  ok(b.el("btwPoort").innerHTML.includes("btwBevestig"),"melding met bevestigknop bij het veld");
+  ok(b.el("btwPoort").innerHTML.includes('data-stap-terug="btwBasis"')&&!b.el("btwPoort").innerHTML.includes("btwBevestig"),"melding met knop naar het veld (de aparte bevestigknop is weg)");
   b.t.applyInput("tax","btwBasis","incl");
   ok(b.t.fiscalGate().reasons.some(r=>r.code==="btw"),"incl blokkeert nog steeds");
   b.t.applyInput("tax","btwBasis","excl");b.t.renderAll();
@@ -184,8 +184,8 @@ zetJaar(2026);
   ok(b.t.besluitRegels().find(x=>x.id==="btw").status==="bevestigd","status Door gebruiker bevestigd");
   ok(b.el("btwPoort").innerHTML==="","melding weg na eigen keuze");
   // Bevestigen zonder te wisselen (standaard excl).
-  const c=boot();volledig(c.t);c.t.state.hulp.antw["btw.q1"]="weet_niet";c.t.state.hulp.status["tax.btwBasis"]="bevestigd";
-  ok(c.t.fiscalGate().ok,"opgeslagen bevestiging van het veld wint van Weet ik niet");
+  const c=boot();volledig(c.t);c.t.state.hulp.status["tax.btwBasis"]="onbekend";c.t.state.hulp.status["tax.btwBasis"]="bevestigd";
+  ok(c.t.fiscalGate().ok,"een keuze in het veld (bevestigd) wint van Nog onbekend");
   ok(c.t.taxCompute().gate.ok,"taxCompute rekent dan door");
   // 7c. Bron en notatie.
   ok(!html.includes("75-10 § 250")&&html.includes("BOI-BIC-CHAMP-80-10-75-10 § 260 (minder dan elf werknemers)"),"ZFRR-werknemers: § 260");

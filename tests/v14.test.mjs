@@ -9,7 +9,7 @@ const script=html.match(/<script>\s*([\s\S]*?)<\/script>/)[1];
 const ids=new Set([...html.matchAll(/\bid="([^"]+)"/g)].map(x=>x[1]));
 const init='  load();\n  setTab("t1");\n  renderAll();';
 if(!script.includes(init))throw Error("test hook missing");
-const expose=script.replace(init,init+'\n  window.test={TAB_NAAR_STAP,STAPPEN,HULP,HULP_ROUTE,HULP_BESLUIT,HULP_ZAAD,state,renderAll,applyInput,taxCompute,socialCompute,marketingCompute,cashflowCompute,fiscalGate,besluitRegels,besluitOpen,besluitDashHtml,hulpHtml,hulpUitkomstHtml,hulpOpenen,hulpIsOpen,hulpSync,hulpIngevuldHtml,hulpVeldId,hulpUitkomst,hulpNeemOver,startjaarConflict,startjaarConflictHtml,startjaarSuggestie,resetMeldingen,clearLocation,GK};');
+const expose=script.replace(init,init+'\n  window.test={TAB_NAAR_STAP,STAPPEN,HULP,HULP_ROUTE,HULP_BESLUIT,state,renderAll,applyInput,taxCompute,socialCompute,marketingCompute,cashflowCompute,fiscalGate,besluitRegels,besluitOpen,besluitDashHtml,hulpHtml,hulpUitkomstHtml,hulpOpenen,hulpIsOpen,hulpUitkomst,hulpKies,hulpWerk,startjaarConflict,startjaarConflictHtml,startjaarSuggestie,resetMeldingen,clearLocation,GK};');
 
 const RealDate=Date;
 const zetJaar=y=>{globalThis.Date=class extends RealDate{constructor(...a){a.length?super(...a):super(RealDate.UTC(y,5,1))}static now(){return RealDate.UTC(y,5,1)}}};
@@ -56,71 +56,45 @@ zetJaar(2026);
   ok(!u.hulpHtml("c").includes("data-hulp-regel"),"geen regel bij een genomen beslissing");
 }
 
-// 2. Zijstap: kop, korte regel en terugweg in elke hulp.
+// 2. Pakket 3: geen zijstap meer. De hulp is een inklapbare uitleg bij het veld zelf, zonder kop Zijstap, zonder terugweg en zonder Neem over.
 {
   const {t}=boot();
   Object.assign(t.state.context,{soort:"meuble"});t.renderAll();
   let geteld=0;
   for(const id of Object.keys(t.HULP)){
     const h=t.hulpHtml(id);if(!h)continue;geteld++;
-    has(h,'<h4 class="hulp-zijstap">Zijstap: help mij kiezen</h4>',id+": kop Zijstap");
-    has(h,"Wat je hier invult, komt na Neem over in je profiel.",id+": korte regel");
-    const vid=t.hulpVeldId(id);ok(vid&&ids.has(vid),id+": veld "+vid+" bestaat in de pagina");
-    has(h,'<a href="#'+vid+'" data-hulp-terug="'+vid+'"',id+": link naar het veld");
-    has(h,"Terug naar "+t.HULP_BESLUIT[id].naam,id+": Terug naar <veldnaam>");
-    ok(h.indexOf("hulp-terug")>h.indexOf("</fieldset>")||t.HULP[id].vragen.length===0,id+": terugweg staat onderaan");
+    hasNot(h,"hulp-zijstap",id+": geen zijstapkop");hasNot(h,"Zijstap",id+": het woord Zijstap staat er niet");
+    hasNot(h,"data-hulp-terug",id+": geen terugweg naar het veld (de uitleg staat al bij het veld)");hasNot(h,"Terug naar",id+": geen Terug naar");
+    hasNot(h,"Neem over",id+": geen Neem over");hasNot(h,"Je hebt dit al ingevuld",id+": geen tweede invoerplek met melding");
+    has(h,"<summary",id+": inklapbare uitleg");has(h,"gelezen",id+": bronnen met datum");
   }
   ok(geteld===Object.keys(t.HULP).length,"alle "+geteld+" hulpen getoond");
-  ok(/\.hulp \.hulp-zijstap\{/.test(html)&&!/class="modal|role="dialog"|aria-modal/.test(html),"zijstap is tekst en styling, geen modal");
+  ok(!/\.hulp \.hulp-zijstap\{/.test(html)&&!/class="modal|role="dialog"|aria-modal/.test(html),"geen zijstapstijl en geen modal");
+  for(const w of ["HULP_ZAAD","hulpSync","hulpNeemOver","data-hulp-act=\"neem\""])ok(!script.includes(w),"verdwenen uit de code: "+w);
 }
 
-// 3. Startantwoord uit het veld; veld wint; wijkt af verdwijnt als ze gelijk zijn.
+// 3. Pakket 3: geen startantwoord meer uit het veld en geen tweede invoer; openen van een hulp schrijft niets.
 {
   const {t}=boot();
-  // Standaardwaarde zonder eigen keuze: geen banner, geen startantwoord.
-  t.hulpOpenen("btw");
-  ok(t.state.hulp.antw["btw.q1"]===undefined&&t.hulpIngevuldHtml("btw")==="","btwBasis op de standaardwaarde: niets ingelezen, geen banner");
   t.applyInput("tax","btwBasis","incl");
   t.hulpOpenen("a");t.hulpOpenen("btw");
-  ok(t.state.hulp.antw["btw.q1"]==="incl","btw: startantwoord uit het veld");
-  const h=t.hulpHtml("btw");
-  has(h,'<strong>Je hebt dit al ingevuld:</strong> Inclusief btw','btw: Je hebt dit al ingevuld met leesbare waarde');
-  ok(/value="incl"[^>]*checked/.test(h),"btw: het antwoord staat al aangevinkt");
-  ok(h.indexOf("Je hebt dit al ingevuld")<h.indexOf("<fieldset"),"de melding staat boven de vragen");
-  // Eigen afwijkend antwoord: het veld verandert niet, de hulp meldt dat het afwijkt.
-  t.state.hulp.antw["btw.q1"]="excl";
-  let u=t.hulpUitkomstHtml("btw");
-  has(u,"Je veld wijkt af van dit antwoord","afwijking gemeld");ok(t.state.tax.btwBasis==="incl","het veld is niet overschreven");
-  has(u,'data-hulp-act="neem"',"Neem over beschikbaar");
-  // Het veld wint: wijzigt het veld, dan volgt het antwoord bij het volgende renderen van de open hulp.
-  t.applyInput("tax","btwBasis","excl");t.renderAll();
-  ok(t.state.hulp.antw["btw.q1"]==="excl","veld gewijzigd: antwoord volgt het veld");
-  u=t.hulpUitkomstHtml("btw");hasNot(u,"wijkt af","melding wijkt af verdwijnt als hulp en veld gelijk zijn");has(u,"Je veld komt overeen","veld komt overeen");
-  // Een afwijkend eigen antwoord blijft staan zolang het veld niet verandert.
-  t.state.hulp.antw["btw.q1"]="incl";t.renderAll();
-  ok(t.state.hulp.antw["btw.q1"]==="incl","eigen antwoord blijft staan zolang het veld gelijk blijft");
-  // Neem over verandert de hulp-antwoorden niet.
-  ok(t.hulpNeemOver("btw")&&t.state.tax.btwBasis==="incl"&&t.state.hulp.antw["btw.q1"]==="incl","Neem over zet het veld, het antwoord blijft");
-  hasNot(t.hulpUitkomstHtml("btw"),"wijkt af","na Neem over geen afwijking meer");
+  ok(t.state.hulp.antw["btw.q1"]===undefined&&Object.keys(t.state.hulp.antw).length===0,"openen leest niets in en schrijft geen antwoord");
+  hasNot(t.hulpHtml("btw"),"Je hebt dit al ingevuld","geen banner");hasNot(t.hulpUitkomstHtml("btw"),"wijkt af","geen afwijkmelding");
+  ok(t.state.tax.btwBasis==="incl","het veld blijft zoals de gebruiker het zette");
 }
 {
-  // Alle genoemde velden: prijs, bezetting, classificatie, huishouden, regime, residentie, sociaal, soort.
+  // Velden met een eigen waarde veranderen niet door het openen van hun hulp; bedragen blijven gelijk.
   const {t}=boot();
   t.applyInput("marketing","prijsBron","platform");t.applyInput("marketing","bezettingBron","eigen_historie");
   t.applyInput("context","soort","meuble");t.applyInput("context","classificatie","voorgenomen");
   t.applyInput("tax","householdScope","yes");t.applyInput("tax","regime","reel");
   t.applyInput("context","residentie","non");t.applyInput("context","sociaal","eea");
-  for(const [id,q,w] of [["prijs","q1","platform"],["bezetting","q1","eigen_historie"],["b","q1","aangevraagd"],["d2","q1","ja"],["e","q1","ja"]]){
-    t.hulpOpenen(id);ok(t.state.hulp.antw[id+"."+q]===w,id+": startantwoord "+w);
-  }
-  const waarde={a:"Meublé de tourisme",b:"Voorgenomen of aangevraagd",c:"Niet-resident",d:"Ander EU/EER-stelsel",f:"Régime réel",prijs:"Boekingsplatform",bezetting:"Eigen ervaring of eigen boekingen"};
-  for(const [id,w] of Object.entries(waarde)){const h=t.hulpHtml(id);has(h,"Je hebt dit al ingevuld:",id+": banner");has(h,w,id+": leesbare waarde "+w);ok(!RAW.test(h.match(/hulp-ingevuld[^>]*>([\s\S]*?)<\/p>/)[1].replace(/<[^>]*>/g,"")),id+": geen ruwe waarde in de banner");}
-  // Leeg of standaard: geen banner.
-  const v=boot().t;for(const id of ["a","c","d","f","btw","prijs"])ok(!/hulp-ingevuld/.test(v.hulpHtml(id)),id+": geen banner zonder eigen keuze");
-  // Bedragen veranderen niet door het inlezen of openen.
+  const voorS=JSON.stringify([t.state.context,t.state.tax,t.state.marketing]);
+  for(const id of Object.keys(t.HULP)){t.hulpOpenen(id);hasNot(t.hulpHtml(id),"hulp-ingevuld",id+": geen ingevuld-banner");}
+  ok(JSON.stringify([t.state.context,t.state.tax,t.state.marketing])===voorS,"alle hulpen openen wijzigt geen veld");
   const som=x=>JSON.stringify([x.taxCompute().chosenBase,x.taxCompute().chosen,x.cashflowCompute(),x.socialCompute(),x.marketingCompute().mid.grossTotal]);
   const x=boot().t,y=boot().t;for(const o of [x,y]){o.applyInput("context","soort","meuble");o.applyInput("context","classificatie","geclassificeerd");o.applyInput("tax","btwBasis","incl");}
-  const voor=som(y);x.hulpOpenen("btw");x.hulpOpenen("b");x.renderAll();ok(som(x)===voor,"hulp openen en inlezen wijzigt geen bedrag");
+  const voor=som(y);x.hulpOpenen("btw");x.hulpOpenen("b");x.renderAll();ok(som(x)===voor,"hulp openen wijzigt geen bedrag");
 }
 
 // 4. Geen stille resets: zichtbare melding met reden, zonder ruwe waarden.

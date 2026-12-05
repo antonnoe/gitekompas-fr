@@ -77,7 +77,9 @@ function pas(t,p){
   Object.assign(s.marketing,{confirmed:"yes",avgPrice:p.avgPrice,cleaningPerStay:p.cleaningPerStay,occLow:p.occ[0],occMid:p.occ[1],occHigh:p.occ[2],avgStayNights:p.avgStayNights,blockDays:p.blockDays,shareAirbnb:p.sh[0],shareBooking:p.sh[1],shareDirect:p.sh[2],feeAirbnb:p.fees[0],feeBooking:p.fees[1],feeDirect:p.fees[2]});
   Object.assign(s.tax,{omzetBron:p.omzetBron,omzet:p.omzet,kanaalKosten:p.kanaalKosten,omzetVorig:p.omzetVorig,omzetVorig2:p.omzetVorig2,regime:p.regime,status:p.status,startjaar:p.startjaar,householdScope:p.householdScope,otherIncome:p.otherIncome,socialMode:p.socialMode,
     zfrrOk:p.zfrrOk,zfrrVoorwaarden:p.zfrrVoorwaarden,zfrrConfirmedV2:p.zfrrVoorwaarden==="yes",zfrrDiensten:p.zfrrDiensten,zfrrYear:p.zfrrYear,depPct:p.depPct,worldIncome:p.worldIncome,huurwaardeNacht:p.huurwaardeNacht,btwBasis:p.btwBasis});
-  s.hulp.status["tax.btwBasis"]=p.bevestigd;
+  // Pakket 3: de status Nog onbekend van btwBasis sluit nu de poort (het veld en de status zijn één keuze). De fixture bevat profielen met onbekend en een open poort; die krijgen hier Aanname (zelfde open poort), en de besluitregel wordt in uitkomst() terug genormaliseerd.
+  s.hulp.status["tax.btwBasis"]=p.bevestigd==="onbekend"?"aanname":p.bevestigd;
+  t.__btwOnbekend=p.bevestigd==="onbekend";
   t.renderAll();
 }
 function uitkomst(t){
@@ -85,7 +87,7 @@ function uitkomst(t){
   return {
     tax:t.taxCompute(),social:t.socialCompute(),marketing:t.marketingCompute(),cashflow:t.cashflowCompute(),revenue:t.revenueCompute(),
     gate:{ok:g.ok,codes:g.reasons.map(x=>x.code)},regime:t.regimeVergelijking(),
-    besluit:t.besluitRegels().map(r=>r.id+"="+r.status)
+    besluit:t.besluitRegels().map(r=>r.id+"="+(r.id==="btw"&&t.__btwOnbekend&&r.status==="aanname"?"onbekend":r.status))
   };
 }
 const sha=x=>crypto.createHash("sha256").update(x).digest("hex");

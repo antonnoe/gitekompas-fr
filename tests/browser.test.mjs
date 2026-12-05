@@ -18,6 +18,14 @@ const gaNaarStap = async (p, nr) => {
   await p.click(`#nav [data-stap="${nr}"]`);
 };
 
+// Pakket 3: de uitkomst staat in de uitleg zelf (.hulp-uit in het blok); #hulp-X-uitkomst is alleen nog de verborgen live-regio. uitLoc geeft een locator-achtig object dat nooit wacht op een ontbrekende uitkomst.
+const uitLoc = (p, id) => ({
+  innerText: async () => (await p.locator(`#hulp-${id} .hulp-uit`).count()) ? p.locator(`#hulp-${id} .hulp-uit`).innerText() : "",
+  getAttribute: a => p.locator(`#hulp-${id}-uitkomst`).getAttribute(a)
+});
+
+// Na Gebruik dit klapt de uitleg dicht en staat de focus op het veld; wie verder wil met de hulp opent hem weer.
+const heropen = async (p, id) => { if (!(await p.locator(`#hulp-${id} details`).evaluate(d => d.open))) await p.click(`#hulp-${id} summary`); };
 const browser = await chromium.launch();
 try {
   const ctx = await browser.newContext({ viewport: { width: 1100, height: 900 }, locale: "nl-NL" });
@@ -225,25 +233,28 @@ try {
     await px.keyboard.press("ArrowUp");
     await px.check('[data-hulp-focus="a.q2.ja"]');
     await px.check('[data-hulp-focus="a.q3.ja"]');
-    const uk = px.locator("#hulp-a-uitkomst");
+    const uk = uitLoc(px, "a");
     ok((await uk.getAttribute("role")) === "status" && (await uk.getAttribute("aria-live")) === "polite", "uitkomst staat in een role=status vlak" + tag);
     const ukTekst = await uk.innerText();
     ok(ukTekst.includes("Chambre d’hôtes") && ukTekst.includes("Door gebruiker bevestigd"), "uitkomst met statuslabel als tekst: " + ukTekst.replace(/\n/g, " ").slice(0, 80) + tag);
     ok((await px.locator("#soort").inputValue()) === "", "antwoorden vullen het veld niet in zonder klik" + tag);
     // Grootte van de aanraakdoelen en geen horizontale scroll.
-    const maten = await px.evaluate(() => ({ btn: document.querySelector('#hulp-a-uitkomst [data-hulp-act="neem"]').getBoundingClientRect().height, opt: document.querySelector("#hulp-a .opt").getBoundingClientRect().height, sw: document.documentElement.scrollWidth, iw: window.innerWidth }));
+    const maten = await px.evaluate(() => ({ btn: document.querySelector('#hulp-a [data-hulp-act="gebruik"]').getBoundingClientRect().height, opt: document.querySelector("#hulp-a .opt").getBoundingClientRect().height, sw: document.documentElement.scrollWidth, iw: window.innerWidth }));
     ok(maten.btn >= 44 && maten.opt >= 44, "knoppen en keuzerondjes minstens 44 px hoog: " + Math.round(maten.btn) + " en " + Math.round(maten.opt) + tag);
     ok(maten.sw <= maten.iw, "geen horizontale scroll: " + maten.sw + " <= " + maten.iw + tag);
     // Doorgifte op klik: veld ingevuld, focus naar het veld.
-    await px.click('#hulp-a-uitkomst [data-hulp-act="neem"]');
-    ok((await px.locator("#soort").inputValue()) === "cdh" && (await px.evaluate(() => document.activeElement.id)) === "soort", "Neem over vult Type activiteit in en zet de focus op het veld" + tag);
+    await px.click('#hulp-a [data-hulp-act="gebruik"]');
+    ok((await px.locator("#soort").inputValue()) === "cdh" && (await px.evaluate(() => document.activeElement.id)) === "soort", "Gebruik dit vult Type activiteit in en zet de focus op het veld" + tag);
     ok((await px.locator("#statusSoort").innerText()).includes("Door gebruiker bevestigd"), "statuslabel naast het veld na doorgifte" + tag);
-    ok((await uk.innerText()).includes("komt overeen"), "uitkomst meldt dat het veld overeenkomt" + tag);
+    ok((await px.locator("#hulp-a-uitkomst").innerText()).includes("Overgenomen in Type activiteit"), "de live-regio meldt wat Gebruik dit deed" + tag);
+    ok(!(await px.locator("#hulp-a details").evaluate(d => d.open)), "na Gebruik dit klapt de uitleg dicht, het veld heeft de focus" + tag);
+    await px.click("#hulp-a summary");
+    ok((await uk.innerText()).includes("Het veld staat al zo"), "heropend: de uitkomst meldt dat het veld al zo staat" + tag);
     // Veld handmatig afwijkend: geen overschrijving, wel melding.
     await px.selectOption("#soort", "own_home");
-    ok((await uk.innerText()).includes("Je veld wijkt af van dit antwoord") && (await px.locator("#soort").inputValue()) === "own_home", "afwijkend veld wordt gemeld en niet overschreven" + tag);
+    ok((await uk.innerText()).includes("Gebruik dit:") && (await px.locator("#soort").inputValue()) === "own_home", "afwijkend veld: knop Gebruik dit, het veld wordt niet overschreven" + tag);
     // Wis mijn antwoorden: antwoorden weg, veld blijft, focus op de samenvatting.
-    await px.click('#hulp-a-uitkomst [data-hulp-act="wis"]');
+    await px.click('#hulp-a [data-hulp-act="wis"]');
     ok(await px.locator("#hulp-a input:checked").count() === 0 && (await px.locator("#soort").inputValue()) === "own_home", "Wis mijn antwoorden wist alleen de antwoorden" + tag);
     ok(await px.evaluate(() => document.activeElement.tagName) === "SUMMARY", "na Wis staat de focus op de samenvatting" + tag);
     ok((await uk.innerText()).trim() === "", "uitkomstvlak is leeg zonder antwoorden" + tag);
@@ -251,24 +262,30 @@ try {
     await px.selectOption("#soort", "meuble");
     ok(await px.locator("#classificatieBlok").isVisible() && await px.locator("#hulp-b details").count() === 1, "classificatie en hulp B verschijnen bij meublé" + tag);
     ok(!(await px.locator("#hulp-b details").evaluate(d => d.open)), "hulp B standaard dicht" + tag);
-    await px.focus("#hulp-b summary"); await px.keyboard.press("Enter");
-    await px.keyboard.press("Tab"); ok((await focusKey()) === "b.q1.besluit", "Tab naar het eerste keuzerondje van B" + tag);
-    await px.check('[data-hulp-focus="b.q1.aangevraagd"]');
-    const bk = px.locator("#hulp-b-uitkomst"), bt = await bk.innerText();
+    // Pakket 3: de classificatie kies je in het veld zelf; hulp B legt de gekozen waarde uit (geen eigen vraag, geen tweede invoer).
+    ok(await px.locator("#classificatieBlok input:visible, #classificatieBlok select:visible, #hulp-b input:visible").count() === 1, "een invoerplek voor de classificatie in Stap 2: alleen het veld zelf" + tag);
+    await px.selectOption("#classificatie", "voorgenomen");
+    await px.click("#hulp-b summary");
+    const bt = await px.locator("#hulp-b").innerText();
     ok(bt.includes("Voorgenomen") && bt.includes("telt niet mee") && bt.includes("Niet geclassificeerd") && bt.includes("niet in de berekening"), "B: voorgenomen met vergelijking, niet in de berekening: " + bt.replace(/\n/g, " ").slice(0, 100) + tag);
-    ok((await px.locator("#classificatie").inputValue()) === "", "B vult de classificatie niet in zonder klik" + tag);
+    ok(await px.locator("#hulp-b input").count() === 0 && await px.locator('#hulp-b [data-hulp-act="gebruik"]').count() === 0, "B bij Voorgenomen: geen vraag en geen knop, het veld is de keuze" + tag);
+    ok((await px.locator("#statusClassificatie").innerText()).includes("Voorgenomen"), "het veld toont het statuslabel Voorgenomen" + tag);
     ok((await px.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)), "geen horizontale scroll met de vergelijking" + tag);
-    await px.click('#hulp-b-uitkomst [data-hulp-act="neem"]');
-    ok((await px.locator("#classificatie").inputValue()) === "voorgenomen" && (await px.locator("#statusClassificatie").innerText()).includes("Voorgenomen"), "Neem over zet de classificatie op Voorgenomen met label" + tag);
     ok((await px.locator("#activiteitAfgeleid").innerText()).includes("Meublé non classé"), "de tool rekent met niet geclassificeerd bij voorgenomen" + tag);
-    // Persistentie: schema 4 met antwoorden en status; herladen houdt ze vast.
+    // Bij Geclassificeerd stelt hulp B de ene verificatievraag; het antwoord blijft in het geheugen en verandert het veld niet.
+    await px.selectOption("#classificatie", "geclassificeerd");
+    ok(await px.locator("#hulp-b input").count() === 3 && await px.locator('#hulp-b [data-hulp-focus="b.q1.geldig"]').count() === 1, "B bij Geclassificeerd: de vraag over de geldigheid" + tag);
+    await px.check('[data-hulp-focus="b.q1.verlopen"]');
+    ok((await px.locator("#classificatie").inputValue()) === "geclassificeerd", "een antwoord in de hulp verandert het veld niet zonder klik" + tag);
+    await px.click('#hulp-b [data-hulp-act="gebruik"]');
+    ok((await px.locator("#classificatie").inputValue()) === "geen" && (await px.locator("#statusClassificatie").innerText()).includes("Aanname"), "Gebruik dit: verlopen geeft Niet geclassificeerd met label Aanname" + tag);
+    await px.selectOption("#classificatie", "voorgenomen");
+    // Persistentie: schema 4; antwoorden van een keuzehulp bij één veld worden niet bewaard, de status wel.
     const bewaard = JSON.parse(await px.evaluate(k => localStorage.getItem(k), KEY));
-    ok(bewaard.schema === 4 && bewaard.context.soort === "meuble" && bewaard.context.classificatie === "voorgenomen" && bewaard.context.activiteit === "meuble_non" && bewaard.hulp.status["context.classificatie"] === "voorgenomen" && bewaard.hulp.antw["b.q1"] === "aangevraagd", "opgeslagen toestand: schema 3, soort, classificatie, status en antwoord" + tag);
+    ok(bewaard.schema === 4 && bewaard.context.soort === "meuble" && bewaard.context.classificatie === "voorgenomen" && bewaard.context.activiteit === "meuble_non" && bewaard.hulp.status["context.classificatie"] === "voorgenomen" && bewaard.hulp.antw["b.q1"] === undefined, "opgeslagen toestand: schema 4, soort, classificatie, status; geen hulpantwoord" + tag);
     await px.reload();
     await gaNaarStap(px, 2);
-    ok((await px.locator("#classificatie").inputValue()) === "voorgenomen" && await px.locator('#hulp-b [data-hulp-focus="b.q1.aangevraagd"]').count() === 1, "na herladen staan veld en vraag er nog" + tag);
-    await px.locator("#hulp-b summary").click();
-    ok(await px.locator('#hulp-b [data-hulp-focus="b.q1.aangevraagd"]').isChecked(), "gekozen antwoord is na herladen nog gekozen" + tag);
+    ok((await px.locator("#classificatie").inputValue()) === "voorgenomen" && await px.locator("#hulp-b input").count() === 0, "na herladen staat het veld er nog en de hulp is dicht en zonder vraag" + tag);
     ok(errx.length === 0, "geen scriptfouten in de keuzehulp" + tag + ": " + errx.join("; "));
     await cx.close();
   }
@@ -314,31 +331,32 @@ try {
     ok((await focusKey()) === "c.q1.nee" && await px.locator('[data-hulp-focus="c.q1.nee"]').isChecked(), "pijl omlaag kiest Nee, focus blijft staan" + tag);
     ok(await px.locator("#hulp-c fieldset").count() === 4 && await px.locator("#hulp-c fieldset legend").count() === 4, "Nee op foyer toont de vraag over het verblijf: vier vragen met legend" + tag);
     await px.check('[data-hulp-focus="c.q1.weet_niet"]');
-    const ck = px.locator("#hulp-c-uitkomst"); let ct = await ck.innerText();
+    const ck = uitLoc(px, "c"); let ct = await ck.innerText();
     ok(ct.includes("Niet vastgesteld") && ct.includes("geen gunstige aanname") && !/€\s?\d/.test(ct), "Weet ik niet: Niet vastgesteld, geen voorstel, geen bedragen: " + ct.replace(/\n/g, " ").slice(0, 90) + tag);
     ok((await px.locator("#residentie").inputValue()) === "", "antwoorden vullen de residentie niet in zonder klik" + tag);
-    const maten = await px.evaluate(() => ({ btn: document.querySelector('#hulp-c-uitkomst [data-hulp-act="neem"]').getBoundingClientRect().height, opt: document.querySelector("#hulp-c .opt").getBoundingClientRect().height }));
+    const maten = await px.evaluate(() => ({ btn: document.querySelector('#hulp-c [data-hulp-act="gebruik"]').getBoundingClientRect().height, opt: document.querySelector("#hulp-c .opt").getBoundingClientRect().height }));
     ok(maten.btn >= 44 && maten.opt >= 44, "knoppen en keuzerondjes minstens 44 px hoog" + tag);
     await geenScroll("hulp C");
-    await px.click('#hulp-c-uitkomst [data-hulp-act="neem"]');
-    ok((await px.locator("#residentie").inputValue()) === "unknown" && (await px.evaluate(() => document.activeElement.id)) === "residentie", "Neem over zet residentie op Niet vastgesteld en de focus op het veld" + tag);
+    await px.click('#hulp-c [data-hulp-act="gebruik"]');
+    ok((await px.locator("#residentie").inputValue()) === "unknown" && (await px.evaluate(() => document.activeElement.id)) === "residentie", "Gebruik dit zet residentie op Niet vastgesteld en de focus op het veld" + tag);
     ok((await px.locator("#statusResidentie").innerText()).includes("Nog onbekend"), "statuslabel Nog onbekend naast residentie" + tag);
     // Doorgifte non: Voorlopige inschatting met aanname.
+    await heropen(px, "c");
     for (const q of ["c.q1.nee", "c.q2.nee", "c.q3.nee", "c.q4.nee"]) await px.check('[data-hulp-focus="' + q + '"]');
     ct = await ck.innerText();
     ok(ct.includes("Voorlopige inschatting: niet-resident") && ct.includes("Aanname"), "geen Frans criterium: voorlopige inschatting niet-resident, label Aanname" + tag);
     ok((await px.locator("#residentie").inputValue()) === "unknown", "residentie blijft Niet vastgesteld tot de klik" + tag);
-    await px.click('#hulp-c-uitkomst [data-hulp-act="neem"]');
+    await px.click('#hulp-c [data-hulp-act="gebruik"]');
     ok((await px.locator("#residentie").inputValue()) === "non" && (await px.locator("#statusResidentie").innerText()).includes("Aanname"), "na klik: Niet-resident met label Aanname" + tag);
     // Hulp D met het toetsenbord.
     await px.focus("#hulp-d summary"); await px.keyboard.press("Enter"); await px.keyboard.press("Tab");
     ok((await focusKey()) === "d.q1.fr", "Tab naar het eerste keuzerondje van D" + tag);
     for (const q of ["d.q1.fr", "d.q2.geen", "d.q3.nee", "d.q5.fr"]) await px.check('[data-hulp-focus="' + q + '"]');
-    const dk = px.locator("#hulp-d-uitkomst"), dt = await dk.innerText();
+    const dk = uitLoc(px, "d"), dt = await dk.innerText();
     ok(dt.includes("Voorlopige inschatting: Frans stelsel") && dt.includes("1. Bestaande verzekering") && dt.includes("2. Mogelijke verzekeringsplicht") && dt.includes("nog te verifiëren"), "D: voorlopig, twee onderdelen, EU-regels nog te verifiëren: " + dt.replace(/\n/g, " ").slice(0, 100) + tag);
     ok((await px.locator("#sociaal").inputValue()) === "", "D vult het sociaal stelsel niet in zonder klik" + tag);
     await geenScroll("hulp D");
-    await px.click('#hulp-d-uitkomst [data-hulp-act="neem"]');
+    await px.click('#hulp-d [data-hulp-act="gebruik"]');
     ok((await px.locator("#sociaal").inputValue()) === "fr" && (await px.locator("#statusSociaal").innerText()).includes("Aanname"), "na klik: sociaal stelsel Frans met label Aanname" + tag);
     // Niet vastgesteld in de rest van de tool: contextkaart en Stap 6.
     await px.selectOption("#residentie", "unknown");
@@ -351,11 +369,10 @@ try {
     ok(t4.includes("Niet vastgesteld") && t4.includes("fiscale residentie is niet vastgesteld"), "Stap 6: Niet vastgesteld met reden residentie" + tag);
     // D2 in Stap 6.
     ok(await px.locator("#hulp-d2 details").count() === 1, "hulp D2 staat in Stap 6" + tag);
-    await px.focus("#hulp-d2 summary"); await px.keyboard.press("Enter"); await px.keyboard.press("Tab");
-    ok((await focusKey()) === "d2.q1.ja", "Tab naar het eerste keuzerondje van D2" + tag);
-    await px.keyboard.press("Space");
-    const d2t = await px.locator("#hulp-d2-uitkomst").innerText();
-    ok(d2t.includes("Niet vastgesteld") && d2t.includes("profiel"), "D2 met onvolledig profiel: Niet vastgesteld, eerst het profiel afronden" + tag);
+    await px.focus("#hulp-d2 summary"); await px.keyboard.press("Enter");
+    ok(await px.locator("#hulp-d2 input").count() === 0, "D2 heeft geen eigen vraag meer: het sociaal regime kies je in het veld" + tag);
+    const d2t = await uitLoc(px, "d2").innerText();
+    ok((d2t.includes("Niet vastgesteld") && d2t.includes("profiel")) || (d2t.includes("Nog niet vast te stellen") && d2t.includes("fiscale huishouden")), "D2 met onvolledig profiel: niet vast te stellen, met de reden (het huishouden in stap 1 of het profiel)" + tag);
     ok((await px.locator("#socialMode").inputValue()) === "", "D2 vult het sociaal regime niet in zonder klik" + tag);
     await geenScroll("hulp D2");
     ok(errx.length === 0, "geen scriptfouten in de keuzehulpen C en D" + tag + ": " + errx.join("; "));
@@ -394,18 +411,13 @@ try {
     await gaNaarStap(px, 6);
     ok(await px.locator("#hulp-e details").count() === 1 && !(await px.locator("#hulp-e details").evaluate(d => d.open)), "hulp E is native details en standaard dicht" + tag);
     ok((await px.locator("#hulp-e-uitkomst").getAttribute("role")) === "status" && (await px.locator("#hulp-e-uitkomst").getAttribute("aria-live")) === "polite", "uitkomst van E is een role=status met aria-live" + tag);
-    await px.focus("#hulp-e summary"); await px.keyboard.press("Enter"); await px.keyboard.press("Tab");
-    ok((await focusKey()) === "e.q1.ja", "Tab gaat naar het eerste keuzerondje van E" + tag);
-    await px.keyboard.press("Space");
-    ok(await px.locator('[data-hulp-focus="e.q1.ja"]').isChecked() && (await focusKey()) === "e.q1.ja", "Spatie kiest Ja en de focus blijft staan" + tag);
-    let et = await px.locator("#hulp-e-uitkomst").innerText();
-    ok(et.includes("Niet vastgesteld") && et.includes("Wat ontbreekt") && !/\bLMP\b.*Voorlopige/.test(et), "onvolledig profiel: Niet vastgesteld met wat ontbreekt, geen status: " + et.replace(/\n/g, " ").slice(0, 100) + tag);
+    await px.focus("#hulp-e summary"); await px.keyboard.press("Enter");
+    ok(await px.locator("#hulp-e details").evaluate(d => d.open), "Enter opent hulp E" + tag);
+    // Pakket 3: het fiscale huishouden is het veld in stap 1, niet meer een vraag in de hulp; bij een onvolledig profiel is er geen vraag.
+    ok(await px.locator("#hulp-e input").count() === 0, "onvolledig profiel: E toont geen vraag en dus geen tweede invoerplek" + tag);
+    let et = await uitLoc(px, "e").innerText();
+    ok((et.includes("Niet vastgesteld") || et.includes("Nog niet vast te stellen")) && !/\bLMP\b.*Voorlopige/.test(et) && !(await px.locator('#hulp-e [data-hulp-act="gebruik"]').count()), "onvolledig profiel: Niet vastgesteld, geen status en geen voorstel: " + et.replace(/\n/g, " ").slice(0, 100) + tag);
     ok((await px.locator("#verhuurStatus").inputValue()) === "lmnp", "E wijzigt de verhuurstatus niet zonder klik" + tag);
-    await px.check('[data-hulp-focus="e.q1.weet_niet"]');
-    et = await px.locator("#hulp-e-uitkomst").innerText();
-    ok(et.includes("geen gunstige aanname") && !(await px.locator('#hulp-e-uitkomst [data-hulp-act="neem"]').count()), "Weet ik niet: geen voorstel en geen Neem over" + tag);
-    const maat = await px.evaluate(() => document.querySelector("#hulp-e .opt").getBoundingClientRect().height);
-    ok(maat >= 44, "keuzerondjes van E minstens 44 px hoog" + tag);
     await geenScroll("hulp E");
     // Regimevergelijking.
     await gaNaarStap(px, 7);
@@ -428,7 +440,7 @@ try {
     const tag = " (" + w + " px)";
     const focusKey = () => px.evaluate(() => document.activeElement && document.activeElement.getAttribute("data-hulp-focus"));
     const geenScroll = async m => ok(await px.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), "geen horizontale scroll: " + m + tag);
-    const uit = async id => (await px.locator("#" + id).innerText()).replace(/\n/g, " ");
+    const uit = async id => (await (id.startsWith("hulp-") ? uitLoc(px, id.replace(/^hulp-|-uitkomst$/g, "")) : px.locator("#" + id)).innerText()).replace(/\n/g, " ");
     // ZFRR-controlelijst in Stap 6.
     await gaNaarStap(px, 6);
     ok(await px.locator("#hulp-zfrr details").count() === 1 && !(await px.locator("#hulp-zfrr details").evaluate(d => d.open)), "ZFRR-lijst is native details en standaard dicht" + tag);
@@ -444,13 +456,15 @@ try {
     let zt = await uit("hulp-zfrr-uitkomst");
     ok(zt.includes("geen ZFRR-vrijstelling") && zt.includes("Wat de tool nu toepast"), "een Nee zet ZFRR uit: " + zt.slice(0, 80) + tag);
     ok((await px.locator("#zfrrVoorwaarden").inputValue()) === "unknown", "de lijst wijzigt het veld niet zonder klik" + tag);
-    await px.click('#hulp-zfrr-uitkomst [data-hulp-act="neem"]');
-    ok((await px.locator("#zfrrVoorwaarden").inputValue()) === "no" && (await px.locator("label[for=zfrrVoorwaarden]").innerText()).includes("Door gebruiker bevestigd"), "Neem over zet Nee met statuslabel" + tag);
+    await px.click('#hulp-zfrr [data-hulp-act="gebruik"]');
+    ok((await px.locator("#zfrrVoorwaarden").inputValue()) === "no" && (await px.locator("label[for=zfrrVoorwaarden]").innerText()).includes("Door gebruiker bevestigd"), "Gebruik dit zet Nee met statuslabel" + tag);
+    await heropen(px, "zfrr");
     await px.check('[data-hulp-focus="zfrr.z2.weet_niet"]');
     zt = await uit("hulp-zfrr-uitkomst");
     ok(zt.includes("past de tool de vrijstelling niet toe") && zt.includes("rescrit"), "Weet ik niet: geen vrijstelling, verwijzing naar rescrit" + tag);
-    await px.click('#hulp-zfrr-uitkomst [data-hulp-act="neem"]');
-    ok((await px.locator("#zfrrVoorwaarden").inputValue()) === "unknown" && (await px.locator("label[for=zfrrVoorwaarden]").innerText()).includes("Nog onbekend"), "Weet ik niet neemt unknown over, status Nog onbekend" + tag);
+    await px.click('#hulp-zfrr [data-hulp-act="gebruik"]');
+    ok((await px.locator("#zfrrVoorwaarden").inputValue()) === "unknown" && (await px.locator("label[for=zfrrVoorwaarden]").innerText()).includes("Nog onbekend"), "Weet ik niet: Gebruik dit zet unknown, status Nog onbekend" + tag);
+    await heropen(px, "zfrr");
     const zmaat = await px.evaluate(() => document.querySelector("#hulp-zfrr .opt").getBoundingClientRect().height);
     ok(zmaat >= 44, "keuzerondjes van de ZFRR-lijst minstens 44 px hoog" + tag);
     await geenScroll("ZFRR-lijst");
@@ -463,22 +477,27 @@ try {
     ok(at.includes("Fiscale winst of cashflow") && at.includes("Rente en aflossing") && !at.includes("%"), "uitleg zonder percentage" + tag);
     await px.check('[data-hulp-focus="afschr.q2.weet_niet"]');
     ok((await uit("hulp-afschr-uitkomst")).includes("geen percentage in") || (await uit("hulp-afschr-uitkomst")).includes("vult geen percentage in"), "ontbrekend plan: de tool vult geen percentage in" + tag);
-    ok(!(await px.locator('#hulp-afschr-uitkomst [data-hulp-act="neem"]').count()) && (await px.locator("#depPct").inputValue()) === "0", "geen Neem over en depPct blijft 0" + tag);
+    ok(!(await px.locator('#hulp-afschr [data-hulp-act="gebruik"]').count()) && (await px.locator("#depPct").inputValue()) === "0", "geen Gebruik dit en depPct blijft 0" + tag);
     await geenScroll("afschrijving");
     // Stap 5: btw, bron van prijs en bezetting.
+    // Pakket 3: de prijsbasis kies je in het veld (stap 5), met de keuze Dat weet ik nog niet; de hulp heeft geen eigen vraag daarover.
+    await gaNaarStap(px, 5);
+    await px.selectOption("#btwBasis", "onbekend");
+    ok((await px.locator("#statusBtwBasis").innerText()).includes("Nog onbekend"), "btw: Dat weet ik nog niet geeft het statuslabel Nog onbekend naast het veld" + tag);
     await gaNaarStap(px, 6);
-    await px.click("#hulp-btw summary");
-    ok(await px.locator("#hulp-btw fieldset").count() >= 1, "btw-lijst heeft een vraag" + tag);
-    await px.check('[data-hulp-focus="btw.q1.weet_niet"]');
-    ok((await uit("hulp-btw-uitkomst")).includes("prijsbasis onbekend"), "btw Weet ik niet: Niet vastgesteld" + tag);
-    await px.check('[data-hulp-focus="btw.q1.excl"]');
-    ok(await px.locator("#hulp-btw fieldset").count() === 3, "bij exclusief btw verschijnen de twee vragen over para-hôtellerie" + tag);
+    ok((await px.locator("#btwPoort").innerText()).includes("Niet vastgesteld"), "btw: Nog onbekend sluit de fiscale bedragen met een melding" + tag);
+    await heropen(px, "btw");
+    ok(await px.locator("#hulp-btw fieldset").count() === 0 && (await uit("hulp-btw-uitkomst")).includes("prijsbasis onbekend"), "btw Nog onbekend: geen vragen, uitkomst Niet vastgesteld" + tag);
+    await gaNaarStap(px, 5);
+    await px.selectOption("#btwBasis", "excl");
+    await gaNaarStap(px, 6);
+    await heropen(px, "btw");
+    ok(await px.locator("#hulp-btw fieldset").count() === 2 && await px.locator("#hulp-btw [data-hulp-focus^='btw.q1']").count() === 0, "bij exclusief btw verschijnen alleen de twee vragen over para-hôtellerie (geen vraag over de prijsbasis)" + tag);
     const bt = await px.locator("#hulp-btw").innerText();
     ok(bt.includes("85.000 euro") && bt.includes("93.500 euro") && bt.includes("37.500 euro") && bt.includes("eigen controle"), "franchise logies en diensten via token, met vermelding eigen controle" + tag);
-    await px.check('[data-hulp-focus="btw.q1.incl"]');
-    await px.click('#hulp-btw-uitkomst [data-hulp-act="neem"]');
     await gaNaarStap(px, 5);
-    ok((await px.locator("#btwBasis").inputValue()) === "incl", "btw: Neem over zet incl" + tag);
+    await px.selectOption("#btwBasis", "incl");
+    ok((await px.locator("#btwBasis").inputValue()) === "incl", "btw: incl in het veld" + tag);
     await px.selectOption("#btwBasis", "excl");
     ok((await px.locator("label[for=prijsBron]").innerText()).includes("Nog onbekend") && (await px.locator("#mktResult").innerText()).includes("Bron van de prijsaanname"), "prijsbron is Nog onbekend en staat in het resultaat" + tag);
     await px.selectOption("#prijsBron", "aanname");
@@ -487,9 +506,9 @@ try {
     ok((await px.locator("label[for=prijsBron]").innerText()).includes("Door gebruiker bevestigd"), "bron Eigen ervaring: Door gebruiker bevestigd" + tag);
     await px.fill("#prijsNotitie", "Boekingen 2025 <b>x</b>");
     await px.click("#hulp-bezetting summary");
-    await px.check('[data-hulp-focus="bezetting.q1.vergelijking"]');
-    await px.click('#hulp-bezetting-uitkomst [data-hulp-act="neem"]');
-    ok((await px.locator("#bezettingBron").inputValue()) === "vergelijking" && (await px.locator("label[for=bezettingBron]").innerText()).includes("Door gebruiker bevestigd"), "bezettingsbron via de hulp overgenomen" + tag);
+    ok(await px.locator("#hulp-bezetting input").count() === 0, "bezettingsuitleg heeft geen eigen vraag: de bron kies je in het veld" + tag);
+    await px.selectOption("#bezettingBron", "vergelijking");
+    ok((await px.locator("label[for=bezettingBron]").innerText()).includes("Door gebruiker bevestigd"), "bezettingsbron in het veld krijgt het label" + tag);
     const mt = await uit("mktResult");
     ok(mt.includes("Boekingen 2025 <b>x</b>") && await px.locator("#mktResult b", { hasText: "x" }).count() === 0, "notitie wordt als tekst getoond, niet als html" + tag);
     const prijsTxt = await px.locator("#hulp-prijs").innerText() + await px.locator("#hulp-bezetting").innerText();
@@ -497,7 +516,7 @@ try {
     await geenScroll("Stap 5");
     await px.reload();
     const saved = await px.evaluate(k => JSON.parse(localStorage.getItem(k)), KEY);
-    ok(saved.marketing.prijsBron === "eigen_historie" && saved.marketing.bezettingBron === "vergelijking" && saved.hulp.notitie["marketing.prijsBron"] === "Boekingen 2025 <b>x</b>" && saved.hulp.antw["bezetting.q1"] === "vergelijking", "bronnen, notitie en antwoord opgeslagen" + tag);
+    ok(saved.marketing.prijsBron === "eigen_historie" && saved.marketing.bezettingBron === "vergelijking" && saved.hulp.notitie["marketing.prijsBron"] === "Boekingen 2025 <b>x</b>" && saved.hulp.antw["bezetting.q1"] === undefined, "bronnen en notitie opgeslagen, geen hulpantwoord" + tag);
     await gaNaarStap(px, 5);
     ok((await px.locator("#prijsBron").inputValue()) === "eigen_historie" && (await px.locator("#prijsNotitie").inputValue()) === "Boekingen 2025 <b>x</b>", "bron en notitie staan na herladen weer in het veld" + tag);
     ok(errx.length === 0, "geen scriptfouten in WP5" + tag + ": " + errx.join("; "));
@@ -607,7 +626,15 @@ try {
     await gaNaarStap(px, 0);
     await px.locator("#hulpModus").focus(); await px.keyboard.press("Space");
     ok((await px.locator("details.hulp").count()) === 0 && (await px.evaluate(k => JSON.parse(localStorage.getItem(k)).hulp.modus, KEY)) === "uit", `${w}px: begeleiding uit verbergt alle keuzehulpen en bewaart de modus`);
-    ok(Object.keys(await px.evaluate(k => JSON.parse(localStorage.getItem(k)).hulp.antw, KEY)).length > 0, `${w}px: begeleiding uit wist de antwoorden niet`);
+    // Pakket 3: begeleiding uit verbergt alleen de uitleg, nooit het veld; de antwoorden in het geheugen blijven staan.
+    await gaNaarStap(px, 1);
+    ok(await px.locator("#residentie").isVisible() && await px.locator("#sociaal").isVisible(), `${w}px: begeleiding uit: de velden zelf blijven zichtbaar`);
+    await gaNaarStap(px, 0);
+    await px.locator("#hulpModus").focus(); await px.keyboard.press("Space");
+    await gaNaarStap(px, 1);
+    ok(await px.locator("#hulp-c input:checked").count() >= 1, `${w}px: begeleiding weer aan: het antwoord in het geheugen staat er nog`);
+    await gaNaarStap(px, 0);
+    await px.locator("#hulpModus").focus(); await px.keyboard.press("Space");
     await gaNaarStap(px, 1);
     await px.selectOption("#residentie", "fr"); await px.selectOption("#sociaal", "fr");
     await gaNaarStap(px, 2); await px.selectOption("#soort", "cdh"); await px.fill("#start", `${YR - 1}-03`);
@@ -670,22 +697,21 @@ try {
     await px.waitForTimeout(150);
     st = await stand("c");
     ok(st.open && st.inHulp && st.tag === "INPUT", "toetsenbord: eerste antwoord laat de hulp open met focus in de hulp" + tag);
-    // Zijstap: kop, regel en Terug naar het veld.
+    // Pakket 3: geen zijstap meer; de uitleg staat bij het veld, zonder terugweg en zonder Neem over.
     const ct = await px.locator("#hulp-c details").textContent();
-    ok(ct.includes("Zijstap: help mij kiezen") && ct.includes("Wat je hier invult, komt na Neem over in je profiel.") && ct.includes("Terug naar Fiscale residentie"), "zijstap: kop, korte regel en terugweg" + tag);
-    await px.click("#hulp-c .hulp-terug a");
-    ok(await px.evaluate(() => document.activeElement.id) === "residentie", "Terug naar het veld geeft het veld focus" + tag);
+    ok(!ct.includes("Zijstap") && !ct.includes("Terug naar") && !ct.includes("Neem over") && await px.locator("#hulp-c .hulp-terug").count() === 0, "geen zijstap, geen terugweg en geen Neem over: de uitleg staat bij het veld" + tag);
+    ok(ct.includes("Je antwoorden hier worden niet opgeslagen"), "korte regel: antwoorden worden niet opgeslagen, het veld verandert pas na Gebruik dit" + tag);
     await geenOverloop(" met open hulp" + tag);
-    // Startantwoord: ingevuld veld wordt ingelezen en getoond.
+    // Geen startantwoord en geen banner meer: het veld is de enige invoerplek.
     await px.selectOption("#sociaal", "eea");
     await px.locator('#hulp-d [data-hulp-regel="d"] button, #hulp-d summary').first().click();
     if (!(await stand("d")).open) await px.click("#hulp-d summary");
-    ok((await px.locator("#hulp-d").innerText()).includes("Je hebt dit al ingevuld: Ander EU/EER-stelsel"), "hulp D toont wat al is ingevuld" + tag);
+    ok(!(await px.locator("#hulp-d").innerText()).includes("Je hebt dit al ingevuld") && await px.locator("#hulp-d input:checked").count() === 0, "hulp D leest het ingevulde veld niet in: geen banner, geen voorgevinkt antwoord" + tag);
     await gaNaarStap(px, 5);
     await px.selectOption("#btwBasis", "incl");
     await gaNaarStap(px, 6);
     await px.click("#hulp-btw summary"); await px.waitForTimeout(150);
-    ok(await px.locator('[data-hulp-focus="btw.q1.incl"]').isChecked(), "btw-hulp leest de gekozen prijsbasis in" + tag);
+    ok(await px.locator('[data-hulp-focus^="btw.q1"]').count() === 0 && (await px.locator("#hulp-btw").innerText()).includes("blijven"), "btw-hulp heeft geen vraag over de prijsbasis (het veld is de keuze) en legt incl uit" + tag);
     // Reset met melding: sociaal regime kiezen, startmaand wijzigen.
     await gaNaarStap(px, 6);
     await px.selectOption("#socialMode", "micro");
@@ -720,22 +746,21 @@ try {
     await cx.close();
   }
 
-  // 9. Keurder-scenario btw: hulp Weet ik niet, begeleiding uit, daarna het veld zelf zetten.
+  // 9. Keurder-scenario btw: veld Dat weet ik nog niet, begeleiding uit, daarna het veld zelf zetten.
   {
     const cx = await browser.newContext({ viewport: { width: 1100, height: 900 }, locale: "nl-NL" });
     const px = await cx.newPage(); px.setDefaultTimeout(5000);
     const errb = []; px.on("pageerror", e => errb.push(String(e)));
     await px.route(/^(?!file:)/, r => r.abort());
     await px.goto(url.href);
-    await gaNaarStap(px, 6);
-    await px.click("#hulp-btw summary");
-    await px.check('[data-hulp-focus="btw.q1.weet_niet"]');
+    await gaNaarStap(px, 5);
+    await px.selectOption("#btwBasis", "onbekend");
     await gaNaarStap(px, 0);
     await px.locator("#hulpModus").focus(); await px.keyboard.press("Space");
-    ok((await px.locator("details.hulp").count()) === 0, "btw-scenario: begeleiding uit, hulp onzichtbaar");
+    ok((await px.locator("details.hulp").count()) === 0 && await px.locator("#btwBasis").count() === 1, "btw-scenario: begeleiding uit, uitleg onzichtbaar, het veld blijft");
     const reden = "niet bekend of prijzen en omzet incl. of excl. btw zijn";
     const poortTekst = async () => { await gaNaarStap(px, 6); const x = await px.locator("#stap-6").innerText(); await gaNaarStap(px, 5); return x; };
-    ok((await poortTekst()).includes(reden), "btw-scenario: poort dicht door hulp-antwoord Weet ik niet");
+    ok((await poortTekst()).includes(reden), "btw-scenario: poort dicht door Dat weet ik nog niet in het veld");
     await gaNaarStap(px, 0);
     ok((await px.locator("#dashOpen").innerText()).includes("Btw: prijsbasis"), "btw-scenario: Open beslissingen toont Btw: prijsbasis bij begeleiding uit");
     await px.locator('#dashOpen button.chip[data-ga-veld="btwBasis"]').click();
@@ -755,6 +780,41 @@ try {
   }
 
   ok(errors.length === 0 && errors2.length === 0, "geen scriptfouten: " + errors.concat(errors2).join("; "));
+
+  // 10b. Pakket 3: precies één bewerkbare invoerplek per beslissing. De hulp zelf heeft geen veld dat hetzelfde vraagt (geen select, geen getal, geen tekst) en geen vraag met dezelfde tekst als het veld.
+  for (const [w, h] of [[1280, 900], [390, 844]]) {
+    const cx = await browser.newContext({ viewport: { width: w, height: h }, locale: "nl-NL" });
+    const px = await cx.newPage(); px.setDefaultTimeout(5000);
+    const err15 = []; px.on("pageerror", e => err15.push(String(e)));
+    await px.route(/^(?!file:)/, r => r.abort());
+    await px.goto(url.href);
+    await px.evaluate(([key]) => localStorage.setItem(key, JSON.stringify({ schema: 4,
+      context: { residentie: "fr", sociaal: "fr", soort: "meuble", classificatie: "geclassificeerd", activiteit: "meuble_classe", start: "2024-12" },
+      project: {}, financials: {}, tax: { householdScope: "yes", btwBasis: "excl" }, marketing: {}, hulp: { antw: {}, status: {}, notitie: {}, modus: "auto" } })), [KEY]);
+    await px.reload();
+    const tag = ` (pakket 3, ${w}px)`;
+    // [stap, hulp, veld]
+    const rijen = [[1, "c", "residentie"], [1, "d", "sociaal"], [2, "a", "soort"], [2, "b", "classificatie"], [5, "prijs", "prijsBron"], [5, "bezetting", "bezettingBron"], [6, "d2", "socialMode"], [6, "e", "verhuurStatus"], [6, "f", "regime"], [5, "btw", "btwBasis", 6]];
+    for (const [stap, hulp, veld, hulpStap = stap] of rijen) {
+      await gaNaarStap(px, stap);
+      const label = (await px.locator(`label[for=${veld}]`).first().innerText()).replace(/\s+/g, " ").replace(/\s*(Feitelijk vastgesteld|Door gebruiker bevestigd|Aanname|Voorgenomen|Nog onbekend|Niet van toepassing).*$/, "").trim();
+      ok(await px.locator(`#${veld}:visible`).count() === 1, `beslissing ${hulp}: het veld ${veld} staat één keer zichtbaar in stap ${stap}` + tag);
+      await gaNaarStap(px, hulpStap);
+      if (!(await px.locator(`#hulp-${hulp} details`).count())) continue;
+      await heropen(px, hulp);
+      const eigen = await px.locator(`#hulp-${hulp} select, #hulp-${hulp} textarea, #hulp-${hulp} input:not([type=radio])`).count();
+      ok(eigen === 0, `hulp ${hulp}: geen tweede bewerkbaar veld (select, tekst of getal) naast ${veld}` + tag);
+      const legends = await px.locator(`#hulp-${hulp} legend`).allInnerTexts();
+      ok(legends.every(l => !l.toLowerCase().includes(label.toLowerCase().slice(0, 25))), `hulp ${hulp}: geen vraag met dezelfde tekst als het veld (${label.slice(0, 30)})` + tag);
+      await px.click(`#hulp-${hulp} summary`);
+    }
+    // Het veld en de hulp staan in dezelfde stap, het veld vóór de uitleg (de uitleg staat eronder).
+    await gaNaarStap(px, 5);
+    const volgorde = await px.evaluate(() => { const a = document.getElementById("btwBasis"), b = document.getElementById("bezettingBron"), c = document.getElementById("hulp-prijs"); return [a.compareDocumentPosition(c) & Node.DOCUMENT_POSITION_FOLLOWING ? 1 : 0, !!document.getElementById("stap-5").contains(c)]; });
+    ok(volgorde[1] === true, "de prijsuitleg staat in dezelfde stap als het prijsveld" + tag);
+    ok(err15.length === 0, "geen scriptfouten" + tag + ": " + err15.join("; "));
+    await cx.close();
+  }
 
   // 11. Pakket 1 (schil): voorblad, stappennavigatie, hashroute en focus op 1280 en 390 px.
   for (const [w, h] of [[1280, 900], [390, 844]]) {

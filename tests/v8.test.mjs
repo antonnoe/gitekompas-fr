@@ -8,7 +8,7 @@ const script=html.match(/<script>\s*([\s\S]*?)<\/script>/)[1];
 const ids=new Set([...html.matchAll(/\bid="([^"]+)"/g)].map(x=>x[1]));
 const init='  load();\n  setTab("t1");\n  renderAll();';
 if(!script.includes(init))throw Error("test hook missing");
-const expose=script.replace(init,init+'\n  window.test={state,renderAll,applyInput,taxCompute,socialCompute,lmpCheck,fiscalGate,hasTab1,hasTab3,runAs,activiteitUit,statusBadge,statusBadgeCode,statusVan,hulpUitkomst,hulpUitkomstHtml,hulpHtml,hulpAntwoorden,hulpNeemOver,hulpWis,hulpTekst,hulpCond,classificatieVergelijking,voorgenomenNoot,HULP,HULP_DREMPELS,STATUS,STATUSVELDEN,ENUMS,SCHEMA};');
+const expose=script.replace(init,init+'\n  window.test={state,renderAll,applyInput,taxCompute,socialCompute,lmpCheck,fiscalGate,hasTab1,hasTab3,runAs,activiteitUit,statusBadge,statusBadgeCode,statusVan,hulpUitkomst,hulpUitkomstHtml,hulpHtml,hulpAntwoorden,hulpKies,hulpWerk,hulpWis,hulpTekst,hulpCond,classificatieVergelijking,voorgenomenNoot,HULP,HULP_DREMPELS,STATUS,STATUSVELDEN,ENUMS,SCHEMA};');
 
 const RealDate=Date;
 const zetJaar=y=>{globalThis.Date=class extends RealDate{constructor(...a){a.length?super(...a):super(RealDate.UTC(y,5,1))}static now(){return RealDate.UTC(y,5,1)}}};
@@ -40,7 +40,8 @@ const volledig=(t,soort="meuble",klas="geclassificeerd")=>{
   Object.assign(t.state.marketing,{confirmed:"yes",avgPrice:100,occMid:40,occLow:20,occHigh:60,shareAirbnb:100,shareBooking:0,shareDirect:0,feeAirbnb:10,blockDays:0});
   Object.assign(t.state.tax,{omzetBron:"mid",regime:"micro",omzetVorig:10000,householdScope:"yes",socialMode:"patrimoine",startjaar:"nee",btwBasis:"excl"});
 };
-const antwoord=(t,id,o)=>{Object.entries(o).forEach(([q,v])=>{t.state.hulp.antw[id+"."+q]=v;});};
+const W0=t=>Object.keys(t.hulpWerk).forEach(k=>delete t.hulpWerk[k]);
+const antwoord=(t,id,o)=>{Object.entries(o).forEach(([q,v])=>{t.hulpWerk[id+"."+q]=v;});};
 
 try{
 zetJaar(2026);
@@ -56,7 +57,9 @@ zetJaar(2026);
     ok(ids.has(h.mount)&&ids.has(h.uitkomstMount),"mount-id's van hulp "+id+" bestaan in de HTML");
     ok(new RegExp('id="'+h.uitkomstMount+'"[^>]*role="status"[^>]*aria-live="polite"').test(html),"uitkomstvlak "+id+" heeft role=status en aria-live=polite in de HTML");
     ok(h.bron.length>0&&h.bron.every(b=>b.t&&/^\d{4}-\d{2}-\d{2}$/.test(b.d)),"hulp "+id+": elke bron met datum");
-    ok(Object.keys(h.uitkomsten).length>0&&h.regels.at(-1).als===undefined&&h.uitkomsten[h.regels.at(-1).uitkomst],"hulp "+id+": laatste regel is de terugval");
+    // Prijs en bezetting zijn sinds pakket 3 pure uitleg bij het veld (geen vragen, geen regels, geen uitkomst).
+    if(h.regels.length)ok(Object.keys(h.uitkomsten).length>0&&h.regels.at(-1).als===undefined&&h.uitkomsten[h.regels.at(-1).uitkomst],"hulp "+id+": laatste regel is de terugval");
+    else ok(h.vragen.length===0&&Object.keys(h.uitkomsten).length===0,"hulp "+id+": zonder regels ook zonder vragen en uitkomsten");
     h.regels.forEach(r=>ok(Object.hasOwn(h.uitkomsten,r.uitkomst),"regel verwijst naar bestaande uitkomst "+r.uitkomst));
     for(const [k,u] of Object.entries(h.uitkomsten)){
       ok(Object.hasOwn(t.STATUS,u.status),"uitkomst "+id+"."+k+" heeft een bekende status");
@@ -175,18 +178,18 @@ zetJaar(2026);
   try{t.runAs({context:{soort:"cdh"},tax:{omzet:1}},()=>{throw Error("boem")})}catch(e){fout=true}
   ok(fout&&JSON.stringify(t.state)===stored,"runAs herstelt na een fout");
   // Weergave in de uitkomst: voorgenomen, niet in de berekening, geen advies.
-  antwoord(t,"b",{q1:"aangevraagd"});const stored2=JSON.stringify(t.state);
-  const u=t.hulpUitkomst("b");
-  ok(u.key==="voorgenomen"&&u.status==="voorgenomen"&&u.widget==="voorgenomenVergelijking","B: aangevraagd geeft uitkomst voorgenomen met vergelijking");
-  const h=t.hulpUitkomstHtml("b"),tekst=strip(h);
+  const stored2=JSON.stringify(t.state);
+  ok(t.state.context.classificatie==="voorgenomen"&&t.statusVan("context.classificatie")==="voorgenomen","B: veld voorgenomen draagt de status Voorgenomen");
+  const h=t.hulpHtml("b"),tekst=strip(h);
+  has(h,"Voorgenomen: telt niet mee in de berekening","B: uitleg bij het veld, met vergelijking");
   has(tekst,"€ 10.220","vergelijking toont 10.220");has(tekst,"€ 7.300","vergelijking toont 7.300");has(tekst,"€ 1.901","sociaal zonder");has(tekst,"€ 1.358","sociaal met");
   has(h,"s-voorgenomen","kolom geclassificeerd draagt het label Voorgenomen");
   has(tekst,"niet in de berekening","vergelijking zegt dat het niet in de berekening zit");
   hasNot(tekst.toLowerCase(),"lager is beter","geen oordeel");
   ok(JSON.stringify(t.state)===stored2,"weergave wijzigt de state niet");
   // Onvolledig profiel: geen bedragen, wel de reden.
-  const b=boot();b.t.applyInput("context","soort","meuble");antwoord(b.t,"b",{q1:"aangevraagd"});
-  const th=strip(b.t.hulpUitkomstHtml("b"));
+  const b=boot();b.t.applyInput("context","soort","meuble");b.t.applyInput("context","classificatie","voorgenomen");
+  const th=strip(b.t.hulpHtml("b"));
   has(th,"Niet vastgesteld","onvolledig profiel: Niet vastgesteld in de vergelijking");hasNot(th,"€ 10.220","geen bedrag zonder vaststelling");has(th,"30%","parameters (abattement) blijven zichtbaar");
 }
 
@@ -194,7 +197,7 @@ zetJaar(2026);
 {
   const {t,el}=boot();
   ok(t.hulpUitkomst("a")===null&&t.hulpUitkomstHtml("a")==="","zonder antwoorden geen uitkomst");
-  const A=(o)=>{t.state.hulp.antw={};antwoord(t,"a",o);return t.hulpUitkomst("a");};
+  const A=(o)=>{W0(t);antwoord(t,"a",o);return t.hulpUitkomst("a");};
   let u=A({q1:"ja",q2:"ja",q3:"ja"});
   ok(u.key==="cdh"&&u.doorgifte[0].pad==="context.soort"&&u.doorgifte[0].waarde==="cdh"&&u.status==="bevestigd","ja, ja, ja: chambre d'hôtes");
   u=A({q1:"ja",q2:"ja",q3:"nee"});ok(u.key==="buiten"&&u.doorgifte.length===0&&u.status==="nvt","boven het maximum: buiten de rekenmotor, geen doorgifte");
@@ -208,26 +211,26 @@ zetJaar(2026);
   u=A({q1:"ja"});ok(u.key==="open","nog niet alles beantwoord: geen uitkomst");
   // Verborgen vragen tellen niet mee, maar hun antwoord blijft staan.
   u=A({q1:"nee",q2:"weet_niet",q3:"ja",q4:"nee"});ok(u.key==="meuble","verborgen antwoorden (q2, q3) beïnvloeden de uitkomst niet");
-  ok(t.state.hulp.antw["a.q2"]==="weet_niet","verborgen antwoord blijft in de toestand");
+  ok(t.hulpWerk["a.q2"]==="weet_niet","verborgen antwoord blijft in de toestand");
   ok(!t.hulpHtml("a").includes('name="hulp-a-q2"'),"verborgen vraag staat niet in de DOM");
   // Doorgifte alleen op klik.
   A({q1:"ja",q2:"ja",q3:"ja"});t.renderAll();
   ok(t.state.context.soort===""&&t.state.context.activiteit==="","antwoorden vullen niets in zonder klik");
   const html1=t.hulpUitkomstHtml("a");
-  has(html1,"Neem over in","knop Neem over aanwezig");has(html1,"Wis mijn antwoorden","knop Wis aanwezig");has(html1,"Door gebruiker bevestigd","statuslabel als tekst");
+  has(html1,"Gebruik dit: Chambre d’hôtes","knop Gebruik dit met de waarde");hasNot(html1,"Neem over","geen Neem over meer");has(html1,"Wis mijn antwoorden","knop Wis aanwezig");has(html1,"Door gebruiker bevestigd","statuslabel als tekst");
   hasNot(html1,"wijkt af","geen afwijkmelding bij leeg veld");
-  t.hulpNeemOver("a");t.renderAll();
-  ok(t.state.context.soort==="cdh"&&t.state.context.activiteit==="cdh","na Neem over: soort cdh, activiteit cdh");
+  t.hulpKies("a");t.renderAll();
+  ok(t.state.context.soort==="cdh"&&t.state.context.activiteit==="cdh","na Gebruik dit: soort cdh, activiteit cdh");
   ok(t.statusVan("context.soort")==="bevestigd","status bevestigd na doorgifte");
-  has(t.hulpUitkomstHtml("a"),"komt overeen","bij gelijk veld: komt overeen");
+  has(t.hulpUitkomstHtml("a"),"Het veld staat al zo","bij gelijk veld: geen knop, wel die melding");hasNot(t.hulpUitkomstHtml("a"),"data-hulp-act=\"gebruik\"","bij gelijk veld geen knop");
   // Afwijkend veld wordt niet overschreven.
   t.applyInput("context","soort","own_home");t.renderAll();
   const hw=t.hulpUitkomstHtml("a");
-  has(hw,"Je veld wijkt af van dit antwoord","afwijking gemeld");has(hw,"Verhuur eigen woning","huidige waarde genoemd");ok(t.state.context.soort==="own_home","veld niet overschreven");
+  has(hw,"Gebruik dit: Chambre d’hôtes","afwijkend veld: knop met de waarde van het antwoord");hasNot(hw,"wijkt af","geen afwijkmelding meer (het veld zelf staat erboven)");ok(t.state.context.soort==="own_home","veld niet overschreven");
   // Onzeker antwoord geeft status aanname.
-  A({q1:"nee",q4:"ja"});t.hulpNeemOver("a");ok(t.state.context.soort==="own_home"&&t.statusVan("context.soort")==="aanname","own_home via hulp: Aanname");
+  A({q1:"nee",q4:"ja"});t.hulpKies("a");ok(t.state.context.soort==="own_home"&&t.statusVan("context.soort")==="aanname","own_home via hulp: Aanname");
   // Wis wist alleen de antwoorden.
-  t.hulpWis("a");ok(Object.keys(t.state.hulp.antw).filter(k=>k.startsWith("a.")).length===0&&t.state.context.soort==="own_home","Wis mijn antwoorden laat het veld staan");
+  t.hulpWis("a");ok(Object.keys(t.hulpWerk).filter(k=>k.startsWith("a.")).length===0&&t.state.context.soort==="own_home","Wis mijn antwoorden laat het veld staan");
   // Accessibility van de markup.
   A({q1:"ja"});const m=t.hulpHtml("a");
   has(m,"<details","native details");has(m,"<fieldset","fieldset per vraag");has(m,"<legend>","legend per vraag");has(m,'type="radio"',"native radio");has(m,'aria-describedby="hulp-a-q1-uitleg"',"uitleg gekoppeld aan fieldset");
@@ -244,28 +247,36 @@ zetJaar(2026);
   ok(t.hulpHtml("b")===""&&t.hulpUitkomstHtml("b")==="","B is verborgen zolang het type geen meublé is");
   t.applyInput("context","soort","cdh");ok(t.hulpHtml("b")==="","B ook verborgen bij chambre d'hôtes (niet geclassificeerd)");
   t.applyInput("context","soort","meuble");ok(t.hulpHtml("b").includes("<details"),"B zichtbaar bij meublé");
-  const B=(o)=>{t.state.hulp.antw={};antwoord(t,"b",o);return t.hulpUitkomst("b");};
-  let u=B({q1:"besluit",q2:"geldig"});ok(u.key==="geclassificeerd"&&u.doorgifte[0].waarde==="geclassificeerd"&&u.status==="bevestigd","besluit en geldig: geclassificeerd");
-  u=B({q1:"besluit",q2:"verlopen"});ok(u.key==="verlopen"&&u.doorgifte[0].waarde==="geen"&&u.status==="aanname","verlopen: rekent als niet geclassificeerd, aanname");
-  u=B({q1:"besluit",q2:"weet_niet"});ok(u.key==="onbekend"&&u.doorgifte.length===0,"besluit maar geldigheid onbekend: geen voorstel");
-  u=B({q1:"besluit"});ok(u.key==="open","geldigheid nog niet beantwoord");
-  u=B({q1:"aangevraagd"});ok(u.key==="voorgenomen"&&u.doorgifte[0].waarde==="voorgenomen"&&u.status==="voorgenomen","aangevraagd: voorgenomen");
-  u=B({q1:"nee"});ok(u.key==="geen"&&u.doorgifte[0].waarde==="geen","nee: geen");
-  u=B({q1:"nog_niet"});ok(u.key==="nog_niet"&&u.doorgifte[0].waarde==="nog_niet"&&u.status==="onbekend","nog niet besloten");
+  const B=(o)=>{W0(t);antwoord(t,"b",o);return t.hulpUitkomst("b");};
+  // De vraag of het classement nog geldig is, is alleen zichtbaar als het veld op geclassificeerd staat; het veld zelf is de invoer (geen eigen eerste vraag).
+  ok(t.hulpUitkomst("b")===null&&!t.hulpHtml("b").includes('name="hulp-b-q1"'),"zonder besluit in het veld: geen vraag en geen uitkomst");
+  t.applyInput("context","classificatie","geclassificeerd");
+  ok(t.hulpHtml("b").includes('name="hulp-b-q1" value="geldig"'),"veld geclassificeerd: geldigheidsvraag zichtbaar");
+  ok(t.hulpUitkomst("b")===null,"geldigheid nog niet beantwoord: geen uitkomst");
+  let u=B({q1:"geldig"});ok(u.key==="geclassificeerd"&&u.doorgifte[0].waarde==="geclassificeerd"&&u.status==="bevestigd","besluit en geldig: geclassificeerd");
+  u=B({q1:"verlopen"});ok(u.key==="verlopen"&&u.doorgifte[0].waarde==="geen"&&u.status==="aanname","verlopen: rekent als niet geclassificeerd, aanname");
+  u=B({q1:"weet_niet"});ok(u.key==="onbekend"&&u.doorgifte.length===0,"besluit maar geldigheid onbekend: geen voorstel");
   ok(t.hulpHtml("b").includes("Procedure")&&t.hulpHtml("b").includes("Kosten")&&t.hulpHtml("b").includes("Voor- en nadelen"),"procedure, kosten en voor- en nadelen als uitleg");
   has(t.hulpHtml("b"),"De tool toont geen bedrag","kosten: geen bedrag");
   hasNot(t.hulpHtml("b").toLowerCase(),"dus classeren","geen classeeradvies");
-  // Doorgifte voorgenomen op klik: status Voorgenomen, activiteit niet geclassificeerd.
-  B({q1:"aangevraagd"});t.hulpNeemOver("b");
-  ok(t.state.context.classificatie==="voorgenomen"&&t.state.context.activiteit==="meuble_non"&&t.statusVan("context.classificatie")==="voorgenomen","doorgifte voorgenomen: activiteit meuble_non, status Voorgenomen");
-  B({q1:"besluit",q2:"geldig"});t.hulpNeemOver("b");
-  ok(t.state.context.activiteit==="meuble_classe"&&t.statusVan("context.classificatie")==="bevestigd","doorgifte geclassificeerd: meuble_classe, bevestigd");
-  B({q1:"nog_niet"});t.hulpNeemOver("b");ok(t.state.context.activiteit==="meuble_non"&&t.statusVan("context.classificatie")==="onbekend","doorgifte nog_niet: onbekend");
-  ok(strip(t.hulpUitkomstHtml("b")).includes("Nog onbekend"),"uitkomst toont het label Nog onbekend als tekst");
+  // De waarde in het veld krijgt uitleg (stand), geen tweede invoer: voorgenomen en nog niet besloten tonen de vergelijking.
+  W0(t);
+  t.applyInput("context","classificatie","voorgenomen");
+  ok(t.hulpUitkomst("b")===null&&t.hulpHtml("b").includes("Voorgenomen: telt niet mee in de berekening")&&t.hulpHtml("b").includes("<table>"),"veld voorgenomen: uitleg met vergelijking, zonder vraag");
+  ok(t.statusVan("context.classificatie")==="voorgenomen"&&t.state.context.activiteit==="meuble_non","veld voorgenomen: status Voorgenomen, rekent als niet geclassificeerd");
+  t.applyInput("context","classificatie","nog_niet");
+  ok(t.hulpHtml("b").includes("Nog niet besloten: geen definitieve uitkomst")&&t.statusVan("context.classificatie")==="onbekend","veld nog niet besloten: Nog onbekend, uitleg met vergelijking");
+  // Gebruik dit bij verlopen: het veld wordt geen, status Aanname.
+  t.applyInput("context","classificatie","geclassificeerd");
+  B({q1:"verlopen"});t.hulpKies("b");
+  ok(t.state.context.classificatie==="geen"&&t.state.context.activiteit==="meuble_non"&&t.statusVan("context.classificatie")==="aanname","Gebruik dit bij verlopen: geen, activiteit meuble_non, Aanname");
+  t.applyInput("context","classificatie","geclassificeerd");
+  B({q1:"geldig"});t.hulpKies("b");
+  ok(t.state.context.activiteit==="meuble_classe"&&t.statusVan("context.classificatie")==="bevestigd","Gebruik dit bij geldig: meuble_classe, bevestigd");
   // Antwoorden zonder klik veranderen niets.
-  const b=boot();volledig(b.t,"meuble","geen");antwoord(b.t,"b",{q1:"besluit",q2:"geldig"});b.t.renderAll();
-  ok(b.t.state.context.classificatie==="geen"&&b.t.state.context.activiteit==="meuble_non","antwoorden zonder klik wijzigen de berekening niet");
-  near(b.t.taxCompute().chosenBase,10220,"berekening blijft op niet geclassificeerd");
+  const b=boot();volledig(b.t,"meuble","geclassificeerd");antwoord(b.t,"b",{q1:"verlopen"});b.t.renderAll();
+  ok(b.t.state.context.classificatie==="geclassificeerd"&&b.t.state.context.activiteit==="meuble_classe","antwoorden zonder klik wijzigen de berekening niet");
+  near(b.t.taxCompute().chosenBase,7300,"berekening blijft op geclassificeerd");
 }
 
 // 7. Schema 3 en migratie van schema 2 en 1: rekenuitkomsten blijven identiek.
@@ -303,19 +314,20 @@ zetJaar(2026);
   const o=boot(v1);has(o.el("storeNotice").innerHTML,"Je eerdere gegevens zijn geladen; bevestig ze opnieuw","V1-melding blijft");
   ok(o.t.state.context.soort==="meuble"&&o.t.state.context.classificatie==="geen"&&o.t.state.context.activiteit==="meuble_non","V1 wordt ook gemigreerd");
   // Nieuw schema 3 zonder hulp-sleutel is toegestaan; leeg opslaan zonder state.
-  const leeg=boot();ok(leeg.t.state.context.soort===""&&leeg.t.state.hulp.modus==="auto"&&Object.keys(leeg.t.state.hulp.antw).length===0,"schone start: lege hulp, modus auto");
+  const leeg=boot();ok(leeg.t.state.context.soort===""&&leeg.t.state.hulp.modus==="auto"&&Object.keys(leeg.t.hulpWerk).length===0,"schone start: lege hulp, modus auto");
 }
 
 // 8. load(): whitelist voor de hulp.
 {
   const basis=(extra)=>({schema:3,context:{residentie:"fr",sociaal:"fr",activiteit:"meuble_classe",soort:"meuble",classificatie:"geclassificeerd",start:"2024-12"},project:{},financials:{},tax:{},marketing:{},...extra});
   const x='<img src=x onerror=alert(1)>';
-  const raw=JSON.stringify(basis({hulp:{antw:{"a.q1":"ja","a.q9":"ja","zz.q1":"ja","b.q1":x,"a.q2":5,"b.q2":"geldig","__proto__x":1,"a.q3":"maybe"},status:{"context.soort":"aanname","context.classificatie":"feit","tax.omzet":"bevestigd","context.sociaal":x,"tax.regime":"nvt"},notitie:{"context.soort":"kort","tax.omzet":"onbekend pad","context.sociaal":"z".repeat(301)},modus:"gevaar"}})).replace('"__proto__x"','"__proto__"');
+  const raw=JSON.stringify(basis({hulp:{antw:{"zfrr.z1":"ja","zfrr.z9":"ja","zz.q1":"ja","afschr.q1":x,"zfrr.z2":5,"afschr.q2":"nee","__proto__x":1,"zfrr.z3":"maybe","a.q1":"ja","b.q1":"aangevraagd"},status:{"context.soort":"aanname","context.classificatie":"feit","tax.omzet":"bevestigd","context.sociaal":x,"tax.regime":"nvt"},notitie:{"context.soort":"kort","tax.omzet":"onbekend pad","context.sociaal":"z".repeat(301)},modus:"gevaar"}})).replace('"__proto__x"','"__proto__"');
   const {t}=boot(raw);
   const a=t.state.hulp;
-  ok(a.antw["a.q1"]==="ja"&&a.antw["b.q2"]==="geldig","geldige antwoorden geladen");
-  ok(!("a.q9" in a.antw)&&!("zz.q1" in a.antw)&&!("b.q1" in a.antw)&&!("a.q2" in a.antw)&&!("a.q3" in a.antw),"onbekende vraag, onbekende hulp en ongeldige waarden genegeerd");
+  ok(a.antw["zfrr.z1"]==="ja"&&a.antw["afschr.q2"]==="nee","geldige antwoorden van de controlelijsten geladen");
+  ok(!("zfrr.z9" in a.antw)&&!("zz.q1" in a.antw)&&!("afschr.q1" in a.antw)&&!("zfrr.z2" in a.antw)&&!("zfrr.z3" in a.antw),"onbekende vraag, onbekende hulp en ongeldige waarden genegeerd");
   ok(Object.keys(a.antw).length===2,"precies twee antwoorden over");
+  ok(!("a.q1" in a.antw)&&!("b.q1" in a.antw)&&Object.keys(t.hulpWerk).length===0,"antwoorden van keuzehulpen bij één veld worden niet meer geladen (alleen verwerkt in een notitie)");
   ok(a.status["context.soort"]==="aanname"&&a.status["tax.regime"]==="nvt","geldige status geladen");
   ok(a.status["context.classificatie"]===undefined,"status feit komt niet uit opgeslagen gegevens");
   ok(a.status["tax.omzet"]===undefined&&a.status["context.sociaal"]===undefined,"status op onbekend veld en onbekende statuscode genegeerd");

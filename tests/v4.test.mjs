@@ -28,8 +28,8 @@ const hasNot=(s,x,m)=>ok(!String(s).includes(x),m+" (staat er ten onrechte in: "
 {
   const {t,el,store}=boot({});
   ok(t.state.tax.btwBasis==="excl","standaard excl. btw");
-  has(html,'<select id="btwBasis"><option value="excl">excl. btw (standaard)</option><option value="incl">incl. btw</option></select>',"keuzeveld excl/incl in Stap 5");
-  has(html,'<label for="btwBasis">Prijzen en omzet zijn</label>',"label bij de keuze");
+  has(html,'<select id="btwBasis"><option value="excl">excl. btw (standaard)</option><option value="incl">incl. btw</option><option value="onbekend">Dat weet ik nog niet</option></select>',"keuzeveld excl/incl/onbekend in Stap 5 (pakket 3: Dat weet ik nog niet is een keuze in het veld zelf)");
+  has(html,'<label for="btwBasis">Prijzen en omzet zijn <span id="statusBtwBasis"></span></label>',"label bij de keuze");
   ok(el("btwWarn").innerHTML==="","geen btw-waarschuwing bij excl. en kleine omzet");
   t.state.tax.btwBasis="incl";t.renderAll();
   has(el("btwWarn").innerHTML,"De tool rekent de btw niet uit","waarschuwing bij incl. btw in Stap 5");

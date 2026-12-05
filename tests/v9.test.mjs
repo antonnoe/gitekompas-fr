@@ -8,7 +8,7 @@ const script=html.match(/<script>\s*([\s\S]*?)<\/script>/)[1];
 const ids=new Set([...html.matchAll(/\bid="([^"]+)"/g)].map(x=>x[1]));
 const init='  load();\n  setTab("t1");\n  renderAll();';
 if(!script.includes(init))throw Error("test hook missing");
-const expose=script.replace(init,init+'\n  window.test={HULP_CALC,state,renderAll,applyInput,taxCompute,socialCompute,lmpCheck,fiscalGate,hasTab1,hasTab3,runAs,activiteitUit,statusBadge,statusBadgeCode,statusVan,hulpUitkomst,hulpUitkomstHtml,hulpHtml,hulpAntwoorden,hulpNeemOver,hulpWis,hulpTekst,hulpCond,classificatieVergelijking,voorgenomenNoot,HULP,HULP_DREMPELS,STATUS,STATUSVELDEN,ENUMS,SCHEMA};');
+const expose=script.replace(init,init+'\n  window.test={HULP_CALC,state,renderAll,applyInput,taxCompute,socialCompute,lmpCheck,fiscalGate,hasTab1,hasTab3,runAs,activiteitUit,statusBadge,statusBadgeCode,statusVan,hulpUitkomst,hulpUitkomstHtml,hulpHtml,hulpAntwoorden,hulpKies,hulpWerk,hulpWis,hulpTekst,hulpCond,classificatieVergelijking,voorgenomenNoot,HULP,HULP_DREMPELS,STATUS,STATUSVELDEN,ENUMS,SCHEMA};');
 
 const RealDate=Date;
 const zetJaar=y=>{globalThis.Date=class extends RealDate{constructor(...a){a.length?super(...a):super(RealDate.UTC(y,5,1))}static now(){return RealDate.UTC(y,5,1)}}};
@@ -39,7 +39,8 @@ const volledig=(t,res="fr")=>{
   Object.assign(t.state.marketing,{confirmed:"yes",avgPrice:100,occMid:40,occLow:20,occHigh:60,shareAirbnb:100,shareBooking:0,shareDirect:0,feeAirbnb:10,blockDays:0});
   Object.assign(t.state.tax,{omzetBron:"mid",regime:"micro",omzetVorig:10000,householdScope:"yes",socialMode:"patrimoine",startjaar:"nee",btwBasis:"excl"});
 };
-const antwoord=(t,id,o)=>{t.state.hulp.antw={};Object.entries(o).forEach(([q,v])=>{t.state.hulp.antw[id+"."+q]=v;});return t.hulpUitkomst(id);};
+const W0=t=>Object.keys(t.hulpWerk).forEach(k=>delete t.hulpWerk[k]);
+const antwoord=(t,id,o)=>{W0(t);Object.entries(o).forEach(([q,v])=>{t.hulpWerk[id+"."+q]=v;});return t.hulpUitkomst(id);};
 const dg=u=>u.doorgifte.map(d=>d.pad+"="+d.waarde).join(",");
 
 try{
@@ -102,7 +103,7 @@ zetJaar(2026);
   // Halve antwoorden geven geen uitkomst.
   ["{\"q1\":\"nee\"}","{\"q1\":\"ja\"}","{\"q1\":\"ja\",\"q3\":\"nee\",\"q4\":\"nee\"}","{\"q1\":\"nee\",\"q2\":\"nee\",\"q3\":\"nee\"}"].forEach(s=>{u=C(JSON.parse(s));ok(u.key==="open"&&u.doorgifte.length===0,"onvolledig geeft open: "+s);});
   // Verborgen antwoorden tellen niet mee.
-  u=C({q1:"ja",q2:"weet_niet",q3:"nee",q4:"nee",q5:"nee"});ok(u.key==="fr","verborgen q2 telt niet mee, zijn antwoord blijft staan");ok(t.state.hulp.antw["c.q2"]==="weet_niet","antwoord blijft in de toestand");
+  u=C({q1:"ja",q2:"weet_niet",q3:"nee",q4:"nee",q5:"nee"});ok(u.key==="fr","verborgen q2 telt niet mee, zijn antwoord blijft staan");ok(t.hulpWerk["c.q2"]==="weet_niet","antwoord blijft in de toestand");
   ok(!t.hulpHtml("c").includes('name="hulp-c-q2"'),"verborgen vraag staat niet in de DOM");
   // Markup.
   const m=t.hulpHtml("c");
@@ -142,15 +143,15 @@ zetJaar(2026);
   const b=boot();volledig(b.t,"fr");b.t.state.context.residentie="";b.t.state.context.residentie="fr";
   antwoord(b.t,"c",{q1:"weet_niet"});b.t.renderAll();
   ok(b.t.state.context.residentie==="fr","antwoorden wijzigen de residentie niet zonder klik");
-  const h=b.t.hulpUitkomstHtml("c");has(h,"Neem over in","knop aanwezig");has(h,"Je veld wijkt af van dit antwoord","afwijking gemeld");ok(b.t.state.context.residentie==="fr","veld niet overschreven");
+  const h=b.t.hulpUitkomstHtml("c");has(h,"Gebruik dit: Niet vastgesteld","knop aanwezig, met de waarde");hasNot(h,"wijkt af","geen afwijkmelding meer");ok(b.t.state.context.residentie==="fr","veld niet overschreven");
   hasNot(strip(h),"€","weet ik niet toont geen bedragen");
-  b.t.hulpNeemOver("c");b.t.renderAll();
+  b.t.hulpKies("c");b.t.renderAll();
   ok(b.t.state.context.residentie==="unknown"&&b.t.statusVan("context.residentie")==="onbekend"&&codes(b.t).includes("residentie"),"na klik: Niet vastgesteld, status Nog onbekend, poortreden");
   // Fr-uitkomst: status aanname (voorlopige inschatting), poort weer open.
-  antwoord(b.t,"c",{q1:"ja",q3:"nee",q4:"nee",q5:"nee"});b.t.hulpNeemOver("c");b.t.renderAll();
+  antwoord(b.t,"c",{q1:"ja",q3:"nee",q4:"nee",q5:"nee"});b.t.hulpKies("c");b.t.renderAll();
   ok(b.t.state.context.residentie==="fr"&&b.t.statusVan("context.residentie")==="aanname"&&b.t.fiscalGate().ok,"fr via hulp: Aanname, poort open");
   has(strip(b.el("contextCard").innerHTML),"Aanname","contextkaart toont Aanname");
-  b.t.state.hulp.antw={};antwoord(b.t,"c",{q1:"nee",q2:"nee",q3:"nee",q4:"nee"});b.t.hulpNeemOver("c");b.t.renderAll();
+  W0(b.t);antwoord(b.t,"c",{q1:"nee",q2:"nee",q3:"nee",q4:"nee"});b.t.hulpKies("c");b.t.renderAll();
   ok(b.t.state.context.residentie==="non"&&b.t.statusVan("context.residentie")==="aanname","non via hulp: Aanname");
   // Een residentiewijziging wist het sociaal regime (bestaande reset blijft werken).
   ok(b.t.state.tax.socialMode==="","residentiewijziging wist socialMode");
@@ -184,7 +185,9 @@ zetJaar(2026);
   ok(non.t.fiscalGate().ok,"niet-resident: poort open");near(non.t.taxCompute().chosenBase,7300,"niet-resident basis");near(non.t.socialCompute().amount,1357.8,"niet-resident sociaal");near(non.t.taxCompute().minTax.amount,1460,"niet-resident minimumheffing 1.460");
   has(strip(non.el("contextCard").innerHTML),"Niet-resident","contextkaart: Niet-resident");
   // Alle hulpen leeg: geen invloed op de berekening.
-  ok(non.t.hulpUitkomst("c")===null&&non.t.hulpUitkomst("d")===null&&non.t.hulpUitkomst("d2")===null,"zonder antwoorden geen uitkomst");
+  ok(non.t.hulpUitkomst("c")===null&&non.t.hulpUitkomst("d")===null,"zonder antwoorden geen uitkomst");
+  // D2 heeft sinds pakket 3 geen eigen vraag meer: de uitkomst volgt uit het profiel, maar schrijft nooit zelf iets.
+  const voor=JSON.stringify(non.t.state);non.t.hulpUitkomst("d2");ok(JSON.stringify(non.t.state)===voor,"D2: uitkomst zonder vragen wijzigt niets");
 }
 
 // 6. Keuzehulp D: beslisregels (hand) en onderscheid bestaande verzekering versus mogelijke verzekeringsplicht.
@@ -216,44 +219,46 @@ zetJaar(2026);
   const m=t.hulpHtml("d");has(m,"EU-regels, nog te verifiëren","uitleg met label");has(strip(m),"geen getal van","tool toont geen getal van de drempel");has(m,"Twee aparte vragen","onderscheid in de uitleg");
   // Doorgifte alleen op klik, status aanname.
   const c=boot();c.t.state.context.sociaal="";antwoord(c.t,"d",{q1:"fr",q2:"geen",q3:"nee",q5:"fr"});c.t.renderAll();
-  ok(c.t.state.context.sociaal==="","geen doorgifte zonder klik");c.t.hulpNeemOver("d");ok(c.t.state.context.sociaal==="fr"&&c.t.statusVan("context.sociaal")==="aanname","na klik: sociaal fr, Aanname");
-  antwoord(c.t,"d",{q1:"fr",q2:"geen",q3:"ja",q4:"ja",q5:"fr"});c.t.hulpNeemOver("d");ok(c.t.state.context.sociaal==="eea"&&c.t.statusVan("context.sociaal")==="aanname","eea via hulp: Aanname");
-  antwoord(c.t,"d",{q1:"fr",q2:"meerdere",q4:"nee",q5:"fr"});c.t.hulpNeemOver("d");ok(c.t.state.context.sociaal==="unknown"&&c.t.statusVan("context.sociaal")==="onbekend","niet vastgesteld via hulp: unknown, Nog onbekend");
+  ok(c.t.state.context.sociaal==="","geen doorgifte zonder klik");c.t.hulpKies("d");ok(c.t.state.context.sociaal==="fr"&&c.t.statusVan("context.sociaal")==="aanname","na klik: sociaal fr, Aanname");
+  antwoord(c.t,"d",{q1:"fr",q2:"geen",q3:"ja",q4:"ja",q5:"fr"});c.t.hulpKies("d");ok(c.t.state.context.sociaal==="eea"&&c.t.statusVan("context.sociaal")==="aanname","eea via hulp: Aanname");
+  antwoord(c.t,"d",{q1:"fr",q2:"meerdere",q4:"nee",q5:"fr"});c.t.hulpKies("d");ok(c.t.state.context.sociaal==="unknown"&&c.t.statusVan("context.sociaal")==="onbekend","niet vastgesteld via hulp: unknown, Nog onbekend");
 }
 
 // 7. Keuzehulp D2: regime uit de bestaande rekenregel, doorgifte alleen op klik.
 {
-  const profiel=(t,extra)=>{volledig(t,"fr");t.state.tax.socialMode="";t.state.tax.householdScope="no";if(extra)extra(t);t.renderAll();};
+  // Het fiscale huishouden is sinds pakket 3 het veld in stap 1 (geen eigen vraag in de hulp): de hulp toetst alleen als dat veld op Ja staat.
+  const profiel=(t,extra)=>{volledig(t,"fr");t.state.tax.socialMode="";t.state.tax.householdScope="yes";if(extra)extra(t);t.renderAll();};
+  const D2=t=>{W0(t);return t.hulpUitkomst("d2");};
   // Patrimoine: omzet 14.600 onder de drempel 23.000, LMNP, sociaal fr: 18,6% x 7.300 = 1.357,80.
   const {t}=boot();profiel(t);
-  let u=antwoord(t,"d2",{q1:"ja"});
-  ok(u.key==="patrimoine"&&u.doorgifte.map(d=>d.pad+"="+d.waarde).join(",")==="tax.householdScope=yes,tax.socialMode=patrimoine","omzet onder de drempel: prélèvements sociaux");
-  ok(t.state.tax.socialMode===""&&t.state.tax.householdScope==="no","antwoord vult niets in zonder klik");
+  let u=D2(t);
+  ok(u.key==="patrimoine"&&u.doorgifte.map(d=>d.pad+"="+d.waarde).join(",")==="tax.socialMode=patrimoine","omzet onder de drempel: prélèvements sociaux, alleen het regime wordt doorgegeven");
+  ok(t.state.tax.socialMode===""&&t.state.tax.householdScope==="yes","de uitkomst vult niets in zonder klik");
   ok(t.socialCompute().amount===null,"zonder bevestiging geen sociale lasten");
   const before=JSON.stringify(t.state);const h=t.hulpUitkomstHtml("d2");ok(JSON.stringify(t.state)===before,"weergave en rekenhaak wijzigen de toestand niet");
   has(strip(h),"€ 1.358","tabel toont de uitkomst van de bestaande regel (1.357,80)");has(strip(h),"Niet vastgesteld","het andere regime blijft niet vastgesteld");has(strip(h),"€ 23.000","drempel uit Peil");has(strip(h),"€ 6.248","drempel chambres d'hôtes uit Peil");
   has(strip(h),"nog te verifiëren","grensoverschrijdend: nog te verifiëren");
-  t.hulpNeemOver("d2");t.renderAll();
-  ok(t.state.tax.householdScope==="yes"&&t.state.tax.socialMode==="patrimoine","na klik: huishouden ja, regime patrimoine (volgorde klopt, geen reset)");
-  ok(t.statusVan("tax.householdScope")==="bevestigd"&&t.statusVan("tax.socialMode")==="aanname","status: huishouden bevestigd, regime aanname");
+  t.hulpKies("d2");t.renderAll();
+  ok(t.state.tax.householdScope==="yes"&&t.state.tax.socialMode==="patrimoine","na klik: regime patrimoine, huishouden onaangeroerd (geen reset)");
+  ok(t.statusVan("tax.socialMode")==="aanname","status: regime aanname");
   near(t.socialCompute().amount,1357.8,"sociale lasten na doorgifte 1.357,80");
   // Micro: omzet 146 x 200 = 29.200 boven 23.000, LMNP (otherIncome 40.000), classé: 6% x 29.200 = 1.752.
   const m=boot();profiel(m.t,x=>{x.state.marketing.avgPrice=200;x.state.tax.otherIncome=40000;});
-  u=antwoord(m.t,"d2",{q1:"ja"});ok(u.key==="micro"&&u.doorgifte[1].waarde==="micro","omzet boven de drempel: micro-social");
-  m.t.hulpNeemOver("d2");near(m.t.socialCompute().amount,1752,"micro-social 6% x 29.200 = 1.752");
+  u=D2(m.t);ok(u.key==="micro"&&u.doorgifte[0].waarde==="micro","omzet boven de drempel: micro-social");
+  m.t.hulpKies("d2");near(m.t.socialCompute().amount,1752,"micro-social 6% x 29.200 = 1.752");
   // Complex: niet geclassificeerd boven de drempel past in geen van beide regimes.
   const c=boot();profiel(c.t,x=>{x.state.marketing.avgPrice=200;x.state.tax.otherIncome=40000;x.applyInput("context","classificatie","geen");});
-  u=antwoord(c.t,"d2",{q1:"ja"});ok(u.key==="complex"&&u.doorgifte.length===1&&u.doorgifte[0].pad==="tax.householdScope"&&u.status==="onbekend","geen regime past: niet vastgesteld, geen regime doorgegeven");
+  u=D2(c.t);ok(u.key==="complex"&&u.doorgifte.length===0&&u.status==="onbekend","geen regime past: niet vastgesteld, niets doorgegeven");
   has(strip(c.t.hulpUitkomstHtml("d2")),"Niet vastgesteld: ","reden uit de rekenregel zichtbaar");
   // Sociaal onbekend: nooit een bedrag.
-  const s=boot();profiel(s.t,x=>{x.state.context.sociaal="unknown";});u=antwoord(s.t,"d2",{q1:"ja"});ok(u.key==="complex","sociaal Onbekend: geen regime");
-  s.t.hulpNeemOver("d2");ok(s.t.socialCompute().amount===null&&s.t.state.tax.socialMode==="","sociaal Onbekend: geen sociale lasten, regime blijft leeg");
+  const s=boot();profiel(s.t,x=>{x.state.context.sociaal="unknown";});u=D2(s.t);ok(u.key==="complex","sociaal Onbekend: geen regime");
+  s.t.hulpKies("d2");ok(s.t.socialCompute().amount===null&&s.t.state.tax.socialMode==="","sociaal Onbekend: geen sociale lasten, regime blijft leeg");
   // Residentie Niet vastgesteld: de poort blokkeert de toets.
-  const r=boot();profiel(r.t,x=>{x.state.context.residentie="unknown";});u=antwoord(r.t,"d2",{q1:"ja"});ok(u.key==="vooraf"&&u.status==="onbekend","residentie Niet vastgesteld: eerst het profiel afronden");
+  const r=boot();profiel(r.t,x=>{x.state.context.residentie="unknown";});u=D2(r.t);ok(u.key==="vooraf"&&u.status==="onbekend","residentie Niet vastgesteld: eerst het profiel afronden");
   // Leeg profiel.
-  const l=boot();u=antwoord(l.t,"d2",{q1:"ja"});ok(u.key==="vooraf","leeg profiel: geen voorstel");
-  u=antwoord(l.t,"d2",{q1:"nee"});ok(u.key==="omvang"&&u.doorgifte.length===0,"nee: niets doorgeven");
-  u=antwoord(l.t,"d2",{q1:"weet_niet"});ok(u.key==="onbekend"&&u.doorgifte.length===0,"weet ik niet: geen voorstel");
+  const l=boot();l.t.state.tax.householdScope="yes";u=D2(l.t);ok(u.key==="vooraf","leeg profiel: geen voorstel");
+  l.t.state.tax.householdScope="no";u=D2(l.t);ok(u.key==="omvang"&&u.doorgifte.length===0,"huishouden Nee of nog onbekend (het veld in stap 1): niets doorgeven");
+  hasNot(l.t.hulpUitkomstHtml("d2"),"data-hulp-act=\"gebruik\"","geen knop Gebruik dit zonder voorstel");
   // De rekenmotor zelf is ongewijzigd: bestaande reden blijft.
   ok(t.socialCompute().kind==="patrimoine","socialCompute-uitkomst ongewijzigd");
 }
@@ -264,32 +269,35 @@ zetJaar(2026);
   const basis=extra=>({schema:3,context:{residentie:"unknown",sociaal:"fr",activiteit:"meuble_classe",soort:"meuble",classificatie:"geclassificeerd",start:"2024-12"},project:{},financials:{},tax:{},marketing:{},...extra});
   const {t}=boot(JSON.stringify(basis({hulp:{antw:{"c.q1":"ja","c.q5":"ander","c.q9":"ja","c.q1x":"ja","d.q1":"fr","d.q2":"zomaar","d.q6":"voorgenomen","d2.q1":"ja","d2.q2":"ja","c.q6":x,"__proto__.q1":"ja"},status:{"context.residentie":"onbekend","context.sociaal":"feit"}}})));
   const a=t.state.hulp;
-  ok(a.antw["c.q1"]==="ja"&&a.antw["c.q5"]==="ander"&&a.antw["d.q1"]==="fr"&&a.antw["d.q6"]==="voorgenomen"&&a.antw["d2.q1"]==="ja","geldige antwoorden geladen");
-  ok(!("c.q9" in a.antw)&&!("c.q1x" in a.antw)&&!("d.q2" in a.antw)&&!("d2.q2" in a.antw)&&!("c.q6" in a.antw),"onbekende vragen en ongeldige waarden genegeerd");
-  ok(Object.keys(a.antw).length===5,"precies vijf antwoorden over");
+  // Sinds pakket 3 blijven antwoorden van keuzehulpen in het geheugen: opgeslagen antwoorden worden niet meer geladen en veranderen het veld niet.
+  ok(Object.keys(a.antw).length===0&&Object.keys(t.hulpWerk).length===0,"opgeslagen antwoorden van C, D en D2 worden niet geladen");
+  ok(t.state.context.residentie==="unknown"&&t.state.context.sociaal==="fr","het veld verandert niet door oude antwoorden");
+  ok(Object.keys(a.eerder).length===0,"geen afwijkend hulpresultaat (ander land geeft unknown, gelijk aan het veld): geen notitie");
   ok(t.state.context.residentie==="unknown"&&a.status["context.residentie"]==="onbekend"&&a.status["context.sociaal"]===undefined,"residentie unknown geladen; status feit genegeerd");
   ok(t.hasTab1()&&codes(t).includes("residentie"),"geladen residentie unknown geeft poortreden");
   const e=boot(JSON.stringify(basis({context:{residentie:x,sociaal:"fr",activiteit:"cdh",soort:"cdh",start:"2024-12"}})));
   ok(e.t.state.context.residentie===""&&!e.t.hasTab1(),"ongeldige residentie genegeerd");
   e.t.renderAll();for(const id of ["contextCard","hulp-c","hulp-c-uitkomst","hulp-d","hulp-d-uitkomst","hulp-d2","hulp-d2-uitkomst"])ok(!/<img|<script/.test(e.el(id).innerHTML),"geen ruwe html in "+id);
-  // Opslaan en terugladen houdt antwoorden vast.
+  // Opslaan en terugladen: alleen het veld blijft, de antwoorden van de hulp niet.
   const p=boot();antwoord(p.t,"c",{q1:"ja",q3:"nee",q4:"nee",q5:"nee"});p.t.applyInput("context","residentie","unknown");p.t.renderAll();
-  const q=boot(p.store.gitekompas_v1);ok(q.t.state.hulp.antw["c.q1"]==="ja"&&q.t.state.context.residentie==="unknown","na herladen blijven antwoorden en residentie staan");
+  const q=boot(p.store.gitekompas_v1);ok(Object.keys(q.t.hulpWerk).length===0&&!/"c\.q1"/.test(p.store.gitekompas_v1)&&q.t.state.context.residentie==="unknown","na herladen zijn de hulp-antwoorden weg (niet opgeslagen), de residentie blijft staan");
   ok(JSON.parse(p.store.gitekompas_v1).schema===4,"schema blijft 4");
 }
 
 // 9. Weergave en toegankelijkheid in de pagina: mounts gevuld, geen mutatie door renderAll, bestaande schermen ongewijzigd.
 {
-  const {t,el}=boot();volledig(t,"fr");antwoord(t,"c",{q1:"ja",q3:"nee",q4:"nee",q5:"nee"});t.state.hulp.antw["d.q1"]="fr";t.state.hulp.antw["d2.q1"]="ja";
+  const {t,el}=boot();volledig(t,"fr");antwoord(t,"c",{q1:"ja",q3:"nee",q4:"nee",q5:"nee"});t.hulpWerk["d.q1"]="fr";
   const voor=JSON.stringify(t.state);t.renderAll();t.renderAll();
   ok(JSON.stringify(t.state)===voor,"renderAll wijzigt de toestand niet (ook niet via runAs in de widgets)");
-  for(const id of ["hulp-c","hulp-d","hulp-d2"]){has(el(id).innerHTML,"<details","mount gevuld: "+id);has(el(id).innerHTML,"<fieldset","fieldset in "+id);}
-  for(const id of ["hulp-c-uitkomst","hulp-d-uitkomst","hulp-d2-uitkomst"])has(strip(el(id).innerHTML),"Wis mijn antwoorden","uitkomstvlak gevuld: "+id);
-  ok(/<th scope="col"/.test(el("hulp-c-uitkomst").innerHTML)&&/<caption/.test(el("hulp-c-uitkomst").innerHTML),"scenario-tabel met caption en kolomkoppen");
-  // Modus uit verbergt de vragen, niet de uitkomst.
-  t.state.hulp.modus="uit";t.renderAll();ok(el("hulp-c").innerHTML==="","modus uit: geen vragenblok");
+  for(const id of ["hulp-c","hulp-d","hulp-d2"])has(el(id).innerHTML,"<details","mount gevuld: "+id);
+  for(const id of ["hulp-c","hulp-d"]){has(el(id).innerHTML,"<fieldset","fieldset in "+id);has(strip(el(id).innerHTML),"Wis mijn antwoorden","uitkomst in de uitleg zelf: "+id);}
+  // Het uitkomstvlak is sinds pakket 3 een verborgen live-regio: leeg tot Gebruik dit iets meldt.
+  for(const id of ["hulp-c-uitkomst","hulp-d-uitkomst","hulp-d2-uitkomst"])ok(el(id).innerHTML==="","uitkomstvlak leeg: "+id);
+  ok(/<th scope="col"/.test(el("hulp-c").innerHTML)&&/<caption/.test(el("hulp-c").innerHTML),"scenario-tabel met caption en kolomkoppen");
+  // Modus uit verbergt de uitleg, niet het veld.
+  t.state.hulp.modus="uit";t.renderAll();ok(el("hulp-c").innerHTML==="","modus uit: geen uitleg");
   // Wis wist alleen de antwoorden van de eigen hulp (d en d2 delen geen prefix).
-  t.state.hulp.modus="auto";t.hulpWis("d");ok(t.state.hulp.antw["d.q1"]===undefined&&t.state.hulp.antw["d2.q1"]==="ja"&&t.state.hulp.antw["c.q1"]==="ja","Wis van d laat d2 en c staan");
+  t.state.hulp.modus="auto";t.hulpWis("d");ok(t.hulpWerk["d.q1"]===undefined&&t.hulpWerk["c.q1"]==="ja","Wis van d laat c staan");
   // Bestaande hulpen A en B blijven werken.
   t.applyInput("context","soort","meuble");ok(t.hulpHtml("b").includes("<details"),"hulp B onveranderd zichtbaar bij meublé");
 }

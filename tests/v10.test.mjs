@@ -8,7 +8,7 @@ const script=html.match(/<script>\s*([\s\S]*?)<\/script>/)[1];
 const ids=new Set([...html.matchAll(/\bid="([^"]+)"/g)].map(x=>x[1]));
 const init='  load();\n  setTab("t1");\n  renderAll();';
 if(!script.includes(init))throw Error("test hook missing");
-const expose=script.replace(init,init+'\n  window.test={HULP_CALC,HULP,HULP_WIDGETS,state,renderAll,applyInput,taxCompute,socialCompute,lmpCheck,lmpAfleiding,fiscalGate,runAs,hulpUitkomst,hulpUitkomstHtml,hulpHtml,hulpNeemOver,hulpCond,adviseRegime,regimeVergelijking,regimeVergelijkingHtml,REGIME_KANTTEKENINGEN,OPEX_SLEUTELS,opexPost,opexStatusVan,opexBasisVan,opexOnbekend,opexOnvolledigTekst,zetOpexStatus,zetOpexBasis,sumOpexJaar,sumOpex,cashflowCompute,GK};');
+const expose=script.replace(init,init+'\n  window.test={HULP_CALC,HULP,HULP_WIDGETS,state,renderAll,applyInput,taxCompute,socialCompute,lmpCheck,lmpAfleiding,fiscalGate,runAs,hulpUitkomst,hulpUitkomstHtml,hulpHtml,hulpKies,hulpWerk,hulpCond,adviseRegime,regimeVergelijking,regimeVergelijkingHtml,REGIME_KANTTEKENINGEN,OPEX_SLEUTELS,opexPost,opexStatusVan,opexBasisVan,opexOnbekend,opexOnvolledigTekst,zetOpexStatus,zetOpexBasis,sumOpexJaar,sumOpex,cashflowCompute,GK};');
 
 const RealDate=Date;
 const zetJaar=y=>{globalThis.Date=class extends RealDate{constructor(...a){a.length?super(...a):super(RealDate.UTC(y,5,1))}static now(){return RealDate.UTC(y,5,1)}}};
@@ -39,7 +39,8 @@ const volledig=(t,o={})=>{
   Object.assign(t.state.marketing,{confirmed:"yes",avgPrice:100,occMid:40,occLow:20,occHigh:60,shareAirbnb:100,shareBooking:0,shareDirect:0,feeAirbnb:10,blockDays:0});
   Object.assign(t.state.tax,{omzetBron:"mid",regime,omzetVorig:10000,householdScope:"yes",socialMode:"patrimoine",startjaar:"nee",btwBasis:"excl"});
 };
-const antwoord=(t,id,o)=>{t.state.hulp.antw={};Object.entries(o).forEach(([q,v])=>{t.state.hulp.antw[id+"."+q]=v;});return t.hulpUitkomst(id);};
+const W0=t=>Object.keys(t.hulpWerk).forEach(k=>delete t.hulpWerk[k]);
+const antwoord=(t,id,o)=>{W0(t);Object.entries(o).forEach(([q,v])=>{t.hulpWerk[id+"."+q]=v;});return t.hulpUitkomst(id);};
 const dg=u=>u.doorgifte.map(d=>d.pad+"="+d.waarde).join(",");
 // Handmatige omzet (eigen invoer) zodat de LMP-drempel (Peil) in beeld komt.
 const omzetZet=(t,v)=>{Object.assign(t.state.tax,{omzetBron:"manual",omzet:v,kanaalKosten:0});};
@@ -102,38 +103,38 @@ zetJaar(2026);
   t.state.tax.otherIncome=30000;ok(t.lmpCheck()==="lmnp","ontvangsten gelijk aan de overige inkomsten: LMNP (niet hoger)");
 }
 
-// 3. Keuzehulp E: beslisregels, Weet ik niet, nooit zonder klik, Niet vastgesteld bij onvoldoende gegevens.
+// 3. Keuzehulp E: beslisregels, Weet ik niet, nooit zonder klik, Niet vastgesteld bij onvoldoende gegevens. Sinds pakket 3 is het fiscale huishouden het veld in stap 1 (geen eigen vraag in de hulp).
 {
   const {t}=boot();
-  volledig(t,{klas:"geen"});omzetZet(t,30000);t.state.tax.otherIncome=10000;t.state.tax.status="lmnp";t.state.tax.householdScope="no";t.renderAll();
-  let u=antwoord(t,"e",{q1:"ja",q2:"ingevuld"});
-  ok(u.key==="lmp"&&dg(u)==="tax.householdScope=yes,tax.status=lmp"&&u.status==="aanname"&&u.onzeker===true,"boven drempel en boven overige inkomsten: LMP als voorlopige inschatting");
-  ok(t.state.tax.status==="lmnp"&&t.state.tax.householdScope==="no","antwoorden vullen niets in zonder klik");
-  has(strip(t.hulpUitkomstHtml("e")),"wijkt af van de uitkomst","gekozen status wijkt af: zichtbaar");
+  volledig(t,{klas:"geen"});omzetZet(t,30000);t.state.tax.otherIncome=10000;t.state.tax.status="lmnp";t.state.tax.householdScope="yes";t.renderAll();
+  let u=antwoord(t,"e",{q1:"ingevuld"});
+  ok(u.key==="lmp"&&dg(u)==="tax.status=lmp"&&u.status==="aanname"&&u.onzeker===true,"boven drempel en boven overige inkomsten: LMP als voorlopige inschatting");
+  ok(t.state.tax.status==="lmnp"&&t.state.tax.householdScope==="yes","antwoorden vullen niets in zonder klik");
+  has(strip(t.hulpUitkomstHtml("e")),"Gebruik dit: ","gekozen status wijkt af: knop met de waarde van de uitkomst");
   has(strip(t.hulpUitkomstHtml("e")),"€ 23.000","drempel uit Peil in de tekst");
-  t.hulpNeemOver("e");
-  ok(t.state.tax.status==="lmp"&&t.state.tax.householdScope==="yes"&&t.state.hulp.status["tax.status"]==="aanname","Neem over zet de status met label Aanname");
+  t.hulpKies("e");
+  ok(t.state.tax.status==="lmp"&&t.state.tax.householdScope==="yes"&&t.state.hulp.status["tax.status"]==="aanname","Gebruik dit zet de status met label Aanname, het huishouden blijft onaangeroerd");
   t.state.tax.otherIncome=50000;
-  u=antwoord(t,"e",{q1:"ja",q2:"ingevuld"});ok(u.key==="lmnp"&&dg(u)==="tax.householdScope=yes,tax.status=lmnp","ontvangsten onder de overige inkomsten: LMNP");
-  omzetZet(t,20000);u=antwoord(t,"e",{q1:"ja"});ok(u.key==="lmnp","onder de drempel: LMNP, vraag over inkomsten verborgen");
-  ok(!t.hulpHtml("e").includes('name="hulp-e-q2"'),"vraag 2 is verborgen onder de drempel");
+  u=antwoord(t,"e",{q1:"ingevuld"});ok(u.key==="lmnp"&&dg(u)==="tax.status=lmnp","ontvangsten onder de overige inkomsten: LMNP");
+  omzetZet(t,20000);u=antwoord(t,"e",{});ok(u.key==="lmnp","onder de drempel: LMNP direct, vraag over inkomsten verborgen");
+  ok(!t.hulpHtml("e").includes('name="hulp-e-q1"'),"de vraag over de overige inkomsten is verborgen onder de drempel");
   omzetZet(t,30000);t.state.tax.otherIncome=null;
-  u=antwoord(t,"e",{q1:"ja"});ok(u.key==="open","boven de drempel zonder antwoord op vraag 2: nog geen uitkomst");
-  u=antwoord(t,"e",{q1:"ja",q2:"ingevuld"});ok(u.key==="inkomen"&&u.status==="onbekend"&&dg(u)==="tax.householdScope=yes","beroepsinkomsten ontbreken: Niet vastgesteld, geen status voorgesteld");
+  u=antwoord(t,"e",{});ok(u===null,"boven de drempel zonder antwoord op de vraag over de inkomsten: nog geen uitkomst");
+  u=antwoord(t,"e",{q1:"ingevuld"});ok(u.key==="inkomen"&&u.status==="onbekend"&&dg(u)==="","beroepsinkomsten ontbreken: Niet vastgesteld, geen status voorgesteld");
   has(strip(t.hulpUitkomstHtml("e")),"Wat ontbreekt","widget toont wat ontbreekt");has(strip(t.hulpUitkomstHtml("e")),"Niet ingevuld","beroepsinkomsten staan als Niet ingevuld");
-  u=antwoord(t,"e",{q1:"ja",q2:"weet_niet"});ok(u.key==="onbekend"&&u.doorgifte.length===0,"Weet ik niet bij de inkomsten: geen voorstel");
-  u=antwoord(t,"e",{q1:"weet_niet"});ok(u.key==="onbekend"&&u.doorgifte.length===0,"Weet ik niet bij de ontvangsten: geen voorstel");
-  u=antwoord(t,"e",{q1:"nee"});ok(u.key==="omvang"&&u.doorgifte.length===0,"ontvangsten niet van het hele huishouden: niet vast te stellen");
+  u=antwoord(t,"e",{q1:"weet_niet"});ok(u.key==="onbekend"&&u.doorgifte.length===0,"Weet ik niet bij de inkomsten: geen voorstel");
+  t.state.tax.householdScope="no";u=antwoord(t,"e",{});ok(u.key==="omvang"&&u.doorgifte.length===0,"huishouden Nee of nog onbekend (het veld in stap 1): niet vast te stellen");
+  t.state.tax.householdScope="yes";
   // Niet van toepassing / niet vastgesteld per activiteit.
-  const c=boot().t;volledig(c,{soort:"cdh"});omzetZet(c,30000);c.state.tax.otherIncome=10000;
-  u=antwoord(c,"e",{q1:"ja"});ok(u.key==="nvt"&&u.status==="onbekend"&&u.doorgifte.length===0,"chambre d'hôtes: Niet vastgesteld of niet van toepassing, geen status");
+  const c=boot().t;volledig(c,{soort:"cdh"});omzetZet(c,30000);c.state.tax.otherIncome=10000;c.state.tax.householdScope="yes";
+  u=antwoord(c,"e",{});ok(u.key==="nvt"&&u.status==="onbekend"&&u.doorgifte.length===0,"chambre d'hôtes: Niet vastgesteld of niet van toepassing, geen status");
   // Startjaar en onvolledig profiel.
-  const s=boot().t;volledig(s,{klas:"geen"});s.state.context.start="2026-04";s.state.tax.startjaar="start";s.state.tax.otherIncome=10000;omzetZet(s,30000);
-  u=antwoord(s,"e",{q1:"ja"});ok(u.key==="startjaar"&&u.status==="onbekend","startjaar: geen status");
-  const g=boot().t;g.state.hulp.antw={"e.q1":"ja"};u=g.hulpUitkomst("e");ok(u.key==="gate"&&u.status==="onbekend","onvolledig profiel: Niet vastgesteld, eerst profiel afronden");
+  const s=boot().t;volledig(s,{klas:"geen"});s.state.context.start="2026-04";s.state.tax.startjaar="start";s.state.tax.otherIncome=10000;omzetZet(s,30000);s.state.tax.householdScope="yes";
+  u=antwoord(s,"e",{});ok(u.key==="startjaar"&&u.status==="onbekend","startjaar: geen status");
+  const g=boot().t;g.state.tax.householdScope="yes";u=g.hulpUitkomst("e");ok(u.key==="gate"&&u.status==="onbekend","onvolledig profiel: Niet vastgesteld, eerst profiel afronden");
   has(strip(g.hulpUitkomstHtml("e")),"Niet vastgesteld","widget noemt de reden van de poort");
   // Niet-resident en RCS.
-  const nr=boot().t;volledig(nr,{res:"non",klas:"geen"});omzetZet(nr,30000);nr.state.tax.otherIncome=10000;antwoord(nr,"e",{q1:"ja",q2:"ingevuld"});
+  const nr=boot().t;volledig(nr,{res:"non",klas:"geen"});omzetZet(nr,30000);nr.state.tax.otherIncome=10000;nr.state.tax.householdScope="yes";antwoord(nr,"e",{q1:"ingevuld"});
   has(strip(nr.hulpUitkomstHtml("e")),"niet-resident","niet-resident: opmerking over inkomen uit de woonstaat");
   has(strip(nr.hulpHtml("e")),"RCS","uitleg over RCS-inschrijving");has(strip(nr.hulpHtml("e")),"geen voorwaarde","RCS is geen voorwaarde van de toets");
   // De toets in Stap 6 blijft gelijk: socialHtml gebruikt dezelfde afleiding.
