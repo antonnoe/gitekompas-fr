@@ -275,7 +275,7 @@ zetJaar(2026);
   // Opslaan en terugladen houdt antwoorden vast.
   const p=boot();antwoord(p.t,"c",{q1:"ja",q3:"nee",q4:"nee",q5:"nee"});p.t.applyInput("context","residentie","unknown");p.t.renderAll();
   const q=boot(p.store.gitekompas_v1);ok(q.t.state.hulp.antw["c.q1"]==="ja"&&q.t.state.context.residentie==="unknown","na herladen blijven antwoorden en residentie staan");
-  ok(JSON.parse(p.store.gitekompas_v1).schema===3,"schema blijft 3");
+  ok(JSON.parse(p.store.gitekompas_v1).schema===4,"schema blijft 4");
 }
 
 // 9. Weergave en toegankelijkheid in de pagina: mounts gevuld, geen mutatie door renderAll, bestaande schermen ongewijzigd.

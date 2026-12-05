@@ -48,7 +48,7 @@ zetJaar(2026);
 // 1. Structuur van de data en het patroon.
 {
   const {t}=boot();
-  ok(t.SCHEMA===3,"schemaversie 3");
+  ok(t.SCHEMA===4,"schemaversie 4");
   ok(JSON.stringify(Object.keys(t.STATUS))===JSON.stringify(["feit","bevestigd","aanname","voorgenomen","onbekend","nvt"]),"STATUS: zes codes in één constante");
   ok(t.STATUS.bevestigd==="Door gebruiker bevestigd"&&t.STATUS.voorgenomen==="Voorgenomen"&&t.STATUS.onbekend==="Nog onbekend","statuslabels zoals in het ontwerp");
   for(const id of Object.keys(t.HULP)){
@@ -290,7 +290,7 @@ zetJaar(2026);
     has(t.state.financials.opexStatus.opexEnergie,"ingevuld","kostenpost met waarde: ingevuld");ok(t.state.financials.opexStatus.opexVerz==="onbekend"&&t.state.financials.opexStatus.opexOverig==="onbekend","kostenpost 0: onbekend (0 was ambigu)");
     ok(t.statusVan("tax.depPct")==="onbekend"&&Object.hasOwn(t.state.hulp.status,"tax.depPct"),"afschrijving 0: status onbekend");
     ok(t.hasTab3(),"hasTab3 negeert de nieuwe kostenkeuzes");
-    ok(JSON.parse(store.gitekompas_v1).schema===3,"opgeslagen schemaversie 3 na migratie");
+    ok(JSON.parse(store.gitekompas_v1).schema===4,"opgeslagen schemaversie 4 na migratie");
   }
   const m=boot(prof("meuble_classe"));
   has(m.el("storeNotice").innerHTML,"Er zijn keuzehulpen toegevoegd; controleer classificatie en kostenposten","lichte melding bij schema 2");

@@ -46,6 +46,8 @@ jobs:
         run: node tests/v14.test.mjs
       - name: Stappen (bedragen byte-identiek aan de momentopname, schil en navigatie)
         run: node tests/stappen.test.mjs
+      - name: Stapkaders (vier vaste delen, stapbevestiging, terugzetten, schema 4 met migratie)
+        run: node tests/stapkaders.test.mjs
       - name: Playwright installeren (Chromium)
         run: |
           npm install --no-save playwright@1.63.0

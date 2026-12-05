@@ -67,6 +67,21 @@
     .eyebrow{font-family:Poppins,system-ui,sans-serif;font-size:.8rem;line-height:1.5;color:var(--muted);margin:0 0 4px}
     .lead{font-size:1.08rem;line-height:1.6;margin:6px 0 14px}
     .vraagkop{margin:0 0 12px;font-size:1.2rem}
+    /* Stapkaders: Dit gaan we doen, Dit hebben we gedaan, Klopt dit? */
+    .stap-doel{background:rgba(128,0,0,.06);border-left:6px solid var(--maroon)}
+    .stap-doel p{margin:0;font-size:1.05rem}
+    .stap-gedaan .sam-kop{margin:14px 0 4px;font-size:1rem;color:var(--maroon);font-family:Poppins,system-ui,sans-serif}
+    .stap-gedaan .sam-kop:first-child{margin-top:0}
+    ul.sam{list-style:none;margin:0 0 4px;padding:0}
+    ul.sam li{display:flex;flex-wrap:wrap;gap:4px 12px;justify-content:space-between;align-items:baseline;padding:8px 0;border-top:1px solid var(--line);overflow-wrap:anywhere}
+    ul.sam li:first-child{border-top:0}
+    ul.sam .sam-antw{flex:1 1 260px;min-width:0}
+    .stap-open ul{margin:6px 0 0;padding-left:20px}
+    .stap-open li{margin:4px 0}
+    .stap-klopt .stap-melding{margin:10px 0}
+    .stap-klopt .stap-melding .btn{margin:6px 0 0}
+    .stap-klopt .stap-bevestigd{margin:6px 0}
+    .stap-klopt .stap-acties{margin:10px 0 0}
     .stap:focus,.stap h1:focus{outline:none}
     .stap-acties{margin:14px 0}
     .stap-acties .btn{flex:0 0 auto}
@@ -530,7 +545,7 @@
       <section id="stap-1" class="stap" aria-labelledby="stap-1-kop" hidden>
         <p class="eyebrow">Stap 1 van 7</p>
         <h1 id="stap-1-kop" tabindex="-1">Situatie</h1>
-        <p class="lead">We leggen vast in welk land je fiscaal woont, bij welk sociaal stelsel je verzekerd bent en wat er in je fiscale huishouden meetelt. Dat bepaalt welke regels later gelden.</p>
+        <div class="card stap-doel"><h2 class="vraagkop">Dit gaan we doen</h2><p id="stapDoel-1">We leggen vast waar je fiscaal woont, bij welk sociaal stelsel je verzekerd bent en wat tot je fiscale huishouden hoort, want dat bepaalt welke regels later gelden.</p></div>
 
         <div class="card">
           <h2 class="vraagkop">a. Fiscale residentie</h2>
@@ -588,13 +603,29 @@
             <p class="mini" id="worldIncomeUitleg">Het wereldinkomen gebruikt de tool alleen om bij de minimumheffing voor niet-residenten het gemiddelde tarief te vergelijken (geen aanslag-garantie). Je ziet dit veld alleen als je Niet-resident kiest.</p>
           </div>
         </div>
+
+        <div class="card stap-gedaan" id="stapGedaan-1">
+          <h2 class="vraagkop">Dit hebben we gedaan</h2>
+          <div id="stapSamenv-1" aria-live="polite"></div>
+        </div>
+
+        <div class="card stap-klopt" id="stapKlopt-1">
+          <h2 class="vraagkop">Klopt dit?</h2>
+          <p id="stapKloptTekst-1">Klopt de samenvatting hierboven? Dan ga je door. Anders pas je een antwoord aan.</p>
+          <div class="alert warn stap-melding" id="stapMelding-1" role="status" aria-live="polite" style="display:none"></div>
+          <p class="mini stap-bevestigd" id="stapBevStatus-1" role="status" aria-live="polite"></p>
+          <div class="row stap-acties">
+            <button type="button" class="btn btn-primary" id="stapJa-1" data-stap-ja="1">Ja, volgende stap</button>
+            <button type="button" class="btn" id="stapWijzig-1" data-stap-wijzig="1">Wijzig</button>
+          </div>
+        </div>
       </section>
 
       <!-- STAP 2: exploitatie -->
       <section id="stap-2" class="stap" aria-labelledby="stap-2-kop" hidden>
         <p class="eyebrow">Stap 2 van 7</p>
         <h1 id="stap-2-kop" tabindex="-1">Exploitatie</h1>
-        <p class="lead">We bepalen wat voor verhuur het is, of het geclassificeerd is, waar het object ligt en wanneer je start.</p>
+        <div class="card stap-doel"><h2 class="vraagkop">Dit gaan we doen</h2><p id="stapDoel-2">We bepalen wat voor verhuur het is, of het geclassificeerd is, waar het object ligt en wanneer je start.</p></div>
           <div class="alert warn" id="gate1" style="display:none"></div>
 
         <div class="card">
@@ -681,13 +712,29 @@
           </div>
             <div class="alert warn" id="startConflict" aria-live="polite" style="display:none;margin-top:8px"></div>
         </div>
+
+        <div class="card stap-gedaan" id="stapGedaan-2">
+          <h2 class="vraagkop">Dit hebben we gedaan</h2>
+          <div id="stapSamenv-2" aria-live="polite"></div>
+        </div>
+
+        <div class="card stap-klopt" id="stapKlopt-2">
+          <h2 class="vraagkop">Klopt dit?</h2>
+          <p id="stapKloptTekst-2">Klopt de samenvatting hierboven? Dan ga je door. Anders pas je een antwoord aan.</p>
+          <div class="alert warn stap-melding" id="stapMelding-2" role="status" aria-live="polite" style="display:none"></div>
+          <p class="mini stap-bevestigd" id="stapBevStatus-2" role="status" aria-live="polite"></p>
+          <div class="row stap-acties">
+            <button type="button" class="btn btn-primary" id="stapJa-2" data-stap-ja="2">Ja, volgende stap</button>
+            <button type="button" class="btn" id="stapWijzig-2" data-stap-wijzig="2">Wijzig</button>
+          </div>
+        </div>
       </section>
 
       <!-- STAP 3: project -->
       <section id="stap-3" class="stap" aria-labelledby="stap-3-kop" hidden>
         <p class="eyebrow">Stap 3 van 7</p>
         <h1 id="stap-3-kop" tabindex="-1">Project</h1>
-        <p class="lead">We leggen capaciteit, eigen gebruik en positionering vast, zodat prijs, kosten en kanalen daar later bij aansluiten.</p>
+        <div class="card stap-doel"><h2 class="vraagkop">Dit gaan we doen</h2><p id="stapDoel-3">We leggen capaciteit, eigen gebruik en positionering vast, zodat prijs, kosten en kanalen daar later bij aansluiten.</p></div>
           <div class="alert warn" id="gate2" style="display:none"></div>
 
         <div class="card">
@@ -783,15 +830,30 @@
             </details>
         </div>
 
-          <div class="card"><label for="projectConfirmed">Zijn capaciteit, eigen gebruik en exploitatieperiode correct?</label><select id="projectConfirmed"><option value="no">Nog niet bevestigd</option><option value="yes">Ja, gecontroleerd</option></select></div>
           <div class="card ok" id="strategieCard" style="display:none"></div>
+
+        <div class="card stap-gedaan" id="stapGedaan-3">
+          <h2 class="vraagkop">Dit hebben we gedaan</h2>
+          <div id="stapSamenv-3" aria-live="polite"></div>
+        </div>
+
+        <div class="card stap-klopt" id="stapKlopt-3">
+          <h2 class="vraagkop">Klopt dit?</h2>
+          <p id="stapKloptTekst-3">Klopt de samenvatting hierboven? Dan ga je door. Anders pas je een antwoord aan.</p>
+          <div class="alert warn stap-melding" id="stapMelding-3" role="status" aria-live="polite" style="display:none"></div>
+          <p class="mini stap-bevestigd" id="stapBevStatus-3" role="status" aria-live="polite"></p>
+          <div class="row stap-acties">
+            <button type="button" class="btn btn-primary" id="stapJa-3" data-stap-ja="3">Ja, volgende stap</button>
+            <button type="button" class="btn" id="stapWijzig-3" data-stap-wijzig="3">Wijzig</button>
+          </div>
+        </div>
       </section>
 
       <!-- STAP 4: kosten en financiering -->
       <section id="stap-4" class="stap" aria-labelledby="stap-4-kop" hidden>
         <p class="eyebrow">Stap 4 van 7</p>
         <h1 id="stap-4-kop" tabindex="-1">Kosten en financiering</h1>
-        <p class="lead">We brengen in kaart wat het project kost en hoe je het financiert: investeringen, jaarlijkse kosten, financiering en afschrijving.</p>
+        <div class="card stap-doel"><h2 class="vraagkop">Dit gaan we doen</h2><p id="stapDoel-4">We brengen in kaart wat het project kost en hoe je het financiert: investeringen, jaarlijkse kosten, financiering en afschrijving.</p></div>
           <div class="alert warn" id="gate3" style="display:none"></div>
 
         <div class="card">
@@ -864,7 +926,6 @@
             <div id="hulp-afschr" class="hulp-mount"></div>
             <div id="hulp-afschr-uitkomst" class="hulp-uitkomst" role="status" aria-live="polite"></div>
             <div class="muted">Let op: de afschrijving geldt alleen in het régime réel.</div>
-            <label for="costsConfirmed">Zijn jaarlijkse kosten en financiering gecontroleerd, ook expliciete nulbedragen?</label><select id="costsConfirmed"><option value="no">Nog niet bevestigd</option><option value="yes">Ja, zonder dubbeltelling van kanaalkosten</option></select>
             <details class="help">
               <summary>Niet-resident & financiering</summary>
               <div class="muted">
@@ -872,13 +933,29 @@
               </div>
             </details>
         </div>
+
+        <div class="card stap-gedaan" id="stapGedaan-4">
+          <h2 class="vraagkop">Dit hebben we gedaan</h2>
+          <div id="stapSamenv-4" aria-live="polite"></div>
+        </div>
+
+        <div class="card stap-klopt" id="stapKlopt-4">
+          <h2 class="vraagkop">Klopt dit?</h2>
+          <p id="stapKloptTekst-4">Klopt de samenvatting hierboven? Dan ga je door. Anders pas je een antwoord aan.</p>
+          <div class="alert warn stap-melding" id="stapMelding-4" role="status" aria-live="polite" style="display:none"></div>
+          <p class="mini stap-bevestigd" id="stapBevStatus-4" role="status" aria-live="polite"></p>
+          <div class="row stap-acties">
+            <button type="button" class="btn btn-primary" id="stapJa-4" data-stap-ja="4">Ja, volgende stap</button>
+            <button type="button" class="btn" id="stapWijzig-4" data-stap-wijzig="4">Wijzig</button>
+          </div>
+        </div>
       </section>
 
       <!-- STAP 5: omzet -->
       <section id="stap-5" class="stap" aria-labelledby="stap-5-kop" hidden>
         <p class="eyebrow">Stap 5 van 7</p>
         <h1 id="stap-5-kop" tabindex="-1">Omzet</h1>
-        <p class="lead">We leggen vast welke prijs, bezetting en kanalen je verwacht, waar dat op gebaseerd is en welke omzet de berekening gebruikt.</p>
+        <div class="card stap-doel"><h2 class="vraagkop">Dit gaan we doen</h2><p id="stapDoel-5">We leggen vast welke prijs, bezetting en kanalen je verwacht, waar dat op gebaseerd is en welke omzet de berekening gebruikt.</p></div>
           <div class="alert warn" id="gate5" style="display:none"></div>
 
         <div class="card">
@@ -1000,15 +1077,30 @@
           </div>
         </div>
 
-          <div class="card"><label for="marketingConfirmed">Zijn prijs, bezetting, beschikbaarheid en kanalenmix gecontroleerd?</label><select id="marketingConfirmed"><option value="no">Nog niet bevestigd</option><option value="yes">Ja, gecontroleerde scenario-aannames</option></select><p class="mini">Kies hierboven welk scenario als omzetbron dient. Kanaalkosten worden dan automatisch meegenomen.</p></div>
         <div class="card ok" id="mktResult" aria-live="polite"></div>
+
+        <div class="card stap-gedaan" id="stapGedaan-5">
+          <h2 class="vraagkop">Dit hebben we gedaan</h2>
+          <div id="stapSamenv-5" aria-live="polite"></div>
+        </div>
+
+        <div class="card stap-klopt" id="stapKlopt-5">
+          <h2 class="vraagkop">Klopt dit?</h2>
+          <p id="stapKloptTekst-5">Klopt de samenvatting hierboven? Dan ga je door. Anders pas je een antwoord aan.</p>
+          <div class="alert warn stap-melding" id="stapMelding-5" role="status" aria-live="polite" style="display:none"></div>
+          <p class="mini stap-bevestigd" id="stapBevStatus-5" role="status" aria-live="polite"></p>
+          <div class="row stap-acties">
+            <button type="button" class="btn btn-primary" id="stapJa-5" data-stap-ja="5">Ja, volgende stap</button>
+            <button type="button" class="btn" id="stapWijzig-5" data-stap-wijzig="5">Wijzig</button>
+          </div>
+        </div>
       </section>
 
       <!-- STAP 6: belasting -->
       <section id="stap-6" class="stap" aria-labelledby="stap-6-kop" hidden>
         <p class="eyebrow">Stap 6 van 7</p>
         <h1 id="stap-6-kop" tabindex="-1">Belasting</h1>
-        <p class="lead">We leggen je belastingkeuzes vast: btw, verhuurstatus en regime, ZFRR en sociale lasten. Wat je in eerdere stappen invulde, wordt hier meegenomen.</p>
+        <div class="card stap-doel"><h2 class="vraagkop">Dit gaan we doen</h2><p id="stapDoel-6">We leggen je belastingkeuzes vast (btw, verhuurstatus en regime, ZFRR en sociale lasten) op basis van wat je in eerdere stappen invulde.</p></div>
           <div class="alert warn" id="gate4" style="display:none"></div>
 
         <div class="card">
@@ -1107,6 +1199,22 @@
 <div id="socialResult" class="alert warn" aria-live="polite" style="margin-top:12px"></div>
 <p class="mini">Bronnen: <a href="https://entreprendre.service-public.gouv.fr/vosdroits/F39451" target="_blank" rel="noopener">Service Public, 6 november 2026</a> · <a href="https://www.impots.gouv.fr/particulier/questions/je-donne-un-bien-en-location-dois-je-payer-des-prelevements-sociaux" target="_blank" rel="noopener">DGFiP, 17 juli 2026</a>.</p></div>
         <div class="card ok" id="taxResult" aria-live="polite"></div>
+
+        <div class="card stap-gedaan" id="stapGedaan-6">
+          <h2 class="vraagkop">Dit hebben we gedaan</h2>
+          <div id="stapSamenv-6" aria-live="polite"></div>
+        </div>
+
+        <div class="card stap-klopt" id="stapKlopt-6">
+          <h2 class="vraagkop">Klopt dit?</h2>
+          <p id="stapKloptTekst-6">Klopt de samenvatting hierboven? Dan ga je door. Anders pas je een antwoord aan.</p>
+          <div class="alert warn stap-melding" id="stapMelding-6" role="status" aria-live="polite" style="display:none"></div>
+          <p class="mini stap-bevestigd" id="stapBevStatus-6" role="status" aria-live="polite"></p>
+          <div class="row stap-acties">
+            <button type="button" class="btn btn-primary" id="stapJa-6" data-stap-ja="6">Ja, volgende stap</button>
+            <button type="button" class="btn" id="stapWijzig-6" data-stap-wijzig="6">Wijzig</button>
+          </div>
+        </div>
       </section>
 
       <!-- STAP 7: dossier -->
@@ -1182,7 +1290,7 @@
     const x = Number.isFinite(n) ? n : 0;
     return "€ " + x.toLocaleString("nl-NL",{maximumFractionDigits:0});
   };
-  const SCHEMA = 3; // schemaversie van de opgeslagen toestand (sleutel blijft gitekompas_v1)
+  const SCHEMA = 4; // schemaversie van de opgeslagen toestand (sleutel blijft gitekompas_v1)
   const clamp = (n,min,max)=>Math.max(min,Math.min(max,n));
   // Bron van een prijs- of bezettingsaanname (stap 5): alleen een etiket, nooit een cijfer.
   const BRON_LABELS = {eigen_historie:"Eigen ervaring of eigen boekingen",vergelijking:"Vergelijkbare aanbieders in mijn omgeving",platform:"Boekingsplatform",aanname:"Aanname, nog niet onderbouwd"};
@@ -1675,7 +1783,9 @@
       occLow:25, occMid:40, occHigh:55,
       avgStayNights:5, blockDays:0, prijsBron:"", bezettingBron:"", confirmed:"no"
     },
-    hulp: { antw:{}, status:{}, notitie:{}, modus:"auto" }
+    hulp: { antw:{}, status:{}, notitie:{}, modus:"auto" },
+    // Stapbevestiging: een ISO-datum per stap die geen eigen vlag heeft (1, 2 en 6). Stap 3, 4 en 5 gebruiken de bestaande vlaggen project, financials en marketing .confirmed.
+    stappen: { bevestigd: {1:"",2:"",6:""} }
   };
 
   // --- DOM helpers ---
@@ -1687,46 +1797,52 @@
   const STAPPEN = [
     {nr:0,naam:"Voorblad",regel:"",doel:"",vragen:[]},
     {nr:1,naam:"Situatie",regel:"Waar woon je fiscaal en waar ben je sociaal verzekerd?",
-      doel:"We leggen vast in welk land je fiscaal woont, bij welk sociaal stelsel je verzekerd bent en wat er in je fiscale huishouden meetelt. Dat bepaalt welke regels later gelden.",
+      doel:"We leggen vast waar je fiscaal woont, bij welk sociaal stelsel je verzekerd bent en wat tot je fiscale huishouden hoort, want dat bepaalt welke regels later gelden.",
+      controle:"Klopt het dat dit je fiscale residentie, je sociaal stelsel en je huishouden zijn? Dan ga je door. Anders pas je een antwoord aan.",
       vragen:[
-        {letter:"a",kop:"Fiscale residentie",veldIds:["residentie"],hulpen:["c"]},
-        {letter:"b",kop:"Sociaal stelsel",veldIds:["sociaal"],hulpen:["d"]},
+        {letter:"a",kop:"Fiscale residentie",veldIds:["residentie"],hulpen:["c"],rijen:["c"]},
+        {letter:"b",kop:"Sociaal stelsel",veldIds:["sociaal"],hulpen:["d"],rijen:["d"]},
         {letter:"c",kop:"Fiscaal huishouden en inkomen",veldIds:["householdScope","otherIncome","worldIncome"],hulpen:[]}]},
     {nr:2,naam:"Exploitatie",regel:"Wat voor verhuur is het, is het geclassificeerd, waar ligt het en wanneer start je?",
       doel:"We bepalen wat voor verhuur het is, of het geclassificeerd is, waar het object ligt en wanneer je start.",
+      controle:"Klopt het type verhuur, de classificatie, de locatie en de start? Dan ga je door. Anders pas je een antwoord aan.",
       vragen:[
-        {letter:"a",kop:"Type activiteit",veldIds:["soort"],hulpen:["a"]},
-        {letter:"b",kop:"Officiële classificatie en groepsverhuur",veldIds:["classificatie","groep8"],hulpen:["b"]},
-        {letter:"c",kop:"Locatie",veldIds:["adres"],hulpen:[]},
-        {letter:"d",kop:"Start van de exploitatie",veldIds:["start","startjaar"],hulpen:[]}]},
+        {letter:"a",kop:"Type activiteit",veldIds:["soort"],hulpen:["a"],rijen:["a"]},
+        {letter:"b",kop:"Officiële classificatie en groepsverhuur",veldIds:["classificatie","groep8"],hulpen:["b"],rijen:["b"]},
+        {letter:"c",kop:"Locatie",veldIds:["adres"],hulpen:[],rijen:["locatie"]},
+        {letter:"d",kop:"Start van de exploitatie",veldIds:["start","startjaar"],hulpen:[],rijen:["dagen"]}]},
     {nr:3,naam:"Project",regel:"Hoe groot is het, hoeveel gebruik je zelf en hoe positioneer je het aanbod?",
       doel:"We leggen capaciteit, eigen gebruik en positionering vast, zodat prijs, kosten en kanalen daar later bij aansluiten.",
+      controle:"Kloppen capaciteit, eigen gebruik en exploitatieperiode? Dan ga je door. Anders pas je een antwoord aan.",
       vragen:[
         {letter:"a",kop:"Capaciteit en indeling",veldIds:["unitCount","pax","kamers","badkamers","jaarrond"],hulpen:[]},
         {letter:"b",kop:"Gebruiksmix",veldIds:["eigenGebruik","huurwaardeNacht"],hulpen:[]},
         {letter:"c",kop:"Positionering en kenmerken",veldIds:["strategieNote","zwembad","ev","toeg","huisdieren"],hulpen:[]}],
-      extra:["projectConfirmed"]},
+      extra:[]},
     {nr:4,naam:"Kosten en financiering",regel:"Wat kost het en hoe betaal je het?",
       doel:"We brengen in kaart wat het project kost en hoe je het financiert: investeringen, jaarlijkse kosten, financiering en afschrijving.",
+      controle:"Zijn de jaarlijkse kosten en de financiering gecontroleerd, ook de expliciete nulbedragen, en zijn kanaalkosten niet dubbel meegeteld? Dan ga je door.",
       vragen:[
         {letter:"a",kop:"Investeringen (CAPEX)",veldIds:["purchase","purchaseCosts","reserve","capexRenov","capexMeubilair","capexApp","capexZwembad"],hulpen:[]},
-        {letter:"b",kop:"Jaarlijkse kosten (OPEX)",veldIds:["opexEnergie","opexInternet","opexVerz","opexSchoon","opexOnderhoud","opexAdmin","opexCFE","opexOverig"],hulpen:[]},
-        {letter:"c",kop:"Financiering en afschrijving",veldIds:["finEigen","finLening","finRente","finJaren","depPct"],hulpen:["afschr"]}],
-      extra:["costsConfirmed"]},
+        {letter:"b",kop:"Jaarlijkse kosten (OPEX)",veldIds:["opexEnergie","opexInternet","opexVerz","opexSchoon","opexOnderhoud","opexAdmin","opexCFE","opexOverig"],hulpen:[],rijen:["kosten"]},
+        {letter:"c",kop:"Financiering en afschrijving",veldIds:["finEigen","finLening","finRente","finJaren","depPct"],hulpen:["afschr"],rijen:["afschr"]}],
+      extra:[]},
     {nr:5,naam:"Omzet",regel:"Welke prijs, welke bezetting en welke kanalen, en waar komt dat op gebaseerd?",
       doel:"We leggen vast welke prijs, bezetting en kanalen je verwacht, waar dat op gebaseerd is en welke omzet de berekening gebruikt.",
+      controle:"Zijn prijs, bezetting, beschikbaarheid en kanalenmix gecontroleerd? Dan ga je door. Anders pas je een antwoord aan.",
       vragen:[
-        {letter:"a",kop:"Prijs en bezetting",veldIds:["avgPrice","btwBasis","cleaningPerStay","prijsBron","prijsNotitie","occLow","occMid","occHigh","bezettingBron","bezettingNotitie","avgStayNights","blockDays"],hulpen:["prijs","bezetting"]},
+        {letter:"a",kop:"Prijs en bezetting",veldIds:["avgPrice","btwBasis","cleaningPerStay","prijsBron","prijsNotitie","occLow","occMid","occHigh","bezettingBron","bezettingNotitie","avgStayNights","blockDays"],hulpen:["prijs","bezetting"],rijen:["prijs","bezetting"]},
         {letter:"b",kop:"Kanalen",veldIds:["shareAirbnb","feeAirbnb","shareBooking","feeBooking","shareDirect","feeDirect"],hulpen:[]},
         {letter:"c",kop:"Omzet voor de berekening",veldIds:["omzetBron","omzet","kanaalKosten","omzetVorig","omzetVorig2"],hulpen:[]}],
-      extra:["marketingConfirmed"]},
+      extra:[]},
     {nr:6,naam:"Belasting",regel:"Welke btw, welk regime (LMNP of LMP, micro-BIC of réel), ZFRR en sociale lasten?",
-      doel:"We leggen je belastingkeuzes vast: btw, verhuurstatus en regime, ZFRR en sociale lasten. Wat je in eerdere stappen invulde, wordt hier meegenomen.",
+      doel:"We leggen je belastingkeuzes vast (btw, verhuurstatus en regime, ZFRR en sociale lasten) op basis van wat je in eerdere stappen invulde.",
+      controle:"Kloppen je belastingkeuzes? Dan ga je door naar je dossier. Anders pas je een antwoord aan.",
       vragen:[
-        {letter:"a",kop:"Btw",veldIds:[],hulpen:["btw"]},
-        {letter:"b",kop:"Verhuurstatus en regime",veldIds:["verhuurStatus","regime"],hulpen:["e","f"]},
-        {letter:"c",kop:"ZFRR",veldIds:["zfrrOk","zfrrYear","zfrrVoorwaarden","zfrrDiensten"],hulpen:["zfrr"]},
-        {letter:"d",kop:"Sociale lasten",veldIds:["socialMode"],hulpen:["d2"]}]},
+        {letter:"a",kop:"Btw",veldIds:[],hulpen:["btw"],rijen:["btw"]},
+        {letter:"b",kop:"Verhuurstatus en regime",veldIds:["verhuurStatus","regime"],hulpen:["e","f"],rijen:["e","f"]},
+        {letter:"c",kop:"ZFRR",veldIds:["zfrrOk","zfrrYear","zfrrVoorwaarden","zfrrDiensten"],hulpen:["zfrr"],rijen:["zfrr"]},
+        {letter:"d",kop:"Sociale lasten",veldIds:["socialMode"],hulpen:["d2"],rijen:["d2"]}]},
     {nr:7,naam:"Dossier",regel:"Je dossier: alles op één plek, met open punten, bronnen en cijfers.",
       doel:"Alles op één plek: samenvatting, beslissingen met status, aannames, cijfers, compliance en tijdlijn.",
       vragen:[],extra:["btnMairie","btnPrint"]}
@@ -1769,8 +1885,56 @@
     luister(fn){ if(W){ W.addEventListener("hashchange",fn); W.addEventListener("popstate",fn); } }
   };
 
-  // Voorlopige bevestiging per stap uit de bestaande invoer (pakket 2 vervangt dit door state.stappen).
+  // --- Stapbevestiging ---
+  // Eén bevestiging per stap. Stap 1, 2 en 6 hebben state.stappen.bevestigd; stap 3, 4 en 5 zetten de bestaande vlaggen (project, financials en marketing .confirmed), zodat hasTab2, hasTab3, marketingReady, revenueReady en fiscalGate ongewijzigd blijven werken.
+  const STAP_VLAG = {3:["project","confirmed"],4:["financials","confirmed"],5:["marketing","confirmed"]};
+  // Meldingen "teruggezet" per stap: alleen in dit venster (zoals resetMeldingen), en alleen bij de overgang van bevestigd naar niet bevestigd.
+  const stapMelding = {};
+  function stapBevestigd(n){
+    if(n===1||n===2||n===6) return !!state.stappen.bevestigd[n];
+    if(Object.hasOwn(STAP_VLAG,n)){ const [r,k]=STAP_VLAG[n]; return state[r][k]==="yes"; }
+    return false;
+  }
+  function stapWis(n){
+    if(n===1||n===2||n===6) state.stappen.bevestigd[n]="";
+    else if(Object.hasOwn(STAP_VLAG,n)){ const [r,k]=STAP_VLAG[n]; state[r][k]="no"; }
+  }
+  // "Ja, volgende stap": de bevestiging zelf wordt nooit geweigerd (zachte poorten); open beslissingen staan in Dit hebben we gedaan.
+  function stapBevestig(n){
+    n=stapNr(n);
+    if(n===null||n<1||n>6) return false;
+    if(n===1||n===2||n===6) state.stappen.bevestigd[n]=nowISO();
+    else { const [r,k]=STAP_VLAG[n]; applyInput(r,k,"yes"); }
+    delete stapMelding[n];
+    return true;
+  }
+  // Welke stappen waren bevestigd vóór een wijziging; daarna vergelijkt stapNaWijziging.
+  function stapWas(){ const w={}; for(let n=1;n<=6;n++) w[n]=stapBevestigd(n); return w; }
+  function vraagVanPad(pad){
+    for(const id of Object.keys(VELD_PAD)){
+      if(VELD_PAD[id]!==pad||!Object.hasOwn(VELD_STAP,id)) continue;
+      const n=VELD_STAP[id], q=STAPPEN[n].vragen.find(x=>x.veldIds.includes(id));
+      if(q) return {n,q,id};
+    }
+    return null;
+  }
+  const kopKlein = k=>/^[A-Z][a-z]/.test(k) ? k.charAt(0).toLowerCase()+k.slice(1) : k;
+  const eersteVeld = n=>{ const q=STAPPEN[n].vragen.find(x=>x.veldIds.length); return q?q.veldIds[0]:""; };
+  // Na elke inhoudelijke wijziging: een bevestigde stap waar het veld bij hoort gaat terug naar niet bevestigd, met één zichtbare melding op de plek van Klopt dit. Prijs- en bezettingsbron en notities zetten niets terug (bestaande regel in applyInput). Nooit stil, nooit bij elke toetsaanslag: de melding komt alleen bij de overgang.
+  function stapNaWijziging(pad,was){
+    const v=vraagVanPad(pad);
+    // Stap 3, 4 en 5 zetten hun vlag terug via de bestaande regels in applyInput (project, financials en marketing); velden van die stappen in een andere wortel (zoals btwBasis of de omzetbron) zetten niets terug, zodat de fiscale poort ongewijzigd blijft.
+    if(v&&(v.n===1||v.n===2||v.n===6)&&stapBevestigd(v.n)) stapWis(v.n);
+    for(let n=1;n<=6;n++){
+      if(!was[n]||stapBevestigd(n)) continue;
+      if(v&&v.n===n) stapMelding[n]={veld:v.id,knop:"Terug naar "+kopKlein(v.q.kop),reden:"Je hebt "+kopKlein(v.q.kop)+" gewijzigd na je bevestiging; controleer en bevestig opnieuw."};
+      else if(v) stapMelding[n]={veld:eersteVeld(n),knop:"Controleer stap "+n,reden:"Je hebt "+kopKlein(v.q.kop)+" gewijzigd in stap "+v.n+", waar deze stap op rust; controleer en bevestig opnieuw."};
+      else stapMelding[n]={veld:eersteVeld(n),knop:"Controleer stap "+n,reden:"Een eerdere keuze is gewijzigd na je bevestiging; controleer en bevestig opnieuw."};
+    }
+  }
+  // Stap klaar: bevestigd én de inhoud die de stap nodig heeft is er (stap 1 en 2: profiel en locatie; stap 3 tot en met 5: dezelfde voorwaarden als de poort).
   function stapKlaar(n,ctx){
+    if(!stapBevestigd(n)) return false;
     const c=state.context;
     switch(n){
       case 1: return !!(c.residentie && ["fr","eea","unknown"].includes(c.sociaal));
@@ -1778,7 +1942,7 @@
       case 3: return hasTab2();
       case 4: return hasTab3();
       case 5: return marketingReady() && revenueReady();
-      case 6: return (ctx||stapCtx()).gate.ok;
+      case 6: return true;
       default: return false;
     }
   }
@@ -1790,13 +1954,10 @@
       return JSON.stringify(state[r][k])!==JSON.stringify(STAND0[r][k]);
     }));
   }
-  // Open beslissing hoort bij de stap van de hulp (btw: stap 6), anders bij de stap van het veld.
-  function stapVanRij(r){
-    if(r.soort==="hulp"&&Object.hasOwn(HULP_STAP,r.id)) return HULP_STAP[r.id];
-    return Object.hasOwn(VELD_STAP,r.veldId) ? VELD_STAP[r.veldId] : null;
-  }
+  // Open beslissing hoort bij de stap van de rij (zie HULP_BESLUIT.stap).
+  function stapVanRij(r){ return Number.isInteger(r.stap) ? r.stap : null; }
   function stapCtx(){ const regels=besluitRegels(); return {regels,open:besluitOpen(regels),gate:fiscalGate()}; }
-  // De enige functie voor de status van een stap: ► huidig, ✓ klaar, ! open beslissing of melding, ○ nog niet begonnen. Het icoon is niet het enige teken: er staat altijd een tekstlabel naast.
+  // De enige functie voor de status van een stap: ► huidig, ✓ bevestigd zonder open beslissing, ! open beslissing, melding of gate-reden, ○ nog niet bevestigd. Het icoon is niet het enige teken: er staat altijd een tekstlabel naast.
   function stapStatus(n,ctx){
     ctx=ctx||stapCtx();
     if(n===huidig) return {k:"huidig",ico:"►",t:"huidig"};
@@ -1804,13 +1965,105 @@
     if(n===7){
       return [1,2,3,4,5,6].every(i=>stapKlaar(i,ctx)) ? {k:"klaar",ico:"✓",t:"compleet"} : {k:"nog",ico:"○",t:"nog niet compleet"};
     }
-    const klaar=stapKlaar(n,ctx), begonnen=klaar||stapBegonnen(n);
+    if(Object.hasOwn(stapMelding,n)) return {k:"open",ico:"!",t:"teruggezet, controleer"};
+    const klaar=stapKlaar(n,ctx), begonnen=stapBevestigd(n)||stapBegonnen(n);
     const open=ctx.open.filter(r=>stapVanRij(r)===n).length;
     const gate=ctx.gate.reasons.some(r=>GATE_STAP[r.code]===n);
     const melding=n===6&&(Object.hasOwn(resetMeldingen,"socialMode")||Object.hasOwn(resetMeldingen,"zfrrVoorwaarden"));
     if(begonnen&&(open||gate||melding)) return {k:"open",ico:"!",t:open?"open beslissing":melding?"teruggezet, controleer":"nog af te ronden"};
-    if(klaar) return {k:"klaar",ico:"✓",t:"klaar"};
-    return {k:"nog",ico:"○",t:begonnen?"bezig":"nog niet begonnen"};
+    if(klaar) return {k:"klaar",ico:"✓",t:"bevestigd"};
+    return {k:"nog",ico:"○",t:begonnen?"bezig, nog niet bevestigd":"nog niet begonnen"};
+  }
+  // --- Dit hebben we gedaan: per stap een samenvatting van de antwoorden, per vraag met statuslabel ---
+  // De statuslabels komen uit besluitRegels() (rijen met id) en besluitStatusVeld(); er is geen tweede statusberekening. Velden zonder eigen status (getallen, keuzes zonder statusveld) zijn Door gebruiker bevestigd zodra de stap bevestigd is, anders Aanname, en Nog onbekend als er niets is ingevuld.
+  const maandNl = m=>/^\d{4}-(0[1-9]|1[0-2])$/.test(m) ? MAANDEN[Number(m.slice(5))-1]+" "+m.slice(0,4) : "";
+  const jaNee = v=>v==="yes"?"Ja":"Nee";
+  const aantal = (x,een,meer)=>x+" "+(x===1?een:meer);
+  const pct = v=>Number(v).toLocaleString("nl-NL")+" procent";
+  // Extra regels per vraag (sleutel: stapnummer en letter) naast de beslissingsrijen. Regel: {naam, tekst, pad?, leeg?}; met pad komt de status van dat statusveld, met leeg: Nog onbekend.
+  const SAMEN_EXTRA = {
+    "1c":()=>{
+      const t=state.tax, r=[
+        {naam:"Jaaromzet omvat alle verhuurontvangsten van het huishouden",tekst:besluitWaarde("tax.householdScope"),pad:"tax.householdScope"},
+        {naam:"Overige beroepsinkomsten van het huishouden",tekst:t.otherIncome===null?"Nog niet ingevuld":fmtEUR(t.otherIncome),leeg:t.otherIncome===null}];
+      if(state.context.residentie==="non") r.push({naam:"Wereldinkomen (alleen voor scenario's)",tekst:fmtEUR(t.worldIncome)});
+      return r;
+    },
+    "2b":()=>[{naam:"Groepsverhuur (8 personen of meer)",tekst:jaNee(state.context.groep8)}],
+    "2d":()=>{
+      const c=state.context;
+      return [{naam:"Start van de exploitatie",tekst:c.start?maandNl(c.start):"Nog niet ingevuld",leeg:!c.start},
+        {naam:"Is dit het startjaar van de verhuur?",tekst:label("startjaar",state.tax.startjaar)}];
+    },
+    "3a":()=>{
+      const p=state.project;
+      return [{naam:"Capaciteit",tekst:aantal(p.unitCount,"verhuureenheid","verhuureenheden")+", "+aantal(p.pax,"persoon","personen")+", "+aantal(p.kamers,"kamer","kamers")+", "+aantal(p.badkamers,"badkamer","badkamers")+"; "+label("jaarrond",p.jaarrond).toLowerCase()}];
+    },
+    "3b":()=>{
+      const p=state.project, h=state.tax.huurwaardeNacht;
+      return [{naam:"Eigen gebruik",tekst:pct(p.eigenGebruik)+" van de nachten"},
+        {naam:"Huurwaarde per nacht bij eigen gebruik",tekst:h===null?"Niet ingevuld":fmtEUR(h),leeg:h===null}];
+    },
+    "3c":()=>{
+      const p=state.project;
+      return [{naam:"Kenmerken",tekst:"zwembad: "+jaNee(p.zwembad).toLowerCase()+"; laadpunt: "+jaNee(p.ev).toLowerCase()+"; toegankelijk: "+jaNee(p.toeg).toLowerCase()+"; huisdieren: "+jaNee(p.huisdieren).toLowerCase()},
+        {naam:"Notitie over de positionering",tekst:p.strategieNote?"Ingevuld":"Geen notitie",leeg:false}];
+    },
+    "4a":()=>{ const b=budgetCompute(); return [{naam:"Totale startbegroting",tekst:fmtEUR(b.total)+" (koopprijs "+fmtEUR(state.financials.purchase)+")"}]; },
+    "4b":()=>[{naam:"Jaarlijkse kosten voor alle eenheden samen",tekst:fmtEUR(sumOpexJaar())}],
+    "4c":()=>{
+      const f=state.financials;
+      return [{naam:"Financiering",tekst:"eigen middelen "+fmtEUR(f.finEigen)+(f.finLening>0?"; lening "+fmtEUR(f.finLening)+" tegen "+pct(f.finRente)+" over "+f.finJaren+" jaar":"; geen lening")}];
+    },
+    "5a":()=>{
+      const m=state.marketing;
+      return [{naam:"Gemiddelde prijs per nacht",tekst:fmtEUR(m.avgPrice)+" ("+label("btwBasis",state.tax.btwBasis).toLowerCase()+")"},
+        {naam:"Bezetting (conservatief, realistisch, optimistisch)",tekst:m.occLow+", "+m.occMid+" en "+m.occHigh+" procent"}];
+    },
+    "5b":()=>{
+      const m=state.marketing;
+      return [{naam:"Kanalen",tekst:"Airbnb "+pct(m.shareAirbnb)+", Booking "+pct(m.shareBooking)+", direct "+pct(m.shareDirect)}];
+    },
+    "5c":()=>{
+      const t=state.tax, rev=revenueCompute();
+      return [{naam:"Omzet voor de berekening",tekst:t.omzetBron?rev.label+(revenueReady()?": "+fmtEUR(rev.gross)+" per jaar":""):"Nog niet gekozen",leeg:!t.omzetBron}];
+    }
+  };
+  function stapSamenHtml(n,ctx){
+    ctx=ctx||stapCtx();
+    const gen=(leeg)=>leeg?"onbekend":(stapBevestigd(n)?"bevestigd":"aanname");
+    // Heet de regel hetzelfde als de kop van de vraag, dan staat alleen het antwoord er (geen herhaling).
+    const rij=(naam,tekst,code,kop)=>`<li><span class="sam-antw">${naam.toLowerCase()===String(kop).toLowerCase()?"":`<span class="muted">${escapeHtml(naam)}${/\?$/.test(naam)?"":":"}</span> `}<strong>${escapeHtml(tekst)}</strong></span> ${statusBadgeCode(code)}</li>`;
+    const open=ctx.open.filter(r=>stapVanRij(r)===n), gate=ctx.gate.reasons.filter(r=>GATE_STAP[r.code]===n);
+    let h="";
+    if(open.length||gate.length){
+      h+=`<div class="alert warn stap-open"><strong>Nog open in deze stap:</strong><ul>`+open.map(r=>`<li>${besluitKortHtml(r)}</li>`).join("")+gate.map(r=>`<li><strong>Niet vastgesteld:</strong> ${escapeHtml(r.text)}</li>`).join("")+`</ul></div>`;
+    }
+    STAPPEN[n].vragen.forEach(q=>{
+      const regels=(q.rijen||[]).map(id=>ctx.regels.find(r=>r.id===id)).filter(Boolean).map(r=>rij(r.naam,r.uitkomst.replace(/\.$/,""),r.status,q.kop));
+      const f=Object.hasOwn(SAMEN_EXTRA,n+q.letter)?SAMEN_EXTRA[n+q.letter]():[];
+      f.forEach(x=>regels.push(rij(x.naam,x.tekst,x.pad?besluitStatusVeld(x.pad):gen(!!x.leeg))));
+      if(!regels.length) return;
+      h+=`<h3 class="sam-kop">${q.letter}. ${escapeHtml(q.kop)}</h3><ul class="sam">${regels.join("")}</ul>`;
+    });
+    return h;
+  }
+  const kaderCache={};
+  function zetKader(id,html){ if(kaderCache[id]!==html){ $(id).innerHTML=html; kaderCache[id]=html; } }
+  function renderStapKaders(){
+    const ctx=stapCtx();
+    for(let n=1;n<=6;n++){
+      const st=STAPPEN[n];
+      if(kaderCache["doel"+n]!==st.doel){ $("stapDoel-"+n).textContent=st.doel; kaderCache["doel"+n]=st.doel; }
+      if(kaderCache["controle"+n]!==st.controle){ $("stapKloptTekst-"+n).textContent=st.controle; kaderCache["controle"+n]=st.controle; }
+      zetKader("stapSamenv-"+n,stapSamenHtml(n,ctx));
+      const m=Object.hasOwn(stapMelding,n)?stapMelding[n]:null, mel=$("stapMelding-"+n);
+      const mh=m?`<strong>Teruggezet:</strong> ${escapeHtml(m.reden)} <button type="button" class="btn" data-stap-terug="${escapeHtml(m.veld)}">${escapeHtml(m.knop)}</button>`:"";
+      if(kaderCache["mel"+n]!==mh){ mel.innerHTML=mh; kaderCache["mel"+n]=mh; }
+      mel.style.display=m?"block":"none";
+      const b=state.stappen.bevestigd[n], tekst=stapBevestigd(n)?"Je hebt deze stap bevestigd"+(b?" op "+datumNl(b):"")+".":"Deze stap is nog niet bevestigd.";
+      if(kaderCache["bev"+n]!==tekst){ $("stapBevStatus-"+n).textContent=tekst; kaderCache["bev"+n]=tekst; }
+    }
   }
   function bouwSchema(){
     if(schemaGebouwd) return; schemaGebouwd=true;
@@ -1878,7 +2131,16 @@
     }
   }
   $("app").addEventListener("click",e=>{
-    const b=e&&e.target&&e.target.closest?e.target.closest("[data-stap]"):null;
+    const t=e&&e.target&&e.target.closest?e.target:null;
+    if(!t) return;
+    // Klopt dit?: Ja bevestigt de stap en gaat door; Wijzig zet de focus op het eerste veld; de knop in de melding gaat terug naar het veld.
+    const ja=t.closest("[data-stap-ja]");
+    if(ja){ const n=Number(ja.dataset.stapJa); if(stapBevestig(n)) toonStap(n+1); return; }
+    const wz=t.closest("[data-stap-wijzig]");
+    if(wz){ const v=eersteVeld(Number(wz.dataset.stapWijzig)); if(v) naarVeld(v); return; }
+    const tr=t.closest("[data-stap-terug]");
+    if(tr){ if(tr.dataset.stapTerug) naarVeld(tr.dataset.stapTerug); return; }
+    const b=t.closest("[data-stap]");
     if(!b) return;
     toonStap(b.dataset.stap);
   });
@@ -1900,6 +2162,7 @@
   function applyInput(root,key,value){
     const previous=state[root][key];
     if(previous===value) return;
+    const was=stapWas();
     state[root][key]=value;
     if(["project","financials","marketing"].includes(root) && key!=="confirmed" && !["prijsBron","bezettingBron"].includes(key)) state[root].confirmed="no";
     if(root==="project" && ["unitCount","eigenGebruik","jaarrond"].includes(key)) state.marketing.confirmed="no";
@@ -1924,6 +2187,8 @@
       const act=activiteitUit(state.context.soort,state.context.classificatie);
       if(act!==state.context.activiteit) applyInput("context","activiteit",act);
     }
+    // Een bevestigde stap waar dit veld bij hoort gaat terug naar niet bevestigd, met één zichtbare melding (de bevestigingsvlaggen zelf zetten niets terug).
+    if(!(key==="confirmed"&&["project","financials","marketing"].includes(root))) stapNaWijziging(pad,was);
   }
   // Meldingen over waarden die door een wijziging elders zijn teruggevallen (alleen in dit venster; verdwijnen zodra de gebruiker het veld zelf weer kiest).
   const resetMeldingen={};
@@ -1995,9 +2260,6 @@
     });
   }
 
-  bind("projectConfirmed","project.confirmed");
-  bind("costsConfirmed","financials.confirmed");
-  bind("marketingConfirmed","marketing.confirmed");
   bind("omzetBron","tax.omzetBron");
   bind("socialMode","tax.socialMode");
   bind("householdScope","tax.householdScope");
@@ -2019,8 +2281,8 @@
     state.tax.zfrrOk="no";state.tax.zfrrVoorwaarden="unknown";state.tax.zfrrConfirmedV2=false;
   }
   $("adres").addEventListener("input", ()=>{
-    lookupSequence++; state.context.adres=$("adres").value;
-    clearLocation("adres"); $("banResult").style.display="none";renderAll();
+    lookupSequence++; const was=stapWas(); state.context.adres=$("adres").value;
+    clearLocation("adres"); stapNaWijziging("context.adres",was); $("banResult").style.display="none";renderAll();
   });
 
   // Stap 3
@@ -2092,7 +2354,7 @@
   // https://cartes.gouv.fr/aide/fr/guides-utilisateur/utiliser-les-services-de-la-geoplateforme/geocodage/
   $("btnBAN").addEventListener("click", async ()=>{
     const q=($("adres").value||"").trim(), box=$("banResult"), seq=++lookupSequence;
-    clearLocation("gemeentecontrole");renderAll();box.style.display="block";box.className="alert warn";
+    const was=stapWas();clearLocation("gemeentecontrole");stapNaWijziging("context.adres",was);renderAll();box.style.display="block";box.className="alert warn";
     if(!q){box.textContent="Vul een adres of postcode in.";return;}
     box.textContent="Zoeken via de IGN Géoplateforme…";
     try{
@@ -2155,7 +2417,7 @@
   });
 
   // --- Persistence ---
-  let saveFailed=false, migratedNotice=false, v2Notice=false;
+  let saveFailed=false, migratedNotice=false, v2Notice=false, stapNotice=false;
   function save(){
     try{ localStorage.setItem("gitekompas_v1", JSON.stringify({schema:SCHEMA, ...state})); saveFailed=false; }
     catch(e){ saveFailed=true; }
@@ -2193,11 +2455,31 @@
       });
       laadHulp(s.hulp);
       laadOpexKeuzes(s.financials);
+      laadStappen(s.stappen);
       migreerNaarV3(s.schema);
-      if(s.schema!==SCHEMA){ if(s.schema===2) v2Notice=true; else migratedNotice=true; }
+      if(s.schema!==SCHEMA){ if(s.schema===2) v2Notice=true; else if(s.schema!==3) migratedNotice=true; }
       if(!state.tax.zfrrConfirmedV2) state.tax.zfrrVoorwaarden="unknown";
       if(!state.context.confirmedAddress || state.context.confirmedAddress!==state.context.adres) clearLocation();
+      migreerNaarV4(s.schema,raw);
     }catch(e){}
+  }
+  // Stapbevestigingen: alleen stap 1, 2 en 6, alleen een ISO-datum (onbekende sleutels, ook __proto__, worden genegeerd).
+  function laadStappen(st){
+    if(!st||typeof st!=="object"||Array.isArray(st)) return;
+    const b=st.bevestigd;
+    if(!b||typeof b!=="object"||Array.isArray(b)) return;
+    [1,2,6].forEach(n=>{ if(Object.hasOwn(b,n)&&typeof b[n]==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(b[n])) state.stappen.bevestigd[n]=b[n]; });
+  }
+  // Migratie schema 2 en 3 naar 4. Eenmalig een kopie van de ruwe opgeslagen tekst onder gitekompas_v1_schema3 (alleen als die sleutel nog niet bestaat). De bestaande vlaggen project, financials en marketing .confirmed blijven; voor stap 1, 2 en 6 (die geen vlag hadden) geldt een stap als bevestigd waar de tool hem tot nu toe als klaar telde, zodat een terugkerende gebruiker niet alles opnieuw hoeft te bevestigen. Schema 1 (zonder schemaveld) blijft ongewijzigd: die gegevens moeten opnieuw bevestigd worden.
+  function migreerNaarV4(schema,raw){
+    if(schema===SCHEMA||typeof schema==="number"&&schema>SCHEMA) return;
+    try{ if(localStorage.getItem("gitekompas_v1_schema3")===null) localStorage.setItem("gitekompas_v1_schema3",raw); }catch(e){}
+    if(schema!==2&&schema!==3) return;
+    stapNotice=true;
+    const c=state.context, b=state.stappen.bevestigd, d=nowISO();
+    if(!b[1]&&c.residentie&&["fr","eea","unknown"].includes(c.sociaal)) b[1]=d;
+    if(!b[2]&&c.activiteit&&c.start&&hasLocation()) b[2]=d;
+    if(!b[6]&&fiscalGate().ok) b[6]=d;
   }
   // Antwoorden, statussen, notities en modus van de keuzehulp: alleen bekende sleutels met geldige waarden (onbekende sleutels, ook __proto__, worden genegeerd).
   function hulpAntwoordGeldig(sleutel,v){
@@ -2249,6 +2531,7 @@
     const box=$("storeNotice"), parts=[];
     if(migratedNotice) parts.push("Je eerdere gegevens zijn geladen; bevestig ze opnieuw. Ze komen uit een eerdere versie van de tool en zijn niet als gecontroleerd overgenomen.");
     if(v2Notice) parts.push("Er zijn keuzehulpen toegevoegd; controleer classificatie en kostenposten. Je gegevens en berekeningen zijn ongewijzigd.");
+    if(stapNotice) parts.push("De tool werkt nu in stappen met onderaan elke stap Klopt dit. Je gegevens en berekeningen zijn ongewijzigd; stappen die je al had afgerond staan als bevestigd. Een kopie van je eerdere gegevens staat in deze browser onder gitekompas_v1_schema3.");
     if(saveFailed) parts.push("Opslaan in deze browser is mislukt (bijvoorbeeld privévenster of volle opslag). Je gegevens blijven alleen in dit venster en zijn na sluiten of herladen weg.");
     box.innerHTML = parts.map(x=>"<strong>Let op:</strong> "+escapeHtml(x)).join("<br>");
     box.hidden = parts.length===0;
@@ -2889,7 +3172,7 @@
     $("hulpModus").checked=state.hulp.modus==="uit";
     $("dashOpen").innerHTML=besluitDashHtml(besluitRegels());
     const c=state.context;
-    const needs={1:!(c.residentie&&["fr","eea","unknown"].includes(c.sociaal)),2:!(c.activiteit&&c.start)||!hasLocation(),3:!hasTab2(),4:!hasTab3(),5:!marketingReady()||!revenueReady(),6:state.tax.socialMode===""};
+    const needs={1:!stapBevestigd(1)||!(c.residentie&&["fr","eea","unknown"].includes(c.sociaal)),2:!stapBevestigd(2)||!(c.activiteit&&c.start)||!hasLocation(),3:!hasTab2(),4:!hasTab3(),5:!marketingReady()||!revenueReady(),6:!stapBevestigd(6)||state.tax.socialMode===""};
     const orders={explore:[1,2,3,5,4,6],start:[1,2,3,4,5,6],operate:[1,2,4,3,5,6]};
     const copy={1:"Leg je fiscale residentie en sociaal stelsel vast.",2:"Leg het type activiteit, de locatie en de start vast.",3:"Bevestig capaciteit, eigen gebruik en positionering.",4:"Maak je begroting en controleer alle kosten.",5:"Controleer prijzen, bezetting en kanalen en kies een omzetbron.",6:"Controleer het fiscale en sociale regime.",7:"Bekijk je dossier."};
     nextStap=(orders[state.journey]||orders.explore).find(k=>needs[k])||7;
@@ -3166,7 +3449,7 @@
     else if(id==="zfrr"&&state.tax.zfrrOk!=="yes"){ status="nvt"; uitkomst="Alleen van belang als de zone via de officiële simulator is bevestigd. Nu rekent de tool zonder ZFRR-vrijstelling."; }
     else{
       status=besluitCombineer(b.velden.map(besluitStatusVeld));
-      uitkomst=b.velden.map(besluitWaarde).join("; ");
+      uitkomst=b.velden.map(pad=>besluitWaarde(pad)).join("; ");
       // Staat de fiscale poort door dit hulp-antwoord dicht (bijvoorbeeld btw Weet ik niet), dan is de beslissing nog onbekend, ook al staat het veld op de standaardwaarde.
       if(hulpPoortDicht(id)){ status="onbekend"; uitkomst="Niet vastgesteld: "+HULP[id].poort.tekst.replace(/ \(.*\)$/,"")+". Kies zelf een waarde in het veld"; }
       if(id==="f"&&state.tax.regime==="advise"){
@@ -4000,6 +4283,7 @@
     syncInputsFromState();
 
     renderNav();
+    renderStapKaders();
     renderContextCard();
     renderHulpen();
     renderResetMeldingen();
@@ -4018,9 +4302,6 @@
 
   function syncInputsFromState(){
     // Stap 1 en 2
-    $("projectConfirmed").value=state.project.confirmed;
-    $("costsConfirmed").value=state.financials.confirmed;
-    $("marketingConfirmed").value=state.marketing.confirmed;
     $("omzetBron").value=state.tax.omzetBron;
     $("socialMode").value=state.tax.socialMode;
     $("householdScope").value=state.tax.householdScope;

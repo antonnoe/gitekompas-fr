@@ -14,7 +14,7 @@ if(!script.includes(init))throw Error("test hook missing");
 const FIXTURE=new URL("./fixtures/bedragen-38ea2a0.json",import.meta.url);
 const SCHRIJF=process.argv.includes("--schrijf");
 // De stapfuncties bestaan pas vanaf pakket 1; in de momentopname-stand (38ea2a0) worden ze genegeerd.
-const STAPNAMEN=["STAPPEN","VELD_STAP","HULP_STAP","stapStatus","toonStap","TAB_NAAR_STAP","stapVanHash","huidigeStap","setTab"];
+const STAPNAMEN=["STAPPEN","VELD_STAP","HULP_STAP","stapStatus","toonStap","TAB_NAAR_STAP","stapVanHash","huidigeStap","setTab","stapBevestig","stapBevestigd","stapKlaar","stapMelding","stapSamenHtml","renderStapKaders"];
 const expose=script.replace(init,init+'\n  window.test={state,renderAll,applyInput,taxCompute,socialCompute,marketingCompute,cashflowCompute,revenueCompute,fiscalGate,regimeVergelijking,besluitRegels};\n'+STAPNAMEN.map(x=>'  try{window.test.'+x+'='+x+';}catch(e){}').join("\n"));
 
 const RealDate=Date;
@@ -191,6 +191,8 @@ try{
   const i=profielen().findIndex((p,x)=>{const {t}=boot();pas(t,p);return t.fiscalGate().ok});
   ok(i>=0,"er is een profiel met open poort");
   const {t}=boot();pas(t,profielen()[i]);
+  // Sinds pakket 2 telt een stap pas als klaar na Klopt dit: stap 1, 2 en 6 via state.stappen, stap 3 tot en met 5 via de bestaande vlaggen (door pas() gezet).
+  [1,2,6].forEach(n=>t.stapBevestig(n));
   const kinds=[1,2,3,4,5,6,7].map(n=>t.stapStatus(n));
   ok(kinds.every(x=>["klaar","open","huidig"].includes(x.k)&&["✓","!","►"].includes(x.ico)),"stapStatus: bevestigd profiel geeft ✓ of ! per stap: "+JSON.stringify(kinds.map(x=>x.k)));
   ok(kinds.slice(0,6).filter(x=>x.k==="klaar").length>=3,"stapStatus: minstens drie stappen klaar bij een bevestigd profiel");

@@ -130,7 +130,7 @@ const volledig=(t,sociaal="fr")=>{
   ok(el("storeNotice").innerHTML.includes("Je eerdere gegevens zijn geladen; bevestig ze opnieuw")&&el("storeNotice").hidden===false,"melding bij V1-gegevens");
   ok(t.state.tax.omzet===48000&&t.state.financials.purchase===100000&&t.state.project.unitCount===2,"V1-gegevens zijn geladen");
   ok(t.state.tax.zfrrVoorwaarden==="unknown"&&t.revenueCompute().label==="Onbevestigde voorbeeldomzet","V1 is niet als bevestigd overgenomen");
-  ok(JSON.parse(store.gitekompas_v1).schema===3,"opgeslagen toestand heeft schemaversie 3 (V8)");
+  ok(JSON.parse(store.gitekompas_v1).schema===4,"opgeslagen toestand heeft schemaversie 4");
   const again=boot({gitekompas_v1:store.gitekompas_v1});
   ok(again.el("storeNotice").hidden===true&&again.el("storeNotice").innerHTML==="","melding komt eenmalig: niet opnieuw bij schema 3");
   const f=boot({},{failSave:true});

@@ -59,15 +59,17 @@ try {
   // Project, kosten, marketing en omzetbron; startjaar juli van het huidige jaar: 184 dagen, 30% van 184 = 55 nachten x 100 = 5.500.
   await gaNaarStap(page, 3);
   await page.fill("#eigenGebruik", "0");
-  await page.selectOption("#projectConfirmed", "yes");
+  await page.click("#stapJa-3"); // Klopt dit? Ja zet de bestaande vlag en gaat naar stap 4
   await gaNaarStap(page, 4);
-  await page.selectOption("#costsConfirmed", "yes");
+  await page.click("#stapJa-4");
+  await gaNaarStap(page, 4);
   await gaNaarStap(page, 5);
   await page.fill("#avgPrice", "100");
   await page.fill("#occMid", "30");
   await page.fill("#shareAirbnb", "100"); await page.fill("#shareBooking", "0"); await page.fill("#shareDirect", "0");
   await page.fill("#feeAirbnb", "15");
-  await page.selectOption("#marketingConfirmed", "yes");
+  await page.click("#stapJa-5");
+  await gaNaarStap(page, 5);
   await page.selectOption("#omzetBron", "mid");
   await gaNaarStap(page, 2);
   ok((await page.locator("#startjaar").inputValue()) === "nee", "standaard Nee blijft staan tot de gebruiker kiest");
@@ -259,9 +261,9 @@ try {
     await px.click('#hulp-b-uitkomst [data-hulp-act="neem"]');
     ok((await px.locator("#classificatie").inputValue()) === "voorgenomen" && (await px.locator("#statusClassificatie").innerText()).includes("Voorgenomen"), "Neem over zet de classificatie op Voorgenomen met label" + tag);
     ok((await px.locator("#activiteitAfgeleid").innerText()).includes("Meublé non classé"), "de tool rekent met niet geclassificeerd bij voorgenomen" + tag);
-    // Persistentie: schema 3 met antwoorden en status; herladen houdt ze vast.
+    // Persistentie: schema 4 met antwoorden en status; herladen houdt ze vast.
     const bewaard = JSON.parse(await px.evaluate(k => localStorage.getItem(k), KEY));
-    ok(bewaard.schema === 3 && bewaard.context.soort === "meuble" && bewaard.context.classificatie === "voorgenomen" && bewaard.context.activiteit === "meuble_non" && bewaard.hulp.status["context.classificatie"] === "voorgenomen" && bewaard.hulp.antw["b.q1"] === "aangevraagd", "opgeslagen toestand: schema 3, soort, classificatie, status en antwoord" + tag);
+    ok(bewaard.schema === 4 && bewaard.context.soort === "meuble" && bewaard.context.classificatie === "voorgenomen" && bewaard.context.activiteit === "meuble_non" && bewaard.hulp.status["context.classificatie"] === "voorgenomen" && bewaard.hulp.antw["b.q1"] === "aangevraagd", "opgeslagen toestand: schema 3, soort, classificatie, status en antwoord" + tag);
     await px.reload();
     await gaNaarStap(px, 2);
     ok((await px.locator("#classificatie").inputValue()) === "voorgenomen" && await px.locator('#hulp-b [data-hulp-focus="b.q1.aangevraagd"]').count() === 1, "na herladen staan veld en vraag er nog" + tag);
@@ -491,7 +493,7 @@ try {
     const mt = await uit("mktResult");
     ok(mt.includes("Boekingen 2025 <b>x</b>") && await px.locator("#mktResult b", { hasText: "x" }).count() === 0, "notitie wordt als tekst getoond, niet als html" + tag);
     const prijsTxt = await px.locator("#hulp-prijs").innerText() + await px.locator("#hulp-bezetting").innerText();
-    ok(!/\d/.test(prijsTxt.replace(/Tab \d/g, "").replace(/gelezen \d+ \w+ \d{4}/g, "").replace(/F\d{5}|vérifié \d+-\d+-\d{4}|\d{4}/g, "")), "geen enkel cijfer in de uitleg over prijs en bezetting" + tag);
+    ok(!/\d/.test(prijsTxt.replace(/[Ss]tap \d/g, "").replace(/gelezen \d+ \w+ \d{4}/g, "").replace(/F\d{5}|vérifié \d+-\d+-\d{4}|\d{4}/g, "")), "geen enkel cijfer in de uitleg over prijs en bezetting" + tag);
     await geenScroll("Stap 5");
     await px.reload();
     const saved = await px.evaluate(k => JSON.parse(localStorage.getItem(k)), KEY);
@@ -520,7 +522,7 @@ try {
   await gaNaarStap(p2, 3);
   ok((await p2.locator("#contextCard img, #strategieCard img, #reportKV img, #sideStatus img").count()) === 0, "geen img-element uit opgeslagen waarden");
   ok((await p2.locator("#storeNotice").innerText()).includes("Je eerdere gegevens zijn geladen; bevestig ze opnieuw"), "V1-melding zichtbaar");
-  ok(JSON.parse(await p2.evaluate(k => localStorage.getItem(k), KEY)).schema === 3, "schemaversie 3 opgeslagen");
+  ok(JSON.parse(await p2.evaluate(k => localStorage.getItem(k), KEY)).schema === 4, "schemaversie 4 opgeslagen");
   await p2.reload();
   ok(!(await p2.locator("#storeNotice").isVisible()), "melding komt niet opnieuw");
 
@@ -800,6 +802,39 @@ try {
     ok(JSON.stringify(await huidig()) === '["stap-6"]', "onbekende hash laat de stap staan" + tag);
     await geenOverloop(" in stap 6" + tag);
     ok(erq.length === 0, "geen scriptfouten" + tag + ": " + erq.join("; "));
+    await cx.close();
+  }
+  // Stapkaders (pakket 2): Ja bevestigt en gaat door, een wijziging zet terug met één melding, Wijzig geeft focus; op 1280 en 390 px.
+  for (const [w, tag] of [[1280, " (1280 px)"], [390, " (390 px)"]]) {
+    const cx = await browser.newContext({ viewport: { width: w, height: 900 }, locale: "nl-NL" });
+    const px = await cx.newPage(); px.setDefaultTimeout(5000);
+    const erk = []; px.on("pageerror", e => erk.push(String(e)));
+    await px.route(/^(?!file:)/, r => r.abort());
+    await px.goto(url.href);
+    await gaNaarStap(px, 1);
+    ok(await px.locator("#stapSamenv-1").isVisible() && (await px.locator("#stap-1 h2", { hasText: "Dit gaan we doen" }).count()) === 1 && (await px.locator("#stap-1 h2", { hasText: "Klopt dit?" }).count()) === 1, "stap 1: Dit gaan we doen, Dit hebben we gedaan en Klopt dit?" + tag);
+    const grootte = await px.evaluate(() => ["stapJa-1", "stapWijzig-1"].map(i => { const r = document.getElementById(i).getBoundingClientRect(); return [r.width, r.height]; }));
+    ok(grootte.every(([bw, bh]) => bw >= 44 && bh >= 44), "Ja en Wijzig zijn minstens 44 px" + tag);
+    await px.selectOption("#residentie", "fr"); await px.selectOption("#sociaal", "fr");
+    await px.click("#stapJa-1");
+    await px.waitForFunction(() => !document.getElementById("stap-2").hidden);
+    ok((await px.evaluate(() => document.activeElement.id)) === "stap-2-kop", "Ja gaat naar stap 2 met focus op de kop" + tag);
+    ok(JSON.parse(await px.evaluate(k => localStorage.getItem(k), KEY)).stappen.bevestigd[1] !== "", "bevestiging van stap 1 opgeslagen" + tag);
+    await gaNaarStap(px, 1);
+    ok((await px.locator("#stapBevStatus-1").innerText()).startsWith("Je hebt deze stap bevestigd"), "stap 1 toont de bevestiging" + tag);
+    await px.selectOption("#residentie", "non");
+    ok(await px.locator("#stapMelding-1").isVisible() && (await px.locator("#stapMelding-1").innerText()).includes("Je hebt fiscale residentie gewijzigd na je bevestiging"), "wijziging zet terug met een zichtbare melding" + tag);
+    await px.selectOption("#sociaal", "eea");
+    ok((await px.locator("#stapMelding-1 strong").count()) === 1, "nog steeds één melding" + tag);
+    await px.click("#stapMelding-1 button");
+    ok((await px.evaluate(() => document.activeElement.id)) === "residentie", "de knop in de melding gaat terug naar het veld" + tag);
+    await px.click("#stapWijzig-1");
+    ok((await px.evaluate(() => document.activeElement.id)) === "residentie", "Wijzig zet de focus op het eerste veld" + tag);
+    await px.click("#stapJa-1");
+    await gaNaarStap(px, 1);
+    ok(!(await px.locator("#stapMelding-1").isVisible()), "opnieuw bevestigen haalt de melding weg" + tag);
+    ok(!(await px.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth)), "geen horizontale scroll in stap 1" + tag);
+    ok(erk.length === 0, "geen scriptfouten" + tag + ": " + erk.join("; "));
     await cx.close();
   }
 } finally {
