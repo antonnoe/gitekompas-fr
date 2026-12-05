@@ -275,6 +275,76 @@ try {
     await cm.close();
   }
 
+  // 3g. V9 (WP2): keuzehulp C (residentie), D (sociaal stelsel) en D2 (sociaal regime) op desktop en mobiel: toetsenbord, Niet vastgesteld, doorgifte alleen op klik.
+  for (const [w, h] of [[1280, 900], [390, 800]]) {
+    const cx = await browser.newContext({ viewport: { width: w, height: h }, locale: "nl-NL" }); const px = await cx.newPage(); px.setDefaultTimeout(5000);
+    const errx = []; px.on("pageerror", e => errx.push(String(e)));
+    await px.route(/^(?!file:)/, r => r.abort());
+    await px.goto(url.href);
+    const tag = " (" + w + " px)";
+    const focusKey = () => px.evaluate(() => document.activeElement && document.activeElement.getAttribute("data-hulp-focus"));
+    const geenScroll = async m => ok(await px.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), "geen horizontale scroll: " + m + tag);
+    ok(await px.locator('#residentie option[value="unknown"]').count() === 1, "residentie kent de keuze Niet vastgesteld" + tag);
+    for (const id of ["c", "d"]) ok(await px.locator("#hulp-" + id + " details").count() === 1 && !(await px.locator("#hulp-" + id + " details").evaluate(d => d.open)), "hulp " + id + " is native details en standaard dicht" + tag);
+    for (const id of ["hulp-c-uitkomst", "hulp-d-uitkomst", "hulp-d2-uitkomst"]) ok((await px.locator("#" + id).getAttribute("role")) === "status" && (await px.locator("#" + id).getAttribute("aria-live")) === "polite", id + " is een role=status vlak" + tag);
+    // Hulp C met het toetsenbord.
+    await px.focus("#hulp-c summary"); await px.keyboard.press("Enter");
+    ok(await px.locator("#hulp-c details").evaluate(d => d.open), "Enter opent hulp C" + tag);
+    await px.keyboard.press("Tab");
+    ok((await focusKey()) === "c.q1.ja", "Tab gaat naar het eerste keuzerondje van C" + tag);
+    await px.keyboard.press("Space");
+    ok(await px.locator('[data-hulp-focus="c.q1.ja"]').isChecked() && (await focusKey()) === "c.q1.ja", "Spatie kiest Ja en de focus blijft staan" + tag);
+    await px.keyboard.press("ArrowDown");
+    ok((await focusKey()) === "c.q1.nee" && await px.locator('[data-hulp-focus="c.q1.nee"]').isChecked(), "pijl omlaag kiest Nee, focus blijft staan" + tag);
+    ok(await px.locator("#hulp-c fieldset").count() === 4 && await px.locator("#hulp-c fieldset legend").count() === 4, "Nee op foyer toont de vraag over het verblijf: vier vragen met legend" + tag);
+    await px.check('[data-hulp-focus="c.q1.weet_niet"]');
+    const ck = px.locator("#hulp-c-uitkomst"); let ct = await ck.innerText();
+    ok(ct.includes("Niet vastgesteld") && ct.includes("geen gunstige aanname") && !/€\s?\d/.test(ct), "Weet ik niet: Niet vastgesteld, geen voorstel, geen bedragen: " + ct.replace(/\n/g, " ").slice(0, 90) + tag);
+    ok((await px.locator("#residentie").inputValue()) === "", "antwoorden vullen de residentie niet in zonder klik" + tag);
+    const maten = await px.evaluate(() => ({ btn: document.querySelector('#hulp-c-uitkomst [data-hulp-act="neem"]').getBoundingClientRect().height, opt: document.querySelector("#hulp-c .opt").getBoundingClientRect().height }));
+    ok(maten.btn >= 44 && maten.opt >= 44, "knoppen en keuzerondjes minstens 44 px hoog" + tag);
+    await geenScroll("hulp C");
+    await px.click('#hulp-c-uitkomst [data-hulp-act="neem"]');
+    ok((await px.locator("#residentie").inputValue()) === "unknown" && (await px.evaluate(() => document.activeElement.id)) === "residentie", "Neem over zet residentie op Niet vastgesteld en de focus op het veld" + tag);
+    ok((await px.locator("#statusResidentie").innerText()).includes("Nog onbekend"), "statuslabel Nog onbekend naast residentie" + tag);
+    // Doorgifte non: Voorlopige inschatting met aanname.
+    for (const q of ["c.q1.nee", "c.q2.nee", "c.q3.nee", "c.q4.nee"]) await px.check('[data-hulp-focus="' + q + '"]');
+    ct = await ck.innerText();
+    ok(ct.includes("Voorlopige inschatting: niet-resident") && ct.includes("Aanname"), "geen Frans criterium: voorlopige inschatting niet-resident, label Aanname" + tag);
+    ok((await px.locator("#residentie").inputValue()) === "unknown", "residentie blijft Niet vastgesteld tot de klik" + tag);
+    await px.click('#hulp-c-uitkomst [data-hulp-act="neem"]');
+    ok((await px.locator("#residentie").inputValue()) === "non" && (await px.locator("#statusResidentie").innerText()).includes("Aanname"), "na klik: Niet-resident met label Aanname" + tag);
+    // Hulp D met het toetsenbord.
+    await px.focus("#hulp-d summary"); await px.keyboard.press("Enter"); await px.keyboard.press("Tab");
+    ok((await focusKey()) === "d.q1.fr", "Tab naar het eerste keuzerondje van D" + tag);
+    for (const q of ["d.q1.fr", "d.q2.geen", "d.q3.nee", "d.q5.fr"]) await px.check('[data-hulp-focus="' + q + '"]');
+    const dk = px.locator("#hulp-d-uitkomst"), dt = await dk.innerText();
+    ok(dt.includes("Voorlopige inschatting: Frans stelsel") && dt.includes("1. Bestaande verzekering") && dt.includes("2. Mogelijke verzekeringsplicht") && dt.includes("nog te verifiëren"), "D: voorlopig, twee onderdelen, EU-regels nog te verifiëren: " + dt.replace(/\n/g, " ").slice(0, 100) + tag);
+    ok((await px.locator("#sociaal").inputValue()) === "", "D vult het sociaal stelsel niet in zonder klik" + tag);
+    await geenScroll("hulp D");
+    await px.click('#hulp-d-uitkomst [data-hulp-act="neem"]');
+    ok((await px.locator("#sociaal").inputValue()) === "fr" && (await px.locator("#statusSociaal").innerText()).includes("Aanname"), "na klik: sociaal stelsel Frans met label Aanname" + tag);
+    // Niet vastgesteld in de rest van de tool: contextkaart en Tab 4.
+    await px.selectOption("#residentie", "unknown");
+    await px.selectOption("#soort", "cdh"); await px.fill("#start", "2025-03");
+    const kaart = await px.locator("#contextCard").innerText();
+    ok(kaart.includes("Residentie: Niet vastgesteld") && kaart.includes("geen belasting- of sociale bedragen"), "contextkaart: residentie Niet vastgesteld met waarschuwing" + tag);
+    await px.click('[data-tab="t4"]');
+    const t4 = await px.locator("#taxResult").innerText();
+    ok(t4.includes("Niet vastgesteld") && t4.includes("fiscale residentie is niet vastgesteld"), "Tab 4: Niet vastgesteld met reden residentie" + tag);
+    // D2 in Tab 4.
+    ok(await px.locator("#hulp-d2 details").count() === 1, "hulp D2 staat in Tab 4" + tag);
+    await px.focus("#hulp-d2 summary"); await px.keyboard.press("Enter"); await px.keyboard.press("Tab");
+    ok((await focusKey()) === "d2.q1.ja", "Tab naar het eerste keuzerondje van D2" + tag);
+    await px.keyboard.press("Space");
+    const d2t = await px.locator("#hulp-d2-uitkomst").innerText();
+    ok(d2t.includes("Niet vastgesteld") && d2t.includes("profiel"), "D2 met onvolledig profiel: Niet vastgesteld, eerst het profiel afronden" + tag);
+    ok((await px.locator("#socialMode").inputValue()) === "", "D2 vult het sociaal regime niet in zonder klik" + tag);
+    await geenScroll("hulp D2");
+    ok(errx.length === 0, "geen scriptfouten in de keuzehulpen C en D" + tag + ": " + errx.join("; "));
+    await cx.close();
+  }
+
   // 4. localStorage met XSS-payload en schema ontbreekt (V1).
   const ctx2 = await browser.newContext(); const p2 = await ctx2.newPage(); p2.setDefaultTimeout(5000);
   const errors2 = [];

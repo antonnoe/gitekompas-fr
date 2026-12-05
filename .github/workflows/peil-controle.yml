@@ -34,6 +34,8 @@ jobs:
         run: node tests/v7.test.mjs
       - name: V8 regressiecontroles (keuzehulp A en B, schema 3, migratie, classificatie)
         run: node tests/v8.test.mjs
+      - name: V9 regressiecontroles (keuzehulp C en D, residentie Niet vastgesteld, sociaal regime)
+        run: node tests/v9.test.mjs
       - name: Playwright installeren (Chromium)
         run: |
           npm install --no-save playwright@1.63.0
