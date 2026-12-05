@@ -44,6 +44,10 @@ jobs:
         run: node tests/v12.test.mjs
       - name: V14 regressiecontroles (hulpen dicht, zijstap, startantwoord, meldingen bij reset, startjaarknop, open beslissingen)
         run: node tests/v14.test.mjs
+      - name: V15 regressiecontroles (één invoerplek per keuzehulp, Gebruik dit, migratie van eerdere antwoorden)
+        run: node tests/v15.test.mjs
+      - name: V16 regressiecontroles (controlelijsten als invoer, afleiding ZFRR, migratie, links)
+        run: node tests/v16.test.mjs
       - name: Stappen (bedragen byte-identiek aan de momentopname, schil en navigatie)
         run: node tests/stappen.test.mjs
       - name: Stapkaders (vier vaste delen, stapbevestiging, terugzetten, schema 4 met migratie)
