@@ -419,28 +419,29 @@
         <button type="button" class="journey-choice" data-journey="operate" aria-pressed="false"><strong>Ik exploiteer al een gîte</strong>Opbrengst, kosten en verbeterkansen.</button>
       </div>
       <h2>Jouw exploitatiescenario</h2>
-      <div id="dashMetrics" class="dash-grid"></div>
-      <div id="dashNote" class="mini muted"></div>
+      <div id="dashMetrics" class="dash-grid" aria-live="polite"></div>
+      <div id="dashNote" class="mini muted" aria-live="polite"></div>
       <div class="alert dash-next"><p id="dashNext"></p><button id="dashGo" class="btn btn-primary" type="button">Volgende stap</button></div>
     </section>
     <nav class="tabs no-print" role="tablist" aria-label="Modules">
-      <button class="tab" role="tab" aria-selected="true" data-tab="t1"><span class="st todo" id="st1">1</span> Profiel</button>
-      <button class="tab" role="tab" aria-selected="false" data-tab="t2"><span class="st todo" id="st2">2</span> Strategie</button>
-      <button class="tab" role="tab" aria-selected="false" data-tab="t3"><span class="st todo" id="st3">3</span> Financiën</button>
-      <button class="tab" role="tab" aria-selected="false" data-tab="t4"><span class="st todo" id="st4">4</span> Fiscaal</button>
-      <button class="tab" role="tab" aria-selected="false" data-tab="t5"><span class="st todo" id="st5">5</span> Marketing</button>
-      <button class="tab" role="tab" aria-selected="false" data-tab="t6"><span class="st todo" id="st6">6</span> Compliance</button>
-      <button class="tab" role="tab" aria-selected="false" data-tab="t7"><span class="st todo" id="st7">7</span> Rapport</button>
+      <button class="tab" role="tab" id="tab-t1" aria-controls="t1" aria-selected="true" tabindex="0" data-tab="t1"><span class="st todo" id="st1">1</span> Profiel</button>
+      <button class="tab" role="tab" id="tab-t2" aria-controls="t2" aria-selected="false" tabindex="-1" data-tab="t2"><span class="st todo" id="st2">2</span> Strategie</button>
+      <button class="tab" role="tab" id="tab-t3" aria-controls="t3" aria-selected="false" tabindex="-1" data-tab="t3"><span class="st todo" id="st3">3</span> Financiën</button>
+      <button class="tab" role="tab" id="tab-t4" aria-controls="t4" aria-selected="false" tabindex="-1" data-tab="t4"><span class="st todo" id="st4">4</span> Fiscaal</button>
+      <button class="tab" role="tab" id="tab-t5" aria-controls="t5" aria-selected="false" tabindex="-1" data-tab="t5"><span class="st todo" id="st5">5</span> Marketing</button>
+      <button class="tab" role="tab" id="tab-t6" aria-controls="t6" aria-selected="false" tabindex="-1" data-tab="t6"><span class="st todo" id="st6">6</span> Compliance</button>
+      <button class="tab" role="tab" id="tab-t7" aria-controls="t7" aria-selected="false" tabindex="-1" data-tab="t7"><span class="st todo" id="st7">7</span> Rapport</button>
     </nav>
 
     <div class="content">
       <section class="main" id="main">
         <!-- TAB 1 -->
-        <div id="t1" class="tabpane" role="tabpanel">
+        <div id="t1" class="tabpane" role="tabpanel" aria-labelledby="tab-t1" tabindex="0">
           <h2>Tab 1 — Profiel & Activiteit</h2>
           <p class="muted">Leg de context vast. Dit bepaalt de rest van de logica. Je kunt later terugkomen om dit te verbeteren.</p>
 
           <div class="alert warn" id="gate1" style="display:none"></div>
+          <p class="mini muted" id="privacyLine"></p>
 
           <div class="card">
             <h3>1) Wie ben je in fiscaal opzicht?</h3>
@@ -504,7 +505,7 @@
             <div class="row">
               <div style="min-width:260px">
                 <label for="adres">Adres of postcode</label>
-                <input id="adres" placeholder="Bijv. 24400 Ribérac of straat + plaats" />
+                <input id="adres" placeholder="Bijv. 24600 Ribérac of straat + plaats" />
               </div>
               <div style="flex:0 0 220px; align-self:flex-end">
                 <button class="btn btn-primary" type="button" id="btnBAN">Controleer gemeente</button>
@@ -525,7 +526,7 @@
         </div>
 
         <!-- TAB 2 -->
-        <div id="t2" class="tabpane" role="tabpanel" style="display:none">
+        <div id="t2" class="tabpane" role="tabpanel" aria-labelledby="tab-t2" tabindex="0" style="display:none">
           <h2>Tab 2 — Project & Positionering</h2>
           <p class="muted">Maak je aanbod concreet: capaciteit, gebruiksmix en onderscheidend vermogen. Dit voedt marketing en financiële scenario’s.</p>
 
@@ -624,7 +625,7 @@
         </div>
 
         <!-- TAB 3 -->
-        <div id="t3" class="tabpane" role="tabpanel" style="display:none">
+        <div id="t3" class="tabpane" role="tabpanel" aria-labelledby="tab-t3" tabindex="0" style="display:none">
           <h2>Tab 3 — Financiën: investeringen, kosten, financiering</h2>
           <p class="muted">Vul minimaal je jaarlijkse kosten in. De fiscale tab gebruikt dit om “réel” realistisch te benaderen.</p>
 
@@ -657,7 +658,7 @@
               </div>
             </div>
 
-            <div class="alert" id="budgetSummary" style="margin-top:12px"></div>
+            <div class="alert" id="budgetSummary" aria-live="polite" style="margin-top:12px"></div>
             <details class="help">
               <summary>Fiscale nuance</summary>
               <div class="muted">
@@ -667,7 +668,8 @@
           </div>
 
           <div class="card">
-            <h3>3B) Jaarlijkse kosten (OPEX)</h3>
+            <h3>3B) Jaarlijkse kosten voor alle verhuureenheden samen (OPEX)</h3>
+            <p class="mini">Vul het totaal voor alle eenheden samen in, niet het bedrag per eenheid.</p>
             <div class="grid2">
               <div><label for="opexEnergie">Energie/water</label><input id="opexEnergie" type="number" min="0" step="50" value="0"></div>
               <div><label for="opexInternet">Internet/telefoon</label><input id="opexInternet" type="number" min="0" step="10" value="0"></div>
@@ -679,7 +681,7 @@
               <div><label for="opexOverig">Overig</label><input id="opexOverig" type="number" min="0" step="50" value="0"></div>
             </div>
 
-            <div class="alert" id="opexSummary" style="margin-top:12px"></div>
+            <div class="alert" id="opexSummary" aria-live="polite" style="margin-top:12px"></div>
             <p class="mini">Neem ook taxe foncière, eventuele taxe d’habitation en overige terugkerende uitgaven mee onder Overig. Kanaalkosten die je in Tab 4 of 5 apart laat berekenen, hier niet opnieuw opnemen. Inkomstenbelasting en sociale heffingen blijven buiten deze kostenberekening.</p>
           </div>
 
@@ -692,7 +694,7 @@
               <div><label for="finJaren">Looptijd (jaren)</label><input id="finJaren" type="number" min="1" step="1" value="20"></div>
             </div>
 
-            <div class="alert" id="finSummary" style="margin-top:12px"></div>
+            <div class="alert" id="finSummary" aria-live="polite" style="margin-top:12px"></div>
             <label for="costsConfirmed">Zijn jaarlijkse kosten en financiering gecontroleerd, ook expliciete nulbedragen?</label><select id="costsConfirmed"><option value="no">Nog niet bevestigd</option><option value="yes">Ja, zonder dubbeltelling van kanaalkosten</option></select>
 
             <details class="help">
@@ -705,11 +707,13 @@
         </div>
 
         <!-- TAB 4 -->
-        <div id="t4" class="tabpane" role="tabpanel" style="display:none">
+        <div id="t4" class="tabpane" role="tabpanel" aria-labelledby="tab-t4" tabindex="0" style="display:none">
           <h2>Tab 4 — Fiscaal (micro vs réel) — indicatief</h2>
           <p class="muted">Deze tool werkt met eenvoudige regels en jouw kosteninput. Voor aangifte-zekerheid blijft een accountant leidend.</p>
 
           <div class="alert warn" id="gate4" style="display:none"></div>
+
+          <div class="card" id="btwBox" aria-live="polite"></div>
 
           <div class="card">
             <h3>Omzet & regime</h3>
@@ -738,7 +742,7 @@
                   <option value="start">Ja, dit is het startjaar</option>
                   <option value="na">Nee, het jaar na het startjaar</option>
                 </select>
-                <div class="alert warn" id="startjaarWarn" style="display:none;margin-top:8px"></div>
+                <div class="alert warn" id="startjaarWarn" aria-live="polite" style="display:none;margin-top:8px"></div>
               </div>
               <div>
                 <label for="verhuurStatus">Verhuurstatus</label>
@@ -804,7 +808,7 @@
                 </select>
               </div>
             </div>
-            <div class="alert" id="zfrrNote"></div>
+            <div class="alert" id="zfrrNote" aria-live="polite"></div>
           </div>
 
           <div class="card">
@@ -827,18 +831,18 @@
 <p class="mini">Micro-BIC (belasting) en micro-social (Urssaf) zijn verschillende regimes. De berekening is beperkt tot bevestigde, enkelvoudige verhuursituaties; geen automatische vaststelling van grensoverschrijdende verzekeringsplicht.</p>
 <label for="householdScope">Omvat de gekozen jaaromzet alle gemeubileerde verhuurontvangsten van het fiscale huishouden, in deze ene activiteit?</label>
 <select id="householdScope"><option value="no">Nee / onbekend</option><option value="yes">Ja</option></select>
-<label for="otherIncome">Overig relevant inkomen van het fiscale huishouden voor LMP-toets (jaarlijks netto belastbaar, incl. pensioen waar toepasselijk)</label>
+<label for="otherIncome">Overige beroepsinkomsten van het fiscale huishouden (salaris, winst uit onderneming, vrij beroep; art. 155 IV CGI)</label>
 <input id="otherIncome" type="number" min="0" step="100" placeholder="Onbekend = leeg; geen inkomen = 0">
 <p class="mini">Voor niet-residenten omvat de toets sinds 2026 ook de toepasselijke inkomsten die in de woonstaat aan inkomstenbelasting zijn onderworpen. <a href="https://bofip.impots.gouv.fr/bofip/14962-PGP.html/ACTU-2026-00029" target="_blank" rel="noopener">BOFiP, 15 april 2026</a>.</p>
 <label for="socialMode">Bevestigd toepasselijk sociaal regime voor deze verhuuractiviteit</label>
 <select id="socialMode"><option value="">Nog te bepalen</option><option value="patrimoine">Geen cotisations; prélèvements sociaux op verhuurinkomen</option><option value="micro">Franse micro-social aangesloten (classé / chambre d’hôtes)</option><option value="other">Ander / complex regime (Urssaf of adviseur raadplegen)</option></select>
-<div id="socialResult" class="alert warn" style="margin-top:12px"></div>
+<div id="socialResult" class="alert warn" aria-live="polite" style="margin-top:12px"></div>
 <p class="mini">Bronnen: <a href="https://entreprendre.service-public.gouv.fr/vosdroits/F39451" target="_blank" rel="noopener">Service Public, 6 november 2026</a> · <a href="https://www.impots.gouv.fr/particulier/questions/je-donne-un-bien-en-location-dois-je-payer-des-prelevements-sociaux" target="_blank" rel="noopener">DGFiP, 17 juli 2026</a>.</p></div>
-          <div class="card ok" id="taxResult"></div>
+          <div class="card ok" id="taxResult" aria-live="polite"></div>
         </div>
 
         <!-- TAB 5 -->
-        <div id="t5" class="tabpane" role="tabpanel" style="display:none">
+        <div id="t5" class="tabpane" role="tabpanel" aria-labelledby="tab-t5" tabindex="0" style="display:none">
           <h2>Tab 5 — Marketing & kanalen (scenario’s)</h2>
           <p class="muted">Hier dwing je scenario-denken af: bezetting en prijs zijn nooit “één waarheid”.</p>
 
@@ -893,10 +897,16 @@
                 <input id="avgPrice" type="number" min="0" step="1" value="120">
               </div>
               <div>
+                <label for="btwBasis">Prijzen en omzet zijn</label>
+                <select id="btwBasis"><option value="excl">excl. btw (standaard)</option><option value="incl">incl. btw</option></select>
+              </div>
+              <div>
                 <label for="cleaningPerStay">Schoonmaak per verblijf (€) (optioneel)</label>
                 <input id="cleaningPerStay" type="number" min="0" step="5" value="0">
               </div>
             </div>
+
+            <div id="btwWarn" aria-live="polite"></div>
 
             <div class="grid2">
               <div><label for="occLow">Bezetting conservatief (%)</label><input id="occLow" type="number" min="0" max="100" step="1" value="25"></div>
@@ -911,11 +921,11 @@
           </div>
 
           <div class="card"><label for="marketingConfirmed">Zijn prijs, bezetting, beschikbaarheid en kanalenmix gecontroleerd?</label><select id="marketingConfirmed"><option value="no">Nog niet bevestigd</option><option value="yes">Ja, gecontroleerde scenario-aannames</option></select><p class="mini">Kies in Tab 4 welk scenario als omzetbron dient. Kanaalkosten worden dan automatisch meegenomen.</p></div>
-          <div class="card ok" id="mktResult"></div>
+          <div class="card ok" id="mktResult" aria-live="polite"></div>
         </div>
 
         <!-- TAB 6 -->
-        <div id="t6" class="tabpane" role="tabpanel" style="display:none">
+        <div id="t6" class="tabpane" role="tabpanel" aria-labelledby="tab-t6" tabindex="0" style="display:none">
           <h2>Tab 6 — Compliance & tijdlijn</h2>
           <p class="muted">Dynamische checklist op basis van jouw profiel. Dit is geen juridisch advies; het helpt je niets te vergeten.</p>
 
@@ -934,7 +944,7 @@
         </div>
 
         <!-- TAB 7 -->
-        <div id="t7" class="tabpane" role="tabpanel" style="display:none">
+        <div id="t7" class="tabpane" role="tabpanel" aria-labelledby="tab-t7" tabindex="0" style="display:none">
           <h2 class="no-print">Rapport (print/PDF)</h2>
           <p class="muted no-print">Dit rapport bundelt jouw aannames en uitkomsten. Gebruik “Print / PDF” bovenaan voor een professioneel dossier.</p>
 
@@ -1020,9 +1030,17 @@
     context:{residentie:["","fr","non"],sociaal:["","fr","eea","unknown"],activiteit:["","meuble_non","meuble_classe","cdh","own_home"],groep8:["no","yes"]},
     project:{jaarrond:["seasonal","mixed","yearround"],zwembad:["no","yes"],ev:["no","yes"],toeg:["no","yes"],huisdieren:["no","yes"],confirmed:["no","yes"]},
     financials:{confirmed:["no","yes"]},
-    tax:{regime:["advise","micro","reel"],omzetBron:["","manual","low","mid","high"],socialMode:["","patrimoine","micro","other"],householdScope:["no","yes"],startjaar:["nee","start","na"],status:["lmnp","lmp"],zfrrOk:["no","yes"],zfrrDiensten:["no","yes"],zfrrVoorwaarden:["unknown","yes","no"],zfrrYear:[1,6,7,8,9]},
+    tax:{regime:["advise","micro","reel"],omzetBron:["","manual","low","mid","high"],socialMode:["","patrimoine","micro","other"],householdScope:["no","yes"],startjaar:["nee","start","na"],status:["lmnp","lmp"],zfrrOk:["no","yes"],zfrrDiensten:["no","yes"],zfrrVoorwaarden:["unknown","yes","no"],zfrrYear:[1,6,7,8,9],btwBasis:["excl","incl"]},
     marketing:{confirmed:["no","yes"]}
   };
+  const PRIVACY_TEKST = "Privacy: je gegevens blijven in je browser; je adres gaat naar de Franse adresdienst data.geopf.fr (de gemeentecode naar het DILA-annuaire bij de mairie-opzoeking); de lettertypen komen van Google Fonts.";
+  // Btw (GK-002). De tool rekent geen btw; de regel staat vast. De drempel van 80.000 euro voor de extra waarschuwing is een eigen signaalgrens onder de franchise voor logies, geen wettelijke waarde.
+  const BTW_REGEL = "Btw: para-hôtellerie (minstens 3 van de 4 diensten: ontbijt, dagelijkse schoonmaak, linnen, receptie) is btw-plichtig, tegen 10%. Franchise: logies 85.000 euro (93.500), diensten 37.500 euro (41.250), ongewijzigd in 2026. Btw is niet gemodelleerd. Bronnen: BOI-TVA-CHAMP-10-10-50-20 en Service-Public F21746.";
+  const BTW_SIGNAAL_OMZET = 80000;
+  const BTW_INCL_TEKST = "Je hebt gekozen voor prijzen en omzet incl. btw. De tool rekent de btw niet uit: micro-BIC en réel rekenen met omzet excl. btw. De omzet en alle uitkomsten hierna zijn dan te hoog. Reken de prijzen zelf om naar excl. btw.";
+  const BTW_OPVALLEND_TEKST = "Let op, btw: bij hotelachtige diensten (ZFRR) of een omzet vanaf € 80.000 zit je dicht bij of boven de btw-franchise voor logies. De tool rekent de btw niet uit; laat de btw-plicht en het tarief door een comptable vaststellen.";
+  const NIETRES_REGEL = "Je aangifte in je woonstaat is apart nodig en niet gemodelleerd; de Franse inkomsten tellen daar mee voor het tarief (verdrag Nederland-Frankrijk art. 6 en 24 A; verdrag België-Frankrijk art. 3 en 19 A).";
+  const ZFRR_EXTRA = "Let op: bij gewone FRR is de vrijstelling gebonden aan het réel-regime dat bij de oprichting is gekozen (BOI-BIC-CHAMP-80-10-75-10 § 80). De de-minimisregel (verordening EU 2023/2831) geldt (BOI-BIC-CHAMP-80-10-75-40 § 230). De tool toetst de gemeente niet aan de lijst (arrêté van 19 juni 2024, gewijzigd op 14 april 2025).";
   const nowISO = ()=>new Date().toISOString().slice(0,10);
 
   // --- Config ---
@@ -1049,7 +1067,7 @@
       omzet:20000, regime:"advise", omzetBron:"", kanaalKosten:0, socialMode:"", householdScope:"no", otherIncome:null,
       omzetVorig:null, omzetVorig2:null,
       zfrrOk:"no", zfrrDiensten:"no", zfrrVoorwaarden:"unknown", zfrrYear:1, zfrrConfirmedV2:false,
-      startjaar:"nee", status:"lmnp", huurwaardeNacht:null,
+      startjaar:"nee", status:"lmnp", huurwaardeNacht:null, btwBasis:"excl",
       depPct:0, worldIncome:0
     },
     marketing: {
@@ -1071,6 +1089,7 @@
     tabs.forEach(b=>{
       const sel = b.dataset.tab === tabId;
       b.setAttribute("aria-selected", sel ? "true" : "false");
+      b.setAttribute("tabindex", sel ? "0" : "-1");
     });
     panes.forEach(p=>p.style.display = (p.id===tabId) ? "block" : "none");
     // Soft gate messages on open
@@ -1080,6 +1099,18 @@
   }
 
   tabs.forEach(b=>b.addEventListener("click", ()=>setTab(b.dataset.tab)));
+  // ARIA-patroon voor tabs: pijltoetsen links en rechts (met omslag), Home en End; focus volgt de selectie.
+  tabs.forEach((b,i)=>b.addEventListener("keydown", e=>{
+    let j=-1;
+    if(e.key==="ArrowRight") j=(i+1)%tabs.length;
+    else if(e.key==="ArrowLeft") j=(i-1+tabs.length)%tabs.length;
+    else if(e.key==="Home") j=0;
+    else if(e.key==="End") j=tabs.length-1;
+    if(j<0) return;
+    e.preventDefault();
+    setTab(tabs[j].dataset.tab);
+    tabs[j].focus();
+  }));
 
   // --- Bind inputs to state ---
   const journeyButtons=Array.from(document.querySelectorAll("[data-journey]"));
@@ -1170,6 +1201,7 @@
   bind("zfrrVoorwaarden","tax.zfrrVoorwaarden");
   bind("startjaar","tax.startjaar");
   bind("verhuurStatus","tax.status");
+  bind("btwBasis","tax.btwBasis");
   bind("zfrrYear","tax.zfrrYear", v=>Number(v||1));
   bind("depPct","tax.depPct", v=>Number(v||0));
   bind("worldIncome","tax.worldIncome", v=>Number(v||0));
@@ -1239,7 +1271,7 @@
 
   // --- Reset / Print ---
   $("btnReset").addEventListener("click", ()=>{
-    if(!confirm("Weet je het zeker? Alle ingevulde gegevens in deze browser worden gewist. Dit kan niet ongedaan worden gemaakt.")) return;
+    if(!confirm("Weet je het zeker? Alle ingevulde gegevens in deze browser worden gewist. Dit kan niet ongedaan worden gemaakt.\n\n"+PRIVACY_TEKST)) return;
     try{ localStorage.removeItem("gitekompas_v1"); }catch(e){}
     location.reload();
   });
@@ -1892,6 +1924,7 @@
     $("zfrrVoorwaarden").disabled = !ok;
     const note = $("zfrrNote");
     const blok = zfrrBlokkade();
+    const extra = " "+escapeHtml(ZFRR_EXTRA);
     if(!ok){
       note.className="alert warn";
       note.innerHTML = "<strong>Let op:</strong> ZFRR wordt in deze tool alleen toegepast als je het zelf hebt bevestigd via een officiële zoneringscheck.";
@@ -1907,6 +1940,7 @@
       note.className="alert ok";
       note.innerHTML = "<strong>ZFRR actief:</strong> vrijstellingspercentage wordt toegepast in régime réel (indicatief), volgens het gekozen exploitatiejaar: volledig tot en met jaar 5, daarna 75, 50 en 25 procent (art. 44 quindecies A, I B en I E CGI). Voorwaarden: oprichting of overname tussen 1 juli 2024 en 31 december 2029, minder dan 11 werknemers en hotelachtige diensten. De wet telt in maanden (tot het einde van de 59e maand na de maand van oprichting); bij een start op 1 januari valt dat samen met de jaren in deze tool.";
     }
+    if(ok) note.innerHTML += extra;
   }
 
   function minTaxUitleg(m){
@@ -1917,13 +1951,33 @@
         ? ` Uw wereldinkomen geeft een gemiddeld tarief van ${(m.tauxMoyen*100).toFixed(2)}%, lager dan het minimum; dat lagere tarief is toegepast, op voorwaarde dat u het kunt aantonen.`
         : ` Uw wereldinkomen geeft een gemiddeld tarief van ${(m.tauxMoyen*100).toFixed(2)}%, niet lager dan het minimum, dus het minimum blijft gelden.`;
     }
+    txt += " " + baremaJaarTekst() + " Beperkingen: één part, alleen deze activiteit, geen andere Franse inkomsten, niet voor Schumacker-niet-residenten; het taux moyen is een optie die je zelf aanvinkt en moet kunnen onderbouwen.";
     return escapeHtml(txt);
+  }
+  // Het barème hoort bij het jaar vóór het micro-jaar (GK.MICRO_JAAR, bijvoorbeeld "inkomsten 2026"): barème inkomsten 2025, nog niet vastgesteld voor 2026.
+  function baremaJaarTekst(){
+    const m=/(\d{4})/.exec(String(GK.MICRO_JAAR||""));
+    if(!m) return "Barème: voor het huidige inkomstenjaar nog niet vastgesteld op 4 december 2026.";
+    const jr=Number(m[1]);
+    return `Barème inkomsten ${jr-1}; voor inkomsten ${jr} nog niet vastgesteld op 4 december 2026.`;
+  }
+  // Btw-waarschuwingen (GK-002): keuze incl. btw en de extra opvallende waarschuwing bij hotelachtige diensten of hoge omzet.
+  function btwWaarschuwingenHtml(t){
+    let h="";
+    if(state.tax.btwBasis==="incl") h+=`<div class="alert warn"><strong>Prijzen incl. btw:</strong> ${escapeHtml(BTW_INCL_TEKST)}</div>`;
+    if(state.tax.zfrrDiensten==="yes" || (t && Number.isFinite(t.omzet) && t.omzet>=BTW_SIGNAAL_OMZET)) h+=`<div class="alert danger"><strong>Btw:</strong> ${escapeHtml(BTW_OPVALLEND_TEKST)}</div>`;
+    return h;
+  }
+  function renderBtw(t){
+    $("btwWarn").innerHTML=btwWaarschuwingenHtml(t);
+    $("btwBox").innerHTML=`<h3>Btw</h3><div class="mini">${escapeHtml(BTW_REGEL)}</div>${btwWaarschuwingenHtml(t)}`;
   }
 
   function renderTax(){
     const t = taxCompute();
     const c = state.context;
     const mp = t.mp;
+    renderBtw(t);
 
     const qualityWarn = [];
     if(!hasTab1()) qualityWarn.push("Tab 1 is onvolledig (residentie/activiteit/start).");
@@ -1944,7 +1998,7 @@
     const zTxt = (t.zP>0) ? `ZFRR vrijstelling: ${(t.zP*100).toFixed(0)}% (bedrag ${fmtEUR(t.zExemptAmt)} op real-basis vóór vrijstelling).` : (state.tax.zfrrOk==="yes" ? ({voorwaarden:"ZFRR niet toegepast: niet opgericht of overgenomen tussen 1 juli 2024 en 31 december 2029, of 11 werknemers of meer.", periode:"ZFRR niet toegepast: startmaand buiten de oprichtingsperiode 1 juli 2024 tot en met 31 december 2029.", diensten:"ZFRR niet toegepast: geen hotelachtige diensten."}[zfrrBlokkade()] || "ZFRR niet toegepast.") : "ZFRR niet toegepast.");
 
     const nonResTxt = (c.residentie==="non")
-      ? `<div class="alert warn"><strong>Niet-resident, minimumheffing (art. 197 A CGI):</strong> <b>${fmtEUR(t.minTax.amount)}</b> inkomstenbelasting over de belastbare basis. ${minTaxUitleg(t.minTax)}</div>`
+      ? `<div class="alert warn"><strong>Niet-resident, minimumheffing (art. 197 A CGI):</strong> <b>${fmtEUR(t.minTax.amount)}</b> inkomstenbelasting over de belastbare basis. ${minTaxUitleg(t.minTax)}</div><div class="alert warn"><strong>Woonstaat:</strong> ${escapeHtml(NIETRES_REGEL)}</div>`
       : "";
     const rc = t.rc;
     const verliesTxt = rc.verlies>0
@@ -2092,9 +2146,15 @@
     list.push("Controleer taxe de séjour, eventuele inning door platforms en aangifte/afdracht bij de gemeente. Zie Service Public F743.");
     if(c.activiteit==="cdh"){
       list.push("Chambre d’hôtes: operationaliseer service (ontbijt, ontvangst, schoonmaakfrequentie) en maak dit expliciet in je aanbod.");
+      list.push("Chambre d’hôtes: maximaal 5 kamers en 15 personen; aangifte bij de burgemeester (D324-13 en D324-15 Code du tourisme).");
     }
     if(c.activiteit==="meuble_non" || c.activiteit==="meuble_classe"){
       list.push("Meublé de tourisme: controleer registratie/nummer, maximale verhuurdagen en zo nodig changement d’usage, DPE en platformregels bij de mairie.");
+      list.push("Registratienummer: het landelijke registratienummer voor meublés de tourisme staat sinds 20 mei 2026 in de wet, maar de aanvraagdienst is per 27 juli 2026 nog niet open (Service-Public A18880). Volg tot dan de procedure van je gemeente.");
+      list.push("DPE: de eis voor alle meublés geldt pas vanaf 1 januari 2034; controleer of eerdere regels op jouw pand van toepassing zijn.");
+    }
+    if(c.activiteit==="own_home"){
+      list.push("Hoofdverblijf: maximaal 120 dagen verhuur per jaar; de gemeente kan dit verlagen tot 90 dagen.");
     }
     if(c.activiteit==="meuble_classe"){
       list.push("Geclassificeerd: weeg classificatie-kosten/inspectie af tegen fiscale/marketing voordelen en doelgroep (kwaliteitssignaal).");
@@ -2106,9 +2166,15 @@
       list.push("Niet-resident: maak onderscheid tussen Franse inkomsten en wereldinkomen (voor scenario-berekeningen) en leg je sociaal-stelselstatus vast.");
     }
 
+    // Algemene verplichtingen
+    list.push("Fiche de police: voor buitenlandse gasten verplicht; zes maanden bewaren (CESEDA R814-1 en volgende).");
+    list.push("Rookmelder: verplicht in de woning.");
+    list.push("CFE: vrijstelling bij een omzet van N-2 tot € 5.000 en in het oprichtingsjaar.");
+
     // Pool
     if(state.project.zwembad==="yes"){
       list.push("Zwembad: controleer onderhoudsverplichtingen/veiligheid, verzekeringsdekking en stel een onderhoudsbudget vast.");
+      list.push("Zwembadbeveiliging: het zwembad moet beveiligd zijn (CCH L134-10).");
     }
 
     const html = `<ul style="padding-left:20px">${list.map(x=>`<li>${escapeHtml(x)}</li>`).join("")}</ul>`;
@@ -2231,7 +2297,10 @@
       </table>
       ${taxOk && tax.rc.depCarry>0 ? `<div class="mini" style="margin-top:8px"><b>Afschrijving die doorschuift:</b> ${fmtEUR(tax.rc.depCarry)} gaat niet verloren, maar schuift door naar volgende jaren (art. 39 C, II, 3 CGI).</div>` : ""}
       ${tax.microAccess.note ? `<div class="mini" style="margin-top:8px"><b>Micro-grens:</b> ${escapeHtml(tax.microAccess.note)}</div>` : ""}
-      ${(c.residentie==="non") ? `<div class="mini" style="margin-top:8px"><b>Niet-resident, minimumheffing (art. 197 A CGI):</b> ${eur(taxOk,tax.minTax.amount)}. ${minTaxUitleg(tax.minTax)}</div>` : ""}
+      ${(c.residentie==="non") ? `<div class="mini" style="margin-top:8px"><b>Niet-resident, minimumheffing (art. 197 A CGI):</b> ${eur(taxOk,tax.minTax.amount)}. ${minTaxUitleg(tax.minTax)}</div><div class="mini" style="margin-top:8px"><b>Woonstaat:</b> ${escapeHtml(NIETRES_REGEL)}</div>` : ""}
+      ${btwWaarschuwingenHtml(tax)}
+      <div class="mini" style="margin-top:8px">${escapeHtml(BTW_REGEL)}</div>
+      ${state.tax.zfrrOk==="yes" ? `<div class="mini" style="margin-top:8px">${escapeHtml(ZFRR_EXTRA)}</div>` : ""}
     `;
 
     // Marketing
@@ -2328,6 +2397,7 @@
     $("omzetBron").value=state.tax.omzetBron;
     $("socialMode").value=state.tax.socialMode;
     $("householdScope").value=state.tax.householdScope;
+    $("btwBasis").value=state.tax.btwBasis;
     setNum("otherIncome",state.tax.otherIncome);
     setNum("kanaalKosten",state.tax.kanaalKosten);
     $("omzet").disabled=["low","mid","high"].includes(state.tax.omzetBron);
@@ -2390,6 +2460,7 @@
   }
 
   // --- Init ---
+  $("privacyLine").textContent = PRIVACY_TEKST;
   load();
   setTab("t1");
   renderAll();
