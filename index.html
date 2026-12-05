@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>GîteKompas FR — Exploitatie-assistent (V2 ontwikkeling)</title>
+  <title>GîteKompas FR: exploitatie-assistent (V2 ontwikkeling)</title>
 
   <style>
     /* Lettertypen zelf gehost (fonts/, licentie SIL OFL 1.1: zie fonts/OFL-poppins.txt en fonts/OFL-mulish.txt) */
@@ -101,6 +101,7 @@
       font-family:Poppins, system-ui, sans-serif;
       transition: all .2s ease;
     }
+    .btn{min-height:44px}
     .btn:hover{background:var(--maroon-15)}
     .btn-primary{
       border-color:var(--maroon);
@@ -321,7 +322,8 @@
     .besluiten .besluit-bron{color:#555}
     .legenda-status{margin:6px 0 0;padding:0;list-style:none;font-size:.88rem}
     .legenda-status li{margin:0 0 4px}
-    details.hulp > summary{min-height:44px;display:flex;align-items:center}
+    details.help > summary{min-height:44px;display:flex;align-items:center}
+    @media (max-width:720px){ .tabpane .mini a{display:inline-block;padding:13px 2px;min-height:44px;box-sizing:border-box} }
     details.hulp summary:focus-visible,.hulp input:focus-visible,.hulp button:focus-visible,.hulp-uitkomst button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
     .hulp fieldset{border:1px solid var(--line);border-radius:10px;margin:10px 0;padding:6px 12px 10px;min-width:0}
     .hulp legend{font-weight:800;color:var(--maroon);font-family:Poppins,system-ui,sans-serif;padding:0 6px;line-height:1.5}
@@ -446,7 +448,7 @@
   <div class="app" id="app">
     <header>
       <h1>GîteKompas FR</h1>
-      <p>Modulaire exploitatie-assistent (planning → fiscaliteit → marketing → compliance → rapport) — V2 ontwikkeling</p>
+      <p>Modulaire exploitatie-assistent (planning → fiscaliteit → marketing → compliance → rapport), V2 ontwikkeling</p>
     </header>
 
     <div class="topbar no-print">
@@ -492,7 +494,7 @@
       <section class="main" id="main">
         <!-- TAB 1 -->
         <div id="t1" class="tabpane" role="tabpanel" aria-labelledby="tab-t1" tabindex="0">
-          <h2>Tab 1 — Profiel & Activiteit</h2>
+          <h2>Tab 1: Profiel en activiteit</h2>
           <p class="muted">Leg de context vast. Dit bepaalt de rest van de logica. Je kunt later terugkomen om dit te verbeteren.</p>
 
           <div class="alert warn" id="gate1" style="display:none"></div>
@@ -525,7 +527,7 @@
                   <summary>Toelichting</summary>
                   <div class="muted">
                     Dit veld is nodig omdat “sociale heffingen” per situatie kunnen verschillen.
-                    Als je dit niet zeker weet: kies “Onbekend” — de tool blijft werken, maar markeert de uitkomsten als indicatief.
+                    Als je dit niet zeker weet: kies “Onbekend”, dan blijft de tool werken, maar markeert de uitkomsten als indicatief.
                   </div>
                 </details>
               </div>
@@ -606,7 +608,7 @@
 
         <!-- TAB 2 -->
         <div id="t2" class="tabpane" role="tabpanel" aria-labelledby="tab-t2" tabindex="0" style="display:none">
-          <h2>Tab 2 — Project & Positionering</h2>
+          <h2>Tab 2: Project en positionering</h2>
           <p class="muted">Maak je aanbod concreet: capaciteit, gebruiksmix en onderscheidend vermogen. Dit voedt marketing en financiële scenario’s.</p>
 
           <div class="alert warn" id="gate2" style="display:none"></div>
@@ -705,7 +707,7 @@
 
         <!-- TAB 3 -->
         <div id="t3" class="tabpane" role="tabpanel" aria-labelledby="tab-t3" tabindex="0" style="display:none">
-          <h2>Tab 3 — Financiën: investeringen, kosten, financiering</h2>
+          <h2>Tab 3: Financiën: investeringen, kosten, financiering</h2>
           <p class="muted">Vul minimaal je jaarlijkse kosten in. De fiscale tab gebruikt dit om “réel” realistisch te benaderen.</p>
 
           <div class="alert warn" id="gate3" style="display:none"></div>
@@ -787,7 +789,7 @@
 
         <!-- TAB 4 -->
         <div id="t4" class="tabpane" role="tabpanel" aria-labelledby="tab-t4" tabindex="0" style="display:none">
-          <h2>Tab 4 — Fiscaal (micro vs réel) — indicatief</h2>
+          <h2>Tab 4: Fiscaal (micro of réel), indicatief</h2>
           <p class="muted">Deze tool werkt met eenvoudige regels en jouw kosteninput. Voor aangifte-zekerheid blijft een accountant leidend.</p>
 
           <div class="alert warn" id="gate4" style="display:none"></div>
@@ -913,7 +915,7 @@
           </div>
 
           <div class="card">
-<h3>Sociale lasten — inkomsten 2026</h3>
+<h3>Sociale lasten, inkomsten 2026</h3>
 <p class="mini">Micro-BIC (belasting) en micro-social (Urssaf) zijn verschillende regimes. De berekening is beperkt tot bevestigde, enkelvoudige verhuursituaties; geen automatische vaststelling van grensoverschrijdende verzekeringsplicht.</p>
 <label for="householdScope">Omvat de gekozen jaaromzet alle gemeubileerde verhuurontvangsten van het fiscale huishouden, in deze ene activiteit?</label>
 <select id="householdScope"><option value="no">Nee / onbekend</option><option value="yes">Ja</option></select>
@@ -933,7 +935,7 @@
 
         <!-- TAB 5 -->
         <div id="t5" class="tabpane" role="tabpanel" aria-labelledby="tab-t5" tabindex="0" style="display:none">
-          <h2>Tab 5 — Marketing & kanalen (scenario’s)</h2>
+          <h2>Tab 5: Marketing & kanalen (scenario’s)</h2>
           <p class="muted">Hier dwing je scenario-denken af: bezetting en prijs zijn nooit “één waarheid”.</p>
 
           <div class="alert warn" id="gate5" style="display:none"></div>
@@ -1046,7 +1048,7 @@
 
         <!-- TAB 6 -->
         <div id="t6" class="tabpane" role="tabpanel" aria-labelledby="tab-t6" tabindex="0" style="display:none">
-          <h2>Tab 6 — Compliance & tijdlijn</h2>
+          <h2>Tab 6: Compliance & tijdlijn</h2>
           <p class="muted">Dynamische checklist op basis van jouw profiel. Dit is geen juridisch advies; het helpt je niets te vergeten.</p>
 
           <div class="alert warn" id="gate6" style="display:none"></div>
@@ -1071,7 +1073,7 @@
           <div class="report-wrap" id="report">
             <div class="report-head">
               <div>
-                <div class="title">GîteKompas FR — Projectrapport</div>
+                <div class="title">GîteKompas FR: projectrapport</div>
                 <div class="muted" id="reportMeta"></div>
               </div>
               <div class="pill"><b>Versie</b> <span id="ver">V2-ontwikkeling.3</span></div>
@@ -1157,7 +1159,7 @@
     bezettingBron:BRON_LABELS,
     btwBasis:{excl:"Exclusief btw",incl:"Inclusief btw"}
   };
-  const label = (group,key)=>Object.hasOwn(LABELS[group],key)?LABELS[group][key]:"—";
+  const label = (group,key)=>Object.hasOwn(LABELS[group],key)?LABELS[group][key]:"Niet ingevuld";
   // Toegestane waarden per keuzeveld; alles daarbuiten wordt bij het laden genegeerd.
   const ENUMS = {
     context:{residentie:["","fr","non","unknown"],sociaal:["","fr","eea","unknown"],activiteit:["","meuble_non","meuble_classe","cdh","own_home"],soort:["","meuble","cdh","own_home"],classificatie:["","geclassificeerd","voorgenomen","geen","nog_niet"],groep8:["no","yes"]},
@@ -1877,7 +1879,7 @@
         const div=document.createElement("div"),name=document.createElement("strong");name.textContent=x.nom;div.appendChild(name);
         const u=String(x.url_service_public||"");
         if(/^https:\/\/lannuaire\.service-public\.gouv\.fr\//.test(u)){
-          const a=document.createElement("a");a.href=u;a.target="_blank";a.rel="noopener";a.textContent=" — officiële contactgegevens";div.appendChild(a);
+          const a=document.createElement("a");a.href=u;a.target="_blank";a.rel="noopener";a.textContent=": officiële contactgegevens";div.appendChild(a);
         }
         out.appendChild(div);
       });
@@ -2087,7 +2089,7 @@
     }
     if(tabId==="t3"){
       if(!hasTab1() || !hasTab2()){
-        advise(gates.t3, "doorloop eerst Tab 1–2. Je mag hier starten, maar resultaten in Tab 4/5 worden indicatief.");
+        advise(gates.t3, "doorloop eerst Tab 1 en 2. Je mag hier starten, maar resultaten in Tab 4 en 5 worden indicatief.");
       }
     }
     if(tabId==="t4" || tabId==="t5" || tabId==="t6"){
@@ -2614,7 +2616,7 @@
   }
   function socialHtml(t=taxCompute()){
     const s=socialCompute(t),l=lmpCheck(t);
-    const check=l?"LMNP/LMP-toets: "+l.toUpperCase()+(l!==state.tax.status?" — wijkt af van gekozen status; controleer.":"."):"LMNP/LMP-toets: niet vastgesteld of niet van toepassing.";
+    const check=l?"LMNP/LMP-toets: "+l.toUpperCase()+(l!==state.tax.status?", wijkt af van gekozen status; controleer.":"."):"LMNP/LMP-toets: niet vastgesteld of niet van toepassing.";
     return "<strong>"+escapeHtml(check)+"</strong><br>"+(s.amount===null?"Sociale lasten: niet vastgesteld.":(s.kind==="micro"?"Cotisations (indicatief): ":"Prélèvements sociaux (indicatief): ")+fmtEUR(s.amount)+" ("+(s.rate*100).toLocaleString("nl-NL")+"%)")+"<br><span class=\"mini\">"+escapeHtml(s.reason)+"</span>";
   }
   function budgetCompute(){
@@ -2643,7 +2645,7 @@
     const n=[];
     if(ready)n.push("Omzetbron: "+revenueCompute().label+".");
     if(sc.amount!==null)n.push("Na berekende sociale heffing, vóór inkomstenbelasting en overige heffingen: "+fmtEUR(cf.cash-sc.amount)+".");
-    if(be)n.push("Indicatieve break-evenbezetting vóór heffingen: "+be.occ.toFixed(1).replace(".",",")+"%"+(be.possible?".":" — niet haalbaar binnen de beschikbare nachten."));
+    if(be)n.push("Indicatieve break-evenbezetting vóór heffingen: "+be.occ.toFixed(1).replace(".",",")+"%"+(be.possible?".":", niet haalbaar binnen de beschikbare nachten."));
     if(proratieTekst())n.push(proratieTekst());
     const gate=fiscalGate();
     if(!gate.ok)n.push("Fiscale en sociale uitkomsten: Niet vastgesteld ("+gateTekst(gate)+").");
@@ -2667,7 +2669,7 @@
     const rows=[["Brutoomzet",c.gross,rOk],["Kanaalkosten",-c.fees,rOk],[proratieDagen()!==null?"Overige kosten startjaar (naar rato)":"Overige jaarlijkse kosten",-c.opex,kOk],["Exploitatieoverschot vóór financiering",c.operating,ready],[proratieDagen()!==null?"Aflossing en rente startjaar (naar rato)":"Aflossing en rente eerste volledige leningjaar",-c.debt,kOk],["Cashflow vóór inkomstenbelasting en sociale lasten",c.cash,ready]];
     if(social.amount!==null){rows.push(["Berekende sociale heffing (indicatief)",-social.amount,true],["Cashflow na berekende sociale heffing, vóór IR en overige heffingen",c.cash-social.amount,ready]);}
     const be=breakEvenCompute();
-    const breakEven=be?'<p class="mini"><strong>Break-even (indicatief, vóór heffingen):</strong> '+be.nights+' verkochte eenheidsnachten · '+be.occ.toFixed(1).replace(".",",")+'% bezetting'+(be.possible?'.':' — niet haalbaar binnen beschikbare nachten.')+' Kosten constant; variabele schoonmaakkosten en afronding per verblijf kunnen afwijken.</p>':'<p class="mini">Break-even: eerst marketing en kosten bevestigen.</p>';
+    const breakEven=be?'<p class="mini"><strong>Break-even (indicatief, vóór heffingen):</strong> '+be.nights+' verkochte eenheidsnachten · '+be.occ.toFixed(1).replace(".",",")+'% bezetting'+(be.possible?'.':', niet haalbaar binnen beschikbare nachten.')+' Kosten constant; variabele schoonmaakkosten en afronding per verblijf kunnen afwijken.</p>':'<p class="mini">Break-even: eerst marketing en kosten bevestigen.</p>';
     const prTxt=proratieTekst();
     return '<div class="alert '+(ready?'':'warn')+'"><strong>'+escapeHtml(rev.label)+'</strong> · '+(ready?'Bevestigde invoer; uitkomst blijft indicatief.':'Voorbeeld / onvolledige invoer; geen besluit op baseren.')+'</div>'+
       (prTxt?'<div class="alert warn" id="proratieNoteCash"><strong>Startjaar:</strong> '+escapeHtml(prTxt)+'</div>':'')+
@@ -2934,7 +2936,7 @@
     return r.bronnen.map(b=>b.t+(b.d?" (gelezen "+datumNl(b.d)+")":"")).join("; ");
   }
   function besluitVolHtml(r){
-    return `<li data-besluit="${escapeHtml(r.id)}" data-status="${r.status}">${besluitKortHtml(r)}<span class="besluit-uitkomst"><strong>Uitkomst:</strong> ${escapeHtml(r.uitkomst)}.</span><span class="besluit-bron"><strong>Bron:</strong> ${escapeHtml(besluitBronTekst(r))}.</span></li>`;
+    return `<li data-besluit="${escapeHtml(r.id)}" data-status="${r.status}">${besluitKortHtml(r)}<span class="besluit-uitkomst"><strong>Uitkomst:</strong> ${escapeHtml(r.uitkomst.replace(/\.$/,""))}.</span><span class="besluit-bron"><strong>Bron:</strong> ${escapeHtml(besluitBronTekst(r))}.</span></li>`;
   }
   function besluitDashHtml(rijen){
     const open=besluitOpen(rijen);
@@ -3123,7 +3125,7 @@
         <b>Sociaal stelsel:</b> ${escapeHtml(label("sociaal",c.sociaal))} ${statusBadge("context.sociaal")}<br>
         <b>Activiteit:</b> ${escapeHtml(actLabel)} ${statusBadge("context.soort")}<br>
         ${c.soort==="meuble"?`<b>Classificatie:</b> ${escapeHtml(label("classificatie",c.classificatie))} ${statusBadge("context.classificatie")}<br>`:""}
-        <b>Start:</b> ${escapeHtml(c.start||"—")}<br>
+        <b>Start:</b> ${escapeHtml(c.start||"niet ingevuld")}<br>
         <b>Locatie:</b> ${escapeHtml(loc)}<br>
         <b>Groepsverhuur:</b> ${c.groep8==="yes"?"Ja":"Nee"}
       </div>
@@ -3258,7 +3260,7 @@
     if(oFilled===0&&!hasTab3()) qualityWarn.push("Tab 3: jaarlijkse kosten lijken leeg en zijn niet bevestigd.");
     if(!hasLocation()) qualityWarn.push("Locatie ontbreekt (gemeente/INSEE). Compliance-tab wordt generieker.");
 
-    const actLabel = mp ? mp.label : (c.activiteit||"—");
+    const actLabel = mp ? mp.label : (c.activiteit||"niet gekozen");
     const microLine = mp ? `Abattement: ${(mp.abatt*100).toFixed(0)}% · Omzetgrens (indicatief): ${fmtEUR(mp.limit)} (${GK.MICRO_JAAR})${mp.aanname ? ". Aanname: verhuur van de eigen woning rekent met het tarief voor een niet-geclassificeerd meublé" : ""}` : "Micro-parameters ontbreken.";
 
     const gate = t.gate, fo = gate.ok;
@@ -3460,13 +3462,13 @@
     // Timeline
     const t = [];
     const start = c.start ? c.start+"-01" : null;
-    t.push({when:"Nu", what:"Vul Tab 1–5 in en exporteer een rapport voor je dossier (accountant/notaris/bank)."});
+    t.push({when:"Nu", what:"Vul Tab 1 tot en met 5 in en exporteer een rapport voor je dossier (accountant/notaris/bank)."});
     t.push({when:"Voor start exploitatie", what:"Mairie-check (lokale regels/registratie), kanaalkeuze, house rules, basiscontracten/verzekeringen."});
     t.push({when:"Vóór eerste verhuur", what:"Administratie, registratie, verzekeringen, onderhoudslogboek en schoonmaak/linnen organiseren; toepasselijke aangiftetermijnen controleren."});
     t.push({when:"Vóór toepasselijke fiscale optietermijn", what:"Regime en formele keuze met comptable/SIE controleren; wacht niet tot de eerste aangifte."});
 
     if(start){
-      t.unshift({when:`Start (gegeven): ${c.start}`, what:"Check of alle aannames in Tab 3–4 nog kloppen (kosten, omzet, kanaalfees)."});
+      t.unshift({when:`Start (gegeven): ${c.start}`, what:"Check of alle aannames in Tab 3 en 4 nog kloppen (kosten, omzet, kanaalfees)."});
     }
 
     $("timeline").innerHTML = `<ul style="padding-left:20px">${t.map(x=>`<li><b>${escapeHtml(x.when)}:</b> ${escapeHtml(x.what)}</li>`).join("")}</ul>`;
@@ -3494,12 +3496,12 @@
       : `<div class="alert"><strong>Alle invoer bevestigd; de uitkomst blijft indicatief:</strong> sociale lasten, inkomstenbelasting en btw zijn niet (volledig) vastgesteld.</div>`;
     if(!gate.ok) $("reportDraft").innerHTML += gateHtml(gate);
 
-    const actLabel = MICRO[c.activiteit]?.label || (c.activiteit||"—");
-    const loc = (c.commune && c.insee) ? `${c.commune} (INSEE ${c.insee}, dep ${c.dep||"-"})` : "—";
+    const actLabel = MICRO[c.activiteit]?.label || (c.activiteit||"niet gekozen");
+    const loc = (c.commune && c.insee) ? `${c.commune} (INSEE ${c.insee}, dep ${c.dep||"-"})` : "niet bevestigd";
 
     $("reportKV").innerHTML = `
       <div><b>Profiel</b>${c.residentie==="fr"?"FR-resident":c.residentie==="non"?"Niet-resident":"Niet vastgesteld"} · Sociaal stelsel: ${escapeHtml(c.sociaal?label("sociaal",c.sociaal):"niet vastgesteld")}</div>
-      <div><b>Activiteit</b>${escapeHtml(actLabel)} · Start: ${escapeHtml(c.start||"—")}</div>
+      <div><b>Activiteit</b>${escapeHtml(actLabel)} · Start: ${escapeHtml(c.start||"niet ingevuld")}</div>
       ${c.soort==="meuble"?`<div><b>Classificatie</b>${escapeHtml(label("classificatie",c.classificatie))} ${statusBadge("context.classificatie")}${voorgenomenNoot()?" · "+escapeHtml(voorgenomenNoot()):""}</div>`:""}
       <div><b>Locatie</b>${escapeHtml(loc)}</div>
       <div><b>Capaciteit</b>${unitCount()} ${unitCount()===1?"verhuureenheid":"verhuureenheden"} · ${Number(p.pax||0)} personen per eenheid · ${Number(p.kamers||0)} kamers · ${Number(p.badkamers||0)} badkamers</div>
@@ -3560,7 +3562,7 @@
     `;
 
     // Tax
-    const microLine = tax.mp ? `Micro: abattement ${(tax.mp.abatt*100).toFixed(0)}% · grens ${fmtEUR(tax.mp.limit)} (${GK.MICRO_JAAR})${tax.mp.aanname ? ". Aanname: verhuur van de eigen woning rekent met het tarief voor een niet-geclassificeerd meublé" : ""}` : "Micro parameters: —";
+    const microLine = tax.mp ? `Micro: abattement ${(tax.mp.abatt*100).toFixed(0)}% · grens ${fmtEUR(tax.mp.limit)} (${GK.MICRO_JAAR})${tax.mp.aanname ? ". Aanname: verhuur van de eigen woning rekent met het tarief voor een niet-geclassificeerd meublé" : ""}` : "Micro parameters: niet vastgesteld";
     const zLine = !taxOk ? "ZFRR: Niet vastgesteld." : tax.zP>0 ? `ZFRR toegepast: ${(tax.zP*100).toFixed(0)}% vrijstelling (bedrag ${fmtEUR(tax.zExemptAmt)} op real-basis vóór vrijstelling).${(tax.zP>0 && tax.zP<1) ? " Afbouw 75, 50 en 25 procent volgens art. 44 quindecies A, I E CGI." : ""}` : "ZFRR: niet toegepast.";
     $("reportTax").innerHTML = `
       <div class="alert warn">${socialHtml(tax)}</div>
@@ -3655,7 +3657,7 @@
     $("sideStatus").innerHTML = `
       <h3>Datacontrole</h3>
       ${items.map(x=>`<div class="alert ${x.cls}" style="margin:10px 0"><strong>${escapeHtml(x.k)}:</strong> ${escapeHtml(x.v)}</div>`).join("")}
-      <div class="mini muted">Tip: als je start in Tab 4/5, vul later Tab 1–3 aan en exporteer opnieuw.</div>
+      <div class="mini muted">Tip: als je start in Tab 4 of 5, vul later Tab 1 tot en met 3 aan en exporteer opnieuw.</div>
     `;
   }
 

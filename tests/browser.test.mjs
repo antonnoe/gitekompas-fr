@@ -513,6 +513,74 @@ try {
   await Promise.all([p2.waitForNavigation(), p2.click("#btnReset")]);
   ok(dialogs === 2 && (await p2.evaluate(k => JSON.parse(localStorage.getItem(k) || "{}").tax?.omzetBron, KEY)) !== "mid", "Reset bevestigd: toestand gewist");
 
+  // 6. WP6: beide routes in de echte browser op 1280 en 390 px (oriënterend met begrijpelijke antwoorden, ervaren met begeleiding uit).
+  for (const [w, h] of [[1280, 900], [390, 844]]) {
+    const cx = await browser.newContext({ viewport: { width: w, height: h }, locale: "nl-NL" });
+    const px = await cx.newPage(); px.setDefaultTimeout(5000);
+    const errx = []; px.on("pageerror", e => errx.push(String(e)));
+    await px.route(/^(?!file:)/, r => r.abort());
+    await px.goto(url.href);
+    const audit = () => px.evaluate(() => {
+      const out = [];
+      const vis = e => { const r = e.getBoundingClientRect(); const st = getComputedStyle(e); return r.width > 0 && r.height > 0 && st.visibility !== "hidden" && st.display !== "none"; };
+      if (document.documentElement.scrollWidth > document.documentElement.clientWidth) out.push("horizontale scroll");
+      const lum = ([r, g, b]) => { const f = v => { v /= 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }; return .2126 * f(r) + .7152 * f(g) + .0722 * f(b); };
+      const parse = c => { const m = c.match(/[\d.]+/g).map(Number); return { rgb: m.slice(0, 3), a: m.length > 3 ? m[3] : 1 }; };
+      const bgOf = e => { let x = e; while (x) { const q = parse(getComputedStyle(x).backgroundColor); if (q.a > .9) return q.rgb; x = x.parentElement; } return [255, 255, 255]; };
+      document.querySelectorAll(".tabpane *,.project-dashboard *").forEach(e => {
+        if (!vis(e)) return; const pn = e.closest(".tabpane"); if (pn && getComputedStyle(pn).display === "none") return;
+        if (e.matches("button,summary,select,input:not([type=radio]):not([type=checkbox]),label.opt,label.schakelaar")) { if (e.getBoundingClientRect().height < 43.5) out.push("aanraakdoel " + e.tagName + "#" + e.id); }
+        if (![...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim())) return;
+        const st = getComputedStyle(e), L1 = lum(parse(st.color).rgb), L2 = lum(bgOf(e)); const cr = (Math.max(L1, L2) + .05) / (Math.min(L1, L2) + .05);
+        const size = parseFloat(st.fontSize), bold = parseInt(st.fontWeight) >= 700;
+        if (cr < ((size >= 24 || (size >= 18.66 && bold)) ? 3 : 4.5)) out.push("contrast " + e.tagName + "." + e.className + " " + cr.toFixed(2));
+      });
+      if ([...document.querySelectorAll("[aria-live],[role=status]")].some(e => e.parentElement.closest("[aria-live],[role=status]"))) out.push("geneste aria-live");
+      return out;
+    });
+    const schoon = async (l) => { const r = await audit(); ok(r.length === 0, `${w}px ${l}: ${r.slice(0, 4).join("; ")}`); };
+
+    // Oriënterend: keuzehulpen staan open, ik beantwoord A tot F met Ja/Nee/Weet ik niet.
+    await px.click('[data-journey="explore"]');
+    ok(await px.locator('details.hulp[data-hulp="c"]').evaluate(d => d.open) && await px.locator('details.hulp[data-hulp="a"]').evaluate(d => d.open), `${w}px: oriënterend ziet C en A uitgeklapt`);
+    ok((await px.locator("#dashOpen").innerText()).includes("Open beslissingen"), `${w}px: dashboard toont Open beslissingen`);
+    await schoon("dashboard en Tab 1 (oriënterend)");
+    // Toetsenbord: radio kiezen met de spatiebalk houdt de focus in het blok.
+    const eerste = px.locator('#hulp-c input[type=radio]').first();
+    await eerste.focus(); await px.keyboard.press("Space");
+    ok(await px.evaluate(() => !!document.activeElement.closest("#hulp-c")), `${w}px: focus blijft in keuzehulp C na antwoord`);
+    ok((await px.locator("#hulp-c-uitkomst").getAttribute("aria-live")) === "polite", `${w}px: uitkomstvlak is aria-live polite`);
+    for (const t of ["t1", "t4", "t5"]) {
+      await px.click(`[data-tab="${t}"]`);
+      const nf = await px.locator(`#${t} fieldset:visible`).count();
+      for (let i = 0; i < Math.min(nf, 10); i++) { const f = px.locator(`#${t} fieldset:visible`).nth(i); const k = await f.locator("input[type=radio]").count(); if (k) await f.locator("input[type=radio]").nth(Math.min(1, k - 1)).check({ force: true }); }
+      const txt = await px.locator(`#${t}`).innerText();
+      ok(!/\b(meuble_non|meuble_classe|own_home|nog_niet|weet_niet|undefined|NaN|\[object)\b/.test(txt), `${w}px: geen ruwe waarden in ${t}`);
+      await schoon(t + " (oriënterend)");
+    }
+    await px.click('[data-tab="t7"]');
+    const rap = await px.locator("#reportBesluit").innerText();
+    for (const lab of ["Feitelijk vastgesteld", "Door gebruiker bevestigd", "Aanname", "Voorgenomen", "Nog onbekend", "Niet van toepassing", "Niet in de berekening", "In de berekening"]) ok(rap.includes(lab), `${w}px: rapport bevat ${lab}`);
+    ok(!/ecosysteem|corpus|—/.test(await px.locator("body").innerText()), `${w}px: geen ecosysteem, corpus of lange streepjes in de zichtbare tekst`);
+    await schoon("rapport (oriënterend)");
+
+    // Ervaren: begeleiding uit met het toetsenbord, direct invoeren, tabs doorlopen zonder uitleg te openen.
+    await px.click('[data-journey="operate"]');
+    ok(!(await px.locator('details.hulp[data-hulp="c"]').evaluate(d => d.open)), `${w}px: ervaren ziet de keuzehulp dicht`);
+    ok(await px.locator('[data-hulp-regel]').count() > 0, `${w}px: ervaren ziet een compacte regel bij een open beslissing`);
+    await px.locator("#hulpModus").focus(); await px.keyboard.press("Space");
+    ok((await px.locator("details.hulp").count()) === 0 && (await px.evaluate(k => JSON.parse(localStorage.getItem(k)).hulp.modus, KEY)) === "uit", `${w}px: begeleiding uit verbergt alle keuzehulpen en bewaart de modus`);
+    ok(Object.keys(await px.evaluate(k => JSON.parse(localStorage.getItem(k)).hulp.antw, KEY)).length > 0, `${w}px: begeleiding uit wist de antwoorden niet`);
+    await px.click('[data-tab="t1"]');
+    await px.selectOption("#residentie", "fr"); await px.selectOption("#sociaal", "fr"); await px.selectOption("#soort", "cdh"); await px.fill("#start", `${YR - 1}-03`);
+    for (const t of ["t1", "t2", "t3", "t4", "t5", "t6", "t7"]) { await px.click(`[data-tab="${t}"]`); await schoon(t + " (ervaren, begeleiding uit)"); }
+    // Open beslissing aanklikken met begeleiding uit: focus op het veld zelf.
+    const chip = px.locator("#dashOpen button.chip").first();
+    if (await chip.count()) { await chip.click(); ok(await px.evaluate(() => /^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement.tagName)), `${w}px: link bij open beslissing zet de focus op het veld`); }
+    ok(errx.length === 0, `${w}px: geen scriptfouten: ${errx.join("; ")}`);
+    await cx.close();
+  }
+
   ok(errors.length === 0 && errors2.length === 0, "geen scriptfouten: " + errors.concat(errors2).join("; "));
 } finally {
   await browser.close();

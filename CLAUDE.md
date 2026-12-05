@@ -22,6 +22,11 @@ Niet in de repo vastgelegd.
 - tests/v8.test.mjs: regressietests (keuzehulppatroon HULP/STATUS/runAs, schema 3 en migratie, soort en classificatie met afgeleide activiteit, keuzehulp A en B, load()-whitelist)
 - tests/v9.test.mjs: regressietests (keuzehulp C fiscale residentie, D sociaal stelsel en D2 sociaal regime, residentie Niet vastgesteld met poortreden, doorgifte alleen op klik, EU-regels alleen als tekst met label nog te verifiëren)
 - tests/v10.test.mjs: regressietests (keuzehulp E LMNP/LMP via lmpAfleiding, regimevergelijking micro-BIC versus réel met keuzehulp F, neutrale adviseRegime-tekst, kostenchecklist met status en basis per eenheid)
+- tests/v8.test.mjs: keuzehulp A en B, schema 3 met migratie, soort en classificatie
+- tests/v9.test.mjs: keuzehulp C en D, residentie Niet vastgesteld, sociaal regime
+- tests/v10.test.mjs: keuzehulp E en F, regimevergelijking, kostenchecklist
+- tests/v11.test.mjs: controlelijsten ZFRR en btw, bron van prijs en bezetting, afschrijving en financiering
+- tests/v12.test.mjs: route per gebruiker, begeleiding uit, Open beslissingen en Beslissingen en status uit één gedeelde functie (30 profielen)
 - tests/browser.test.mjs: echte-browsertest met Playwright (Chromium); draait in CI na `npm install --no-save playwright@1.63.0` (vastgezet op de lokale versie) en `npx playwright install --with-deps chromium`
 - fonts/: Poppins en Mulish als woff2 (latin en latin-ext) met OFL-licentieteksten; zelf gehost
 - .github/workflows/peil-controle.yml: draait de Node-tests bij elke push, wekelijks (maandag) en handmatig
@@ -29,6 +34,21 @@ Niet in de repo vastgelegd.
 
 ## Techniek
 Statisch, zonder framework, zonder package.json en zonder bouwstap. Tests zijn Node-scripts zonder afhankelijkheden (Node 22 in de workflow). Alleen tests/browser.test.mjs heeft het pakket playwright en een Chromium nodig; de workflow installeert die per run (geen package.json) en lokaal draai je `node tests/browser.test.mjs` (de pagina wordt als bestand geladen, externe verzoeken worden geblokkeerd). Proratie in het startjaar hangt alleen aan het veld startjaar (Tab 4) en de startmaand (Tab 1), niet aan MICRO_JAAR. Opgeslagen toestand heeft schemaversie 3 (sleutel gitekompas_v1; migratie van 1 en 2 in load()); load() accepteert alleen bekende sleutels en waarden. Toestand staat in localStorage (sleutel gitekompas_v1).
+
+## Keuzehulp-patroon (HULP)
+Alle begeleiding is data in `const HULP` in index.html (vragen, voorwaarden, uitkomsten, bronnen met datum); één renderer en één delegated handler bouwen er `<details>` met fieldsets van, en een antwoord schrijft nooit stil naar de rekenmotor: alleen "Neem over" doet dat, via applyInput(). Elke beslissing krijgt een van zes statuslabels (STATUS: Feitelijk vastgesteld, Door gebruiker bevestigd, Aanname, Voorgenomen, Nog onbekend, Niet van toepassing); `besluitRegels()` (met HULP_BESLUIT) is de enige bron voor het dashboard (Open beslissingen) en het rapportblok (Beslissingen en status), en een ingevulde waarde zonder status telt als Aanname. HULP_ROUTE bepaalt per gebruikersroute welke hulpen openstaan zolang de beslissing niet bevestigd is (oriënterend en startend) of alleen een compacte regel krijgen (ervaren); `hulp.modus="uit"` (schakelaar in het dashboard) verbergt alle hulpen zonder iets te wissen, en een keuzehulp is nooit verplicht.
+
+## Peil-verzoeken
+Waarden die alleen als tekst in de keuzehulp staan (HULP_DREMPELS, nooit in een berekening) en die de Peil-agent moet opnemen:
+- cdhMaxKamers en cdhMaxPersonen: p.fr.cdh.max_kamers_personen (Code du tourisme D324-13)
+- classementJaren: p.fr.classement.geldigheid (D324-4)
+- vrijstellingKamer: p.fr.ir.vrijstelling_kamer_passanten (art. 35 bis CGI)
+- zfrrWerknemers: p.fr.gite.zfrr_voorwaarden
+- btwParaNachten, btwParaDiensten en btwParaDienstenTotaal: p.fr.tva.parahotel_criteria
+- btwFranchiseLogies en btwFranchiseLogiesLopend: p.fr.tva.franchise_logies
+- btwTarief: p.fr.tva.taux_logies
+- BTW_REGEL (dienstenfranchise 37.500 en 41.250) staat als tekst in index.html en is met een eigen audit geverifieerd; ook opnemen in Peil.
+Zodra een waarde in peil-config.js staat, de entry in HULP_DREMPELS vervangen door een {{g.PAD}}-token.
 
 ## Externe diensten en namen van omgevingsvariabelen
 - Adreszoeker data.geopf.fr (geocodage) en het DILA-annuaire (api-lannuaire.service-public.gouv.fr) voor de mairie-opzoeking
