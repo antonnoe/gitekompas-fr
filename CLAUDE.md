@@ -19,13 +19,14 @@ Niet in de repo vastgelegd.
 - tests/v5.test.mjs: regressietests (startjaar-proratie, kosten en leninglast naar rato, rapportbanner, btw bij chambres d'hôtes, compliance met bron en datum)
 - tests/v6.test.mjs: regressietests (startjaarsuggestie met geïnjecteerde klok, compliance met bron en datum, dashboardlabels in het startjaar)
 - tests/v7.test.mjs: regressietests (exploitatiePeriode, blokkade bij tegenstrijdig startjaar, prognose versus fiscaal parameterjaar, btw incl., fiscalGate per voorwaarde, micro-toegang)
+- tests/v8.test.mjs: regressietests (keuzehulppatroon HULP/STATUS/runAs, schema 3 en migratie, soort en classificatie met afgeleide activiteit, keuzehulp A en B, load()-whitelist)
 - tests/browser.test.mjs: echte-browsertest met Playwright (Chromium); draait in CI na `npm install --no-save playwright@1.63.0` (vastgezet op de lokale versie) en `npx playwright install --with-deps chromium`
 - fonts/: Poppins en Mulish als woff2 (latin en latin-ext) met OFL-licentieteksten; zelf gehost
 - .github/workflows/peil-controle.yml: draait de Node-tests bij elke push, wekelijks (maandag) en handmatig
 - LICENSE
 
 ## Techniek
-Statisch, zonder framework, zonder package.json en zonder bouwstap. Tests zijn Node-scripts zonder afhankelijkheden (Node 22 in de workflow). Alleen tests/browser.test.mjs heeft het pakket playwright en een Chromium nodig; de workflow installeert die per run (geen package.json) en lokaal draai je `node tests/browser.test.mjs` (de pagina wordt als bestand geladen, externe verzoeken worden geblokkeerd). Proratie in het startjaar hangt alleen aan het veld startjaar (Tab 4) en de startmaand (Tab 1), niet aan MICRO_JAAR. Opgeslagen toestand heeft schemaversie 2 (sleutel gitekompas_v1); load() accepteert alleen bekende sleutels en waarden. Toestand staat in localStorage (sleutel gitekompas_v1).
+Statisch, zonder framework, zonder package.json en zonder bouwstap. Tests zijn Node-scripts zonder afhankelijkheden (Node 22 in de workflow). Alleen tests/browser.test.mjs heeft het pakket playwright en een Chromium nodig; de workflow installeert die per run (geen package.json) en lokaal draai je `node tests/browser.test.mjs` (de pagina wordt als bestand geladen, externe verzoeken worden geblokkeerd). Proratie in het startjaar hangt alleen aan het veld startjaar (Tab 4) en de startmaand (Tab 1), niet aan MICRO_JAAR. Opgeslagen toestand heeft schemaversie 3 (sleutel gitekompas_v1; migratie van 1 en 2 in load()); load() accepteert alleen bekende sleutels en waarden. Toestand staat in localStorage (sleutel gitekompas_v1).
 
 ## Externe diensten en namen van omgevingsvariabelen
 - Adreszoeker data.geopf.fr (geocodage) en het DILA-annuaire (api-lannuaire.service-public.gouv.fr) voor de mairie-opzoeking
