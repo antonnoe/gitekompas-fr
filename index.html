@@ -1674,7 +1674,7 @@
   // --- Bind inputs to state ---
   const journeyButtons=Array.from(document.querySelectorAll("[data-journey]"));
   journeyButtons.forEach(b=>b.addEventListener("click",()=>{
-    state.journey=b.dataset.journey;Object.keys(hulpOpen).forEach(k=>{delete hulpOpen[k];});renderAll();
+    state.journey=b.dataset.journey;Object.keys(HULP).forEach(k=>hulpZet(k,false));renderAll();
     // Meteen naar de aanbevolen volgende stap (nextTab wordt in renderAll bepaald).
     setTab(nextTab);$("main").scrollIntoView?.({behavior:"smooth",block:"start"});
   }));
@@ -2858,11 +2858,11 @@
   };
 
   // --- WP6: route, beslissingen en status (één gedeelde bron voor dashboard en rapport) ---
-  // Route per gebruiker. open: keuzehulpen die standaard openstaan zolang de beslissing nog niet is bevestigd; compact: alleen een regel bij een open beslissing.
+  // Route per gebruiker. Alle keuzehulpen staan standaard dicht; regel = de hulpen waarvoor bij een open beslissing een compacte regel met de knop "Help mij kiezen" staat ("alle" = elke hulp).
   const HULP_ROUTE = {
-    explore:{open:["a","b","c","d","e","f","zfrr","btw"],compact:false},
-    start:{open:["a","b","c","d","e","f","zfrr","btw"],compact:false},
-    operate:{open:[],compact:true}
+    explore:{regel:["a","b","c","d","e","f","zfrr","btw"]},
+    start:{regel:["a","b","c","d","e","f","zfrr","btw"]},
+    operate:{regel:"alle"}
   };
   // Per keuzehulp: korte naam, tab en de statusvelden waarop de beslissing rust. De sleutels zijn de ids uit HULP.
   const HULP_BESLUIT = {
@@ -2977,19 +2977,17 @@
       `<h4>Niet van toepassing</h4>${lijst(nvt)}`+
       `<h4>Betekenis van de statuslabels</h4><ul class="legenda-status">${legenda}</ul>`;
   }
-  // Route: standaard open zolang de beslissing nog niet bevestigd is; een eigen keuze van de gebruiker (hulpOpen) gaat altijd voor.
-  function hulpStandaardOpen(id){
-    const r=Object.hasOwn(HULP_ROUTE,state.journey)?HULP_ROUTE[state.journey]:null;
-    if(!r||!r.open.includes(id)) return false;
-    const rij=besluitRij(id);
-    return !rij||!["bevestigd","feit","nvt"].includes(rij.status);
-  }
-  function hulpIsOpen(id){ return Object.hasOwn(hulpOpen,id) ? !!hulpOpen[id] : hulpStandaardOpen(id); }
+  // Een keuzehulp staat alleen open na een eigen keuze van de gebruiker (hulpOpen); nooit standaard. Er is er hooguit één tegelijk open.
+  function hulpIsOpen(id){ return !!hulpOpen[id]; }
+  // Zet de open-stand in de toestand én in de DOM, zodat het lezen van de DOM bij het renderen dezelfde stand geeft.
+  function hulpZet(k,open){ hulpOpen[k]=open; const d=hulpDetails(k); if(d&&"open" in d&&d.open!==open) d.open=open; }
+  function hulpOpenen(id){ Object.keys(HULP).forEach(k=>hulpZet(k,k===id)); }
+  // Compacte regel bij een open beslissing (onbekend of voorgenomen), alleen voor de hulpen van de gekozen route en alleen zolang de hulp dicht is.
   function hulpCompactRegel(id){
     const r=Object.hasOwn(HULP_ROUTE,state.journey)?HULP_ROUTE[state.journey]:null;
-    if(!r||!r.compact) return "";
+    if(!r||hulpIsOpen(id)||!(r.regel==="alle"||(Array.isArray(r.regel)&&r.regel.includes(id)))) return "";
     const rij=besluitRij(id);
-    return rij&&(rij.status==="onbekend"||rij.status==="voorgenomen") ? `<p class="mini hulp-regel" data-hulp-regel="${id}">Nog open: ${besluitKortHtml(rij)}</p>` : "";
+    return rij&&(rij.status==="onbekend"||rij.status==="voorgenomen") ? `<p class="mini hulp-regel" data-hulp-regel="${id}">Nog open: ${besluitKortHtml(rij)} <button type="button" class="btn" data-hulp-act="open" data-hulp="${id}" data-hulp-focus="${id}.open">Help mij kiezen</button></p>` : "";
   }
 
   function hulpHtml(id){
@@ -3045,7 +3043,7 @@
   function hulpWis(id){
     Object.keys(state.hulp.antw).forEach(k=>{ if(k.startsWith(id+".")) delete state.hulp.antw[k]; });
   }
-  const hulpOpen={}, hulpCache={}, hulpGerenderd={};
+  const hulpOpen={}, hulpCache={};
   let hulpFocusNa=null;
   function hulpChange(e){
     const t=e&&e.target;
@@ -3061,12 +3059,20 @@
     const id=b.dataset.hulp;
     if(b.dataset.hulpAct==="neem"){ const u=hulpUitkomst(id); if(hulpNeemOver(id)) hulpFocusNa={veld:u&&u.doorgifte[0]?u.doorgifte[0].pad:null}; }
     else if(b.dataset.hulpAct==="wis"){ hulpWis(id); hulpFocusNa={summary:id}; }
+    else if(b.dataset.hulpAct==="open"){ hulpOpenen(id); hulpFocusNa={summary:id}; }
     else return;
     renderAll();
   }
+  // De open-stand komt altijd uit de DOM (de gebruiker opent en sluit met muis of toetsenbord); een verouderd toggle-event van een vervangen details-element telt niet.
+  // Opent de gebruiker een hulp, dan sluiten de andere meteen: er is er hooguit één tegelijk open.
+  function hulpDetails(id){ try{ const m=$(HULP[id].mount); return m&&m.querySelector?m.querySelector("details"):null; }catch(err){ return null; } }
   function hulpToggle(e){
     const d=e&&e.target;
-    if(d&&d.dataset&&d.dataset.hulp&&Object.hasOwn(HULP,d.dataset.hulp)&&"open" in d&&hulpGerenderd[d.dataset.hulp]!==!!d.open) hulpOpen[d.dataset.hulp]=!!d.open;
+    if(!d||!d.dataset||!d.dataset.hulp||!Object.hasOwn(HULP,d.dataset.hulp)||!("open" in d)) return;
+    const id=d.dataset.hulp;
+    if(hulpDetails(id)!==d) return;
+    hulpOpen[id]=!!d.open;
+    if(d.open) Object.keys(HULP).forEach(k=>{ if(k!==id) hulpZet(k,false); });
   }
   const VELD_ID = {"tax.status":"verhuurStatus","tax.regime":"regime","context.soort":"soort","context.classificatie":"classificatie","context.residentie":"residentie","context.sociaal":"sociaal","tax.socialMode":"socialMode","tax.householdScope":"householdScope","tax.zfrrVoorwaarden":"zfrrVoorwaarden","tax.zfrrDiensten":"zfrrDiensten","tax.btwBasis":"btwBasis","marketing.prijsBron":"prijsBron","marketing.bezettingBron":"bezettingBron"};
   function renderHulpen(){
@@ -3076,10 +3082,10 @@
     Object.keys(HULP).forEach(id=>{
       const h=HULP[id];
       // Open-stand uit de DOM lezen vóór het herschrijven: het toggle-event komt asynchroon en kan na een snel antwoord nog niet binnen zijn (anders klapt het blok dicht en gaat de focus verloren).
-      try{ const dd=$(h.mount).querySelector&&$(h.mount).querySelector("details"); if(dd&&"open" in dd&&hulpGerenderd[id]!==undefined&&hulpGerenderd[id]!==!!dd.open) hulpOpen[id]=!!dd.open; }catch(e){}
+      const dd=hulpDetails(id);
+      if(dd&&"open" in dd) hulpOpen[id]=!!dd.open;
       const uitMod=state.hulp.modus==="uit";
       const html=uitMod?"":hulpHtml(id), uit=uitMod?"":hulpUitkomstHtml(id);
-      hulpGerenderd[id]=hulpIsOpen(id);
       if(hulpCache[id+".v"]!==html){ $(h.mount).innerHTML=html; hulpCache[id+".v"]=html; }
       if(hulpCache[id+".u"]!==uit){ $(h.uitkomstMount).innerHTML=uit; hulpCache[id+".u"]=uit; }
     });
@@ -3112,7 +3118,7 @@
     if(!b) return;
     const hulp=b.dataset.gaHulp, veld=b.dataset.gaVeld;
     setTab(b.dataset.gaTab);
-    if(hulp&&Object.hasOwn(HULP,hulp)&&state.hulp.modus!=="uit"&&!hulpIsOpen(hulp)) hulpOpen[hulp]=true;
+    if(hulp&&Object.hasOwn(HULP,hulp)&&state.hulp.modus!=="uit") hulpOpenen(hulp);
     renderAll();
     try{
       let el=null;

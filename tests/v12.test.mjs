@@ -50,8 +50,10 @@ zetJaar(2026);
     ok(b.velden.every(v=>t.HULP_ROUTE&&true),"velden aanwezig");
   }
   ok(Object.keys(t.HULP_ROUTE).sort().join()==="explore,operate,start","HULP_ROUTE voor de drie bestaande routes");
-  for(const r of ["explore","start"])ok(["a","b","c","d","e","f","zfrr","btw"].every(id=>t.HULP_ROUTE[r].open.includes(id)),r+": A tot F, zfrr en btw standaard open");
-  ok(t.HULP_ROUTE.operate.open.length===0&&t.HULP_ROUTE.operate.compact===true,"operate: niets open, compacte regel");
+  // V14 (noodverband): alle keuzehulpen staan standaard dicht; de route bepaalt alleen voor welke hulpen een compacte regel met knop verschijnt.
+  for(const r of ["explore","start"])ok(["a","b","c","d","e","f","zfrr","btw"].every(id=>t.HULP_ROUTE[r].regel.includes(id)),r+": A tot F, zfrr en btw krijgen een compacte regel");
+  ok(t.HULP_ROUTE.operate.regel==="alle","operate: compacte regel bij elke open beslissing");
+  ok(Object.values(t.HULP_ROUTE).every(r=>!("open" in r)),"geen route zet een hulp standaard open");
   const alles=JSON.stringify([t.HULP_BESLUIT,t.STATUS_UITLEG]);
   ok(!/ecosysteem|corpus/i.test(alles)&&!/—|–/.test(alles),"copy: geen ecosysteem of corpus, geen lange streepjes");
   ok(Object.keys(t.STATUS).length===6&&Object.keys(t.STATUS_UITLEG).sort().join()===Object.keys(t.STATUS).sort().join(),"zes statuslabels met uitleg");
@@ -63,15 +65,15 @@ zetJaar(2026);
   ok(!t.hulpHtml("c").includes(" open>")&&!t.hulpHtml("c").includes(" open "),"zonder route staan keuzehulpen dicht");
   for(const j of ["explore","start"]){
     t.state.journey=j;t.renderAll();
-    ok(/<details class="help hulp" data-hulp="c" open>/.test(t.hulpHtml("c")),j+": hulp C staat open zolang residentie niet bevestigd is");
-    ok(/<details[^>]* open>/.test(el("hulp-c").innerHTML)&&/<details[^>]* open>/.test(el("hulp-a").innerHTML),j+": ook in de mount");
+    ok(!/<details[^>]* open/.test(t.hulpHtml("c"))&&!/<details[^>]* open/.test(el("hulp-c").innerHTML)&&!/<details[^>]* open/.test(el("hulp-a").innerHTML),j+": hulp C en A staan dicht");
+    ok(t.hulpHtml("c").includes('data-hulp-regel="c"')&&/data-hulp-act="open" data-hulp="c"[^>]*>Help mij kiezen</.test(t.hulpHtml("c")),j+": compacte regel met knop Help mij kiezen zolang residentie niet bevestigd is");
     t.applyInput("context","residentie","fr");t.renderAll();
-    ok(!/data-hulp="c" open/.test(t.hulpHtml("c")),j+": na bevestiging klapt C weer dicht");
+    ok(!t.hulpHtml("c").includes("data-hulp-regel"),j+": na bevestiging geen regel meer");
     t.applyInput("context","residentie","");t.renderAll();
   }
   t.state.journey="operate";t.renderAll();
   ok(!/data-hulp="c" open/.test(t.hulpHtml("c")),"operate: dicht");
-  ok(t.hulpHtml("c").includes('data-hulp-regel="c"')&&t.hulpHtml("c").includes("Nog open"),"operate: compacte regel bij open beslissing");
+  ok(t.hulpHtml("c").includes('data-hulp-regel="c"')&&t.hulpHtml("c").includes("Nog open")&&t.hulpHtml("c").includes("Help mij kiezen"),"operate: compacte regel met knop bij open beslissing");
   t.applyInput("context","residentie","fr");
   ok(!t.hulpHtml("c").includes("data-hulp-regel"),"operate: geen regel meer als de beslissing is genomen");
   t.state.journey="explore";

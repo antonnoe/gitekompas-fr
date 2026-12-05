@@ -540,9 +540,15 @@ try {
     });
     const schoon = async (l) => { const r = await audit(); ok(r.length === 0, `${w}px ${l}: ${r.slice(0, 4).join("; ")}`); };
 
-    // Oriënterend: keuzehulpen staan open, ik beantwoord A tot F met Ja/Nee/Weet ik niet.
+    // Oriënterend: keuzehulpen staan dicht met een compacte regel en de knop Help mij kiezen; ik open C en beantwoord daarna A tot F met Ja/Nee/Weet ik niet.
     await px.click('[data-journey="explore"]');
-    ok(await px.locator('details.hulp[data-hulp="c"]').evaluate(d => d.open) && await px.locator('details.hulp[data-hulp="a"]').evaluate(d => d.open), `${w}px: oriënterend ziet C en A uitgeklapt`);
+    ok(!(await px.locator('details.hulp[data-hulp="c"]').evaluate(d => d.open)) && !(await px.locator('details.hulp[data-hulp="a"]').evaluate(d => d.open)), `${w}px: oriënterend ziet C en A dicht`);
+    ok(await px.locator('#hulp-c [data-hulp-regel="c"] button').count() === 1, `${w}px: compacte regel met knop bij C`);
+    await px.locator('#hulp-c [data-hulp-regel="c"] button').click();
+    ok(await px.locator('details.hulp[data-hulp="c"]').evaluate(d => d.open) && !(await px.locator('details.hulp[data-hulp="a"]').evaluate(d => d.open)), `${w}px: knop opent C`);
+    await px.locator('#hulp-a [data-hulp-regel="a"] button').click();
+    ok(await px.locator('details.hulp[data-hulp="a"]').evaluate(d => d.open) && !(await px.locator('details.hulp[data-hulp="c"]').evaluate(d => d.open)), `${w}px: A openen sluit C (één tegelijk)`);
+    await px.locator('#hulp-c [data-hulp-regel="c"] button').click();
     ok((await px.locator("#dashOpen").innerText()).includes("Open beslissingen"), `${w}px: dashboard toont Open beslissingen`);
     await schoon("dashboard en Tab 1 (oriënterend)");
     // Toetsenbord: radio kiezen met de spatiebalk houdt de focus in het blok.
