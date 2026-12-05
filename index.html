@@ -2573,8 +2573,7 @@
     $("socialResult").innerHTML=socialHtml(t);
     $("taxResult").innerHTML = `
       <div class="mini"><b>Activiteit:</b> ${escapeHtml(actLabel)}<br>${escapeHtml(microLine)}<br><b>Micro status:</b> ${escapeHtml(microAllowedTxt)}<br><b>${escapeHtml(zTxt)}</b></div>
-      ${voorgenomenNoot()?`<div class="alert warn" id="classificatieNoot"><strong>Voorgenomen:</strong> ${escapeHtml(voorgenomenNoot())}</div>`:""}
-      ${gateHtml(gate)}
+      ${voorgenomenNoot()?`<div class="alert warn" id="classificatieNoot"><strong>Voorgenomen:</strong> ${escapeHtml(voorgenomenNoot())}</div>`:""}${gateHtml(gate)}
       ${adviceBox}
       ${warnHtml}
       ${baseTable}

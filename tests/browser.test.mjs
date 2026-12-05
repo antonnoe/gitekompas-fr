@@ -126,6 +126,7 @@ try {
   await p3.click('[data-tab="t6"]');
   await p3.click('[data-journey="start"]');
   ok(await p3.locator("#t2").isVisible() && (await p3.getAttribute("#tab-t2", "aria-selected")) === "true", "route-knop met bevestigd profiel gaat naar Tab 2 (strategie)");
+  await p3.waitForFunction(() => document.getElementById("main").getBoundingClientRect().top < window.innerHeight); // vloeiend scrollen; sinds V8 staat er ook een schema-2-melding boven
   ok(await p3.evaluate(() => { const r = document.getElementById("main").getBoundingClientRect(); return r.top < window.innerHeight; }), "hoofdgebied (#main) is in beeld");
   await p3.click('[data-tab="t6"]');
   await p3.click('[data-journey="explore"]');
