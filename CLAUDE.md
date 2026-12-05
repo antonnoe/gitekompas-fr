@@ -21,6 +21,7 @@ Niet in de repo vastgelegd.
 - tests/v7.test.mjs: regressietests (exploitatiePeriode, blokkade bij tegenstrijdig startjaar, prognose versus fiscaal parameterjaar, btw incl., fiscalGate per voorwaarde, micro-toegang)
 - tests/v8.test.mjs: regressietests (keuzehulppatroon HULP/STATUS/runAs, schema 3 en migratie, soort en classificatie met afgeleide activiteit, keuzehulp A en B, load()-whitelist)
 - tests/v9.test.mjs: regressietests (keuzehulp C fiscale residentie, D sociaal stelsel en D2 sociaal regime, residentie Niet vastgesteld met poortreden, doorgifte alleen op klik, EU-regels alleen als tekst met label nog te verifiëren)
+- tests/v10.test.mjs: regressietests (keuzehulp E LMNP/LMP via lmpAfleiding, regimevergelijking micro-BIC versus réel met keuzehulp F, neutrale adviseRegime-tekst, kostenchecklist met status en basis per eenheid)
 - tests/browser.test.mjs: echte-browsertest met Playwright (Chromium); draait in CI na `npm install --no-save playwright@1.63.0` (vastgezet op de lokale versie) en `npx playwright install --with-deps chromium`
 - fonts/: Poppins en Mulish als woff2 (latin en latin-ext) met OFL-licentieteksten; zelf gehost
 - .github/workflows/peil-controle.yml: draait de Node-tests bij elke push, wekelijks (maandag) en handmatig
