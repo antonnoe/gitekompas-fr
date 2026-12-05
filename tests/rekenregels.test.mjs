@@ -99,7 +99,7 @@ check("minimumabattement: omzet 100 = 0", run((s) => { s.context.activiteit = "m
 
 // 6. Minimumheffing niet-residenten (art. 197 A)
 {
-  const non = (s, base, wereld) => { s.context.residentie = "non"; s.context.activiteit = "meuble_classe"; s.tax.regime = "reel"; s.tax.omzet = base; s.tax.worldIncome = wereld || 0; s.project.eigenGebruik = 0; }; // zonder eigen gebruik (bij LMNP telt dat als opbrengst, zie 5)
+  const non = (s, base, wereld) => { s.context.residentie = "non"; s.context.activiteit = "meuble_classe"; s.tax.regime = "reel"; s.tax.omzet = base; s.tax.worldIncome = wereld || 0; s.tax.tauxMoyen = wereld ? "yes" : "no"; s.project.eigenGebruik = 0; }; // zonder eigen gebruik (bij LMNP telt dat als opbrengst, zie 5)
   check("minimumheffing: 10.000 = 2.000", run((s) => non(s, 10000)).minTax.amount, 2000);
   check("minimumheffing: 70.000 = 18.042,10", run((s) => non(s, 70000)).minTax.amount, 18042.10);
   const w = run((s) => non(s, 10000, 40000)).minTax;
@@ -137,14 +137,14 @@ check("minimumabattement: omzet 100 = 0", run((s) => { s.context.activiteit = "m
 
 // R1. Startjaar: micro-BIC altijd, omzet omgerekend naar 365 dagen (art. 50-0, 1 CGI; BOFiP BOI-BIC-DECLA-10-10-20 § 30, § 35, § 50)
 {
-  const sj = (s) => { s.context.activiteit = "meuble_non"; s.context.start = "2026-08"; s.tax.omzet = 9000; s.tax.regime = "micro"; s.tax.startjaar = "start"; };
+  const sj = (s) => { s.context.activiteit = "meuble_non"; s.context.start = "2026-08"; s.tax.omzet = 9000; s.tax.regime = "micro"; s.tax.omzetBron = "manual"; s.tax.vatBasis="excl"; s.tax.manualKind="actual"; };
   const t = run(sj);
   check("startjaar: start 1 augustus, 9.000: omgerekend 21.471", t.microAccess.omgerekend, 21470.59, 0.01);
   check("startjaar: micro toegestaan", t.microAllowed, true);
   check("startjaar: belastbaar 6.300", t.chosenBase, 6300);
-  const t2 = run((s) => { s.context.activiteit = "meuble_non"; s.context.start = "2026-03"; s.tax.omzet = 40000; s.tax.omzetVorig = 40000; s.tax.omzetVorig2 = 40000; s.tax.regime = "micro"; s.tax.startjaar = "start"; });
+  const t2 = run((s) => { s.context.activiteit = "meuble_non"; s.context.start = "2026-03"; s.tax.omzet = 40000; s.tax.omzetVorig = 40000; s.tax.omzetVorig2 = 40000; s.tax.regime = "micro"; });
   check("startjaar boven de grens: micro blijft toegestaan", t2.microAllowed && t2.chosen === "micro", true);
-  const t3 = run((s) => { s.context.activiteit = "meuble_classe"; s.tax.omzet = 90000; s.tax.omzetVorig = 90000; s.tax.omzetVorig2 = 90000; s.tax.regime = "micro"; s.tax.startjaar = "na"; });
+  const t3 = run((s) => { s.context.activiteit = "meuble_classe"; s.tax.omzet = 90000; s.tax.omzetVorig = 90000; s.tax.omzetVorig2 = 90000; s.tax.regime = "micro"; s.context.start = "2025-01"; });
   check("jaar na het startjaar: micro toegestaan", t3.microAllowed && t3.chosen === "micro", true);
   check("seizoensbedrijf: geen omrekening", run((s) => { sj(s); s.project.jaarrond = "seasonal"; }).microAccess.omgerekend, null);
   const t4 = run((s) => { s.context.activiteit = "meuble_classe"; s.tax.omzet = 80000; s.tax.omzetVorig = 88000; s.tax.omzetVorig2 = 90000; s.tax.regime = "micro"; });
