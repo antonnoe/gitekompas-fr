@@ -7,7 +7,7 @@ const script=html.match(/<script>\s*([\s\S]*?)<\/script>/)[1];
 const ids=new Set([...html.matchAll(/\bid="([^"]+)"/g)].map(x=>x[1]));
 const init='  load();\n  setTab("t1");\n  renderAll();';
 if(!script.includes(init))throw Error("test hook missing");
-const expose=script.replace(init,init+'\n  window.test={HULP,HULP_ROUTE,HULP_BESLUIT,STATUS,STATUS_UITLEG,state,renderAll,applyInput,taxCompute,socialCompute,fiscalGate,marketingCompute,cashflowCompute,besluitRegels,besluitOpen,besluitDashHtml,besluitRapportHtml,hulpHtml,hulpIsOpen,hulpWis,statusBadgeCode,GK};');
+const expose=script.replace(init,init+'\n  window.test={HULP,HULP_ROUTE,HULP_BESLUIT,HULP_STAP,VELD_STAP,STATUS,STATUS_UITLEG,state,renderAll,applyInput,taxCompute,socialCompute,fiscalGate,marketingCompute,cashflowCompute,besluitRegels,besluitOpen,besluitDashHtml,besluitRapportHtml,hulpHtml,hulpIsOpen,hulpWis,statusBadgeCode,GK};');
 
 const RealDate=Date;
 const zetJaar=y=>{globalThis.Date=class extends RealDate{constructor(...a){a.length?super(...a):super(RealDate.UTC(y,5,1))}static now(){return RealDate.UTC(y,5,1)}}};
@@ -157,14 +157,15 @@ zetJaar(2026);
 
 // 7. Herstelronde: btw-poort, tabverwijzingen, bron ZFRR, notatie, afgeleide dagen, rapportlabel.
 {
-  // 7a. Elke HULP_BESLUIT-tab komt overeen met de tab waarin de hulp en het veld echt staan (DOM).
-  const panes=[...html.matchAll(/<div id="(t\d)" class="tabpane"/g)].map(m=>[m.index,m[1]]);
+  // 7a. Elke hulp en het veld waar de beslissing in staat, staan in de stapsectie die STAPPEN (HULP_STAP) noemt (DOM). Vanaf pakket 1 zijn de tabs stappen; HULP_BESLUIT.tab blijft tot pakket 2 het oude tab-label.
+  const panes=[...html.matchAll(/<section id="stap-(\d)" class="stap"/g)].map(m=>[m.index,Number(m[1])]);
   const paneOf=id=>{const i=html.indexOf('id="'+id+'"');ok(i>=0,"element "+id+" bestaat");let p=null;for(const [x,nm] of panes)if(x<i)p=nm;return p};
   const {t}=boot();
   const VELD={"tax.status":"verhuurStatus","tax.regime":"regime","context.soort":"soort","context.classificatie":"classificatie","context.residentie":"residentie","context.sociaal":"sociaal","tax.socialMode":"socialMode","tax.zfrrVoorwaarden":"zfrrVoorwaarden","tax.btwBasis":"btwBasis","marketing.prijsBron":"prijsBron","marketing.bezettingBron":"bezettingBron","tax.depPct":"depPct"};
   for(const [id,b] of Object.entries(t.HULP_BESLUIT)){
-    ok(paneOf(t.HULP[id].mount)===b.tab,"HULP_BESLUIT."+id+": mount staat in "+b.tab);
-    ok(paneOf(VELD[b.velden[0]])===b.tab,"HULP_BESLUIT."+id+": veld staat in "+b.tab);
+    ok(typeof t.HULP_STAP[id]==="number","HULP_STAP."+id+" bestaat");
+    ok(paneOf(t.HULP[id].mount)===t.HULP_STAP[id],"HULP_BESLUIT."+id+": mount staat in stap "+t.HULP_STAP[id]);
+    ok(paneOf(VELD[b.velden[0]])===t.VELD_STAP[VELD[b.velden[0]]],"HULP_BESLUIT."+id+": veld staat in de stap van VELD_STAP");
   }
   ok(t.HULP_BESLUIT.btw.tab==="t5","btw verwijst naar Tab 5");
   // 7b. btw-poort: hulp Weet ik niet sluit de poort, het veld zelf opent hem; incl blijft blokkeren.

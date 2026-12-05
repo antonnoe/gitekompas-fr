@@ -90,7 +90,7 @@ const volledig=(t,sociaal="fr")=>{
   ok(!el("reportMeta").textContent.includes("Toolversie"),"versie staat niet dubbel in het rapport");
   ok(!/\(V1\)|V1 werkt/.test(html),"geen V1-teksten meer");
   ok(!/Tab 7 —/.test(html),"geen kop Tab 7 in het rapport");
-  ok(/<h2 class="no-print">Rapport/.test(html),"kop boven het rapport valt weg bij printen");
+  ok(/<h1 id="stap-7-kop" class="no-print"/.test(html),"kop boven het rapport valt weg bij printen");
   // Enumwaarden leesbaar: gemengd profiel, EU/EER-stelsel.
   Object.assign(t.state.context,{residentie:"fr",sociaal:"eea",activiteit:"meuble_classe",start:"2024-12"});t.renderAll();
   const kv=el("reportKV").innerHTML;

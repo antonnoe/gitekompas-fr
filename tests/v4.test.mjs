@@ -114,16 +114,21 @@ const hasNot=(s,x,m)=>ok(!String(s).includes(x),m+" (staat er ten onrechte in: "
   has(comp("meuble_non",t=>{t.state.project.zwembad="yes";}),"CCH L134-10","zwembadbeveiliging");
 }
 
-// 7. ARIA (GK-015).
+// 7. ARIA (GK-015). Vanaf de stappenstructuur: nav met aria-current="step" op de huidige stap in plaats van tabs met tabpanel en tabindex.
 {
-  for(const i of [1,2,3,4,5,6,7]){
-    has(html,`id="tab-t${i}" aria-controls="t${i}"`,"tab "+i+" aria-controls");
-    has(html,`<div id="t${i}" class="tabpane" role="tabpanel" aria-labelledby="tab-t${i}"`,"paneel "+i+" aria-labelledby");
+  for(const i of [0,1,2,3,4,5,6,7]){
+    has(html,`<section id="stap-${i}" class="stap" aria-labelledby="stap-${i}-kop"`,"sectie "+i+" aria-labelledby");
+    has(html,`id="stap-${i}-kop"`,"kop van stap "+i+" bestaat");
   }
-  ok((html.match(/<button class="tab" role="tab"[^>]*tabindex="0"/g)||[]).length===1,"één tab met tabindex 0");
-  ok((html.match(/<button class="tab" role="tab"[^>]*tabindex="-1"/g)||[]).length===6,"zes tabs met tabindex -1");
-  for(const id of ["dashMetrics","dashNote","taxResult","mktResult","socialResult","budgetSummary","opexSummary","finSummary","zfrrNote","btwWarn","btwBox"])ok(new RegExp('id="'+id+'"[^>]*aria-live="polite"').test(html),"aria-live op "+id);
-  for(const k of ["ArrowRight","ArrowLeft","Home","End"])has(script,'"'+k+'"',"toets "+k+" in script");
+  ok(!/role="tab(list|panel)?"/.test(html)&&!/class="tabpane"/.test(html),"geen tabs en tabpanelen meer");
+  has(html,'<nav id="nav" class="no-print" aria-label="Stappen">',"nav met naam Stappen");
+  const {el}=boot({});
+  const nav=el("navList").innerHTML;
+  ok((nav.match(/aria-current="step"/g)||[]).length===1,"precies één knop met aria-current=step");
+  ok((nav.match(/<button type="button" class="navbtn[^"]*" data-stap="\d"/g)||[]).length===8,"acht knoppen voor stap 0 tot en met 7");
+  ok(/data-stap="0"[^>]*aria-current="step"/.test(nav)||/data-stap="1"[^>]*aria-current="step"/.test(nav),"de huidige stap is de eerste of het voorblad");
+  for(const id of ["dashMetrics","dashNote","taxResult","mktResult","socialResult","budgetSummary","opexSummary","finSummary","zfrrNote","btwWarn"])ok(new RegExp('id="'+id+'"[^>]*aria-live="polite"').test(html),"aria-live op "+id);
+  ok(/id="btwBox" aria-live="polite"/.test(html),"aria-live op btwBox");
 }
 
 // 8. Privacytekst (GK-014).

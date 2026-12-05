@@ -9,7 +9,7 @@ const script=html.match(/<script>\s*([\s\S]*?)<\/script>/)[1];
 const ids=new Set([...html.matchAll(/\bid="([^"]+)"/g)].map(x=>x[1]));
 const init='  load();\n  setTab("t1");\n  renderAll();';
 if(!script.includes(init))throw Error("test hook missing");
-const expose=script.replace(init,init+'\n  window.test={HULP,HULP_ROUTE,HULP_BESLUIT,HULP_ZAAD,TAB_NAMEN,state,renderAll,applyInput,taxCompute,socialCompute,marketingCompute,cashflowCompute,fiscalGate,besluitRegels,besluitOpen,besluitDashHtml,hulpHtml,hulpUitkomstHtml,hulpOpenen,hulpIsOpen,hulpSync,hulpIngevuldHtml,hulpVeldId,hulpUitkomst,hulpNeemOver,startjaarConflict,startjaarConflictHtml,startjaarSuggestie,resetMeldingen,clearLocation,GK};');
+const expose=script.replace(init,init+'\n  window.test={TAB_NAAR_STAP,HULP,HULP_ROUTE,HULP_BESLUIT,HULP_ZAAD,TAB_NAMEN,state,renderAll,applyInput,taxCompute,socialCompute,marketingCompute,cashflowCompute,fiscalGate,besluitRegels,besluitOpen,besluitDashHtml,hulpHtml,hulpUitkomstHtml,hulpOpenen,hulpIsOpen,hulpSync,hulpIngevuldHtml,hulpVeldId,hulpUitkomst,hulpNeemOver,startjaarConflict,startjaarConflictHtml,startjaarSuggestie,resetMeldingen,clearLocation,GK};');
 
 const RealDate=Date;
 const zetJaar=y=>{globalThis.Date=class extends RealDate{constructor(...a){a.length?super(...a):super(RealDate.UTC(y,5,1))}static now(){return RealDate.UTC(y,5,1)}}};
@@ -176,7 +176,7 @@ zetJaar(2026);
   }
   ok(t.state.tax.startjaar==="nee","er is niets stil gewijzigd");
   ok(t.fiscalGate().reasons.some(r=>r.code==="startjaar"),"blokkade blijft zolang de tegenstrijdigheid bestaat");
-  ok(/id="startConflict"/.test(html)&&html.indexOf('id="startConflict"')<html.indexOf('id="t2"')&&html.indexOf('id="startConflict"')>html.indexOf('id="t1"'),"melding staat in Tab 1");
+  ok(/id="startConflict"/.test(html)&&html.indexOf('id="startConflict"')<html.indexOf('id="stap-3"')&&html.indexOf('id="startConflict"')>html.indexOf('id="stap-2"'),"melding staat in stap 2 (start van de exploitatie)");
   t.applyInput("tax","startjaar","start");t.renderAll();
   ok(el("startConflict").style.display==="none"&&el("startjaarWarn").style.display==="none"&&el("startConflict").innerHTML==="","na het zetten verdwijnt de melding in beide tabs");
   ok(!t.fiscalGate().reasons.some(r=>r.code==="startjaar"),"blokkade weg na de keuze");
@@ -189,8 +189,8 @@ zetJaar(2026);
 // 6. Open beslissingen: tabvolgorde, kleine tabkoppen, tabnaam per rij.
 {
   const {t,el}=boot();
-  const tabs=[...html.matchAll(/<button class="tab"[^>]*data-tab="(t\d)"[^>]*><span[^>]*>\d<\/span> ([^<]+)<\/button>/g)].map(m=>[m[1],m[2].trim()]);
-  ok(tabs.length===7&&tabs.every(([k,nm])=>t.TAB_NAMEN[k]===nm),"tabnamen komen overeen met de tabbalk");
+  // De tabbalk is een stappennavigatie geworden; TAB_NAMEN (de oude tabnamen in de open beslissingen) blijft tot pakket 2 ongewijzigd.
+  ok(Object.keys(t.TAB_NAMEN).length===7&&Object.keys(t.TAB_NAAR_STAP).join()===Object.keys(t.TAB_NAMEN).join(),"elke oude tab heeft een stap (TAB_NAAR_STAP)");
   const d=el("dashOpen").innerHTML;
   const tabsInDash=[...d.matchAll(/data-ga-tab="(t\d)"/g)].map(m=>m[1]);
   ok(tabsInDash.length>=5&&JSON.stringify(tabsInDash)===JSON.stringify([...tabsInDash].sort()),"chips staan in tabvolgorde (Tab 1 eerst): "+tabsInDash);
