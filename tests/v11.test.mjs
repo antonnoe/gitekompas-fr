@@ -213,7 +213,7 @@ zetJaar(2026);
   const g=boot(basis({prijsBron:"platform",bezettingBron:"zomaar"},{antw:{"prijs.q1":"platform","prijs.q9":"x","zfrr.z1":"ja","zfrr.z1b":"ja","btw.q1":x,"afschr.q1":"ja"},notitie:{"marketing.prijsBron":"x".repeat(301),"marketing.bezettingBron":"kort","tax.omzet":"nee"},status:{"tax.btwBasis":"bevestigd","tax.zfrrDiensten":"onbekend"}})).t;
   ok(g.state.marketing.prijsBron==="platform"&&g.state.marketing.bezettingBron==="","platform is geldig, onbekende bron wordt genegeerd");
   ok(g.state.hulp.antw["prijs.q1"]==="platform"&&g.state.hulp.antw["zfrr.z1"]==="ja"&&g.state.hulp.antw["afschr.q1"]==="ja","geldige antwoorden van de nieuwe hulpen geladen");
-  ok(g.state.hulp.antw["prijs.q9"]===undefined&&g.state.hulp.antw["zfrr.z1b"]===undefined&&g.state.hulp.antw["btw.q1"]!==x,"ongeldige vraag en waarde genegeerd (V14: btw.q1 mag het startantwoord uit het ingevulde veld btwBasis zijn, nooit de ongeldige waarde)");
+  ok(g.state.hulp.antw["prijs.q9"]===undefined&&g.state.hulp.antw["zfrr.z1b"]===undefined&&g.state.hulp.antw["btw.q1"]===undefined,"ongeldige vraag en waarde genegeerd");
   ok(g.state.hulp.notitie["marketing.prijsBron"]===undefined&&g.state.hulp.notitie["marketing.bezettingBron"]==="kort"&&g.state.hulp.notitie["tax.omzet"]===undefined,"notitie: maximaal 300 tekens en alleen bekende velden");
   ok(g.state.hulp.status["tax.btwBasis"]==="bevestigd"&&g.state.hulp.status["tax.zfrrDiensten"]==="onbekend","status op de nieuwe statusvelden geladen");
 }

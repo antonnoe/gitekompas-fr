@@ -901,6 +901,7 @@
               </div>
             </div>
             <div class="alert" id="zfrrNote" aria-live="polite"></div>
+            <div id="resetZfrr" class="alert warn reset-melding" role="status" aria-live="polite" style="display:none"></div>
           </div>
 
           <div class="card">
@@ -933,6 +934,7 @@
 <div id="hulp-e-uitkomst" class="hulp-uitkomst" role="status" aria-live="polite"></div>
 <label for="socialMode">Bevestigd toepasselijk sociaal regime voor deze verhuuractiviteit</label>
 <select id="socialMode"><option value="">Nog te bepalen</option><option value="patrimoine">Geen cotisations; prélèvements sociaux op verhuurinkomen</option><option value="micro">Franse micro-social aangesloten (classé / chambre d’hôtes)</option><option value="other">Ander / complex regime (Urssaf of adviseur raadplegen)</option></select>
+<div id="resetSocialMode" class="alert warn reset-melding" role="status" aria-live="polite" style="display:none"></div>
 <div id="hulp-d2" class="hulp-mount"></div>
 <div id="hulp-d2-uitkomst" class="hulp-uitkomst" role="status" aria-live="polite"></div>
 <div id="socialResult" class="alert warn" aria-live="polite" style="margin-top:12px"></div>
@@ -1694,11 +1696,12 @@
     if(root==="project" && ["unitCount","eigenGebruik","jaarrond"].includes(key)) state.marketing.confirmed="no";
     if(root==="tax" && ["omzet","kanaalKosten"].includes(key) && state.tax.omzetBron==="manual") state.tax.omzetBron="";
     if(root==="tax" && key==="zfrrVoorwaarden") state.tax.zfrrConfirmedV2=value==="yes";
-    if(root==="context" && ["residentie","sociaal","activiteit","start"].includes(key)) state.tax.socialMode="";
-    if(root==="tax" && ["omzetBron","householdScope","status","regime","startjaar"].includes(key)) state.tax.socialMode="";
-    if(root==="context" && ["start","activiteit"].includes(key)){
-      state.tax.zfrrVoorwaarden="unknown";state.tax.zfrrConfirmedV2=false;
-    }
+    // Terugvallen mag, maar nooit stil: een eerder gekozen waarde die terugvalt krijgt een zichtbare melding op de plek van het veld (zie resetMeldingen).
+    if(root==="context" && ["residentie","sociaal","activiteit","start"].includes(key)) resetSocialMode(key);
+    if(root==="tax" && ["omzetBron","householdScope","status","regime","startjaar"].includes(key)) resetSocialMode(key);
+    if(root==="context" && ["start","activiteit"].includes(key)) resetZfrrVoorwaarden(key);
+    if(root==="tax" && key==="socialMode") delete resetMeldingen.socialMode;
+    if(root==="tax" && key==="zfrrVoorwaarden") delete resetMeldingen.zfrrVoorwaarden;
     // Kostenpost: een bedrag boven 0 is ingevuld; weer leeg maken geeft Dat weet ik nog niet (we weten dan niet waarom).
     if(root==="financials" && OPEX_SLEUTELS.includes(key)){
       const st=state.financials.opexStatus;
@@ -1712,9 +1715,24 @@
       const act=activiteitUit(state.context.soort,state.context.classificatie);
       if(act!==state.context.activiteit) applyInput("context","activiteit",act);
     }
-    if(!hulpNeemOverBezig) hulpVolgVeld(pad);
   }
-  let hulpNeemOverBezig=false;
+  // Meldingen over waarden die door een wijziging elders zijn teruggevallen (alleen in dit venster; verdwijnen zodra de gebruiker het veld zelf weer kiest).
+  const resetMeldingen={};
+  const RESET_REDEN = {
+    residentie:"je residentie wijzigde", sociaal:"je sociaal stelsel wijzigde", activiteit:"je het type activiteit of de classificatie wijzigde", start:"je de startmaand wijzigde",
+    omzetBron:"je de omzetbron wijzigde", householdScope:"je de keuze over de ontvangsten van het huishouden wijzigde", status:"je de verhuurstatus wijzigde",
+    regime:"je het fiscale regime wijzigde", startjaar:"je het startjaar wijzigde", adres:"je het adres wijzigde", gemeentecontrole:"je de gemeente opnieuw liet controleren"
+  };
+  function resetSocialMode(reden){
+    const oud=state.tax.socialMode;
+    if(oud!==""&&oud!==undefined) resetMeldingen.socialMode={pad:"tax.socialMode",oud,reden:Object.hasOwn(RESET_REDEN,reden)?RESET_REDEN[reden]:"je een andere keuze wijzigde"};
+    state.tax.socialMode="";
+  }
+  function resetZfrrVoorwaarden(reden){
+    const oud=state.tax.zfrrVoorwaarden;
+    if(oud!=="unknown") resetMeldingen.zfrrVoorwaarden={pad:"tax.zfrrVoorwaarden",oud,reden:Object.hasOwn(RESET_REDEN,reden)?RESET_REDEN[reden]:"je een andere keuze wijzigde"};
+    state.tax.zfrrVoorwaarden="unknown";state.tax.zfrrConfirmedV2=false;
+  }
   // Afgeleide activiteit uit soort en classificatie. Alleen "geclassificeerd" geeft meuble_classe; voorgenomen, geen en nog_niet rekenen als niet geclassificeerd.
   // Leeg of onvolledig geeft "" (Tab 1 is dan niet afgerond).
   function activiteitUit(soort,klas){
@@ -1783,14 +1801,16 @@
   bind("start","context.start");
   bind("groep8","context.groep8");
   let lookupSequence=0;
-  function clearLocation(){
+  function clearLocation(reden){
     mairieSequence++;mairieCode="";$("mairieResult").textContent="Bevestig eerst de locatie in Tab 1.";
     Object.assign(state.context,{commune:"",insee:"",dep:"",confirmedAddress:""});
+    const zone=state.tax.zfrrOk==="yes";
+    if(reden){ resetZfrrVoorwaarden(reden); if(zone&&resetMeldingen.zfrrVoorwaarden) resetMeldingen.zfrrVoorwaarden.zone=true; }
     state.tax.zfrrOk="no";state.tax.zfrrVoorwaarden="unknown";state.tax.zfrrConfirmedV2=false;
   }
   $("adres").addEventListener("input", ()=>{
     lookupSequence++; state.context.adres=$("adres").value;
-    clearLocation(); $("banResult").style.display="none";renderAll();
+    clearLocation("adres"); $("banResult").style.display="none";renderAll();
   });
 
   // Tab2
@@ -1862,7 +1882,7 @@
   // https://cartes.gouv.fr/aide/fr/guides-utilisateur/utiliser-les-services-de-la-geoplateforme/geocodage/
   $("btnBAN").addEventListener("click", async ()=>{
     const q=($("adres").value||"").trim(), box=$("banResult"), seq=++lookupSequence;
-    clearLocation();renderAll();box.style.display="block";box.className="alert warn";
+    clearLocation("gemeentecontrole");renderAll();box.style.display="block";box.className="alert warn";
     if(!q){box.textContent="Vul een adres of postcode in.";return;}
     box.textContent="Zoeken via de IGN Géoplateforme…";
     try{
@@ -1964,7 +1984,6 @@
       laadHulp(s.hulp);
       laadOpexKeuzes(s.financials);
       migreerNaarV3(s.schema);
-      HULP_ZAAD.forEach(z=>hulpVolgVeld(z.pad,true));
       if(s.schema!==SCHEMA){ if(s.schema===2) v2Notice=true; else migratedNotice=true; }
       if(!state.tax.zfrrConfirmedV2) state.tax.zfrrVoorwaarden="unknown";
       if(!state.context.confirmedAddress || state.context.confirmedAddress!==state.context.adres) clearLocation();
@@ -2902,13 +2921,22 @@
     const v=statusPadWaarde(pad);
     return v!==""&&v!==null&&v!==undefined&&Object.hasOwn(state.hulp.status,pad);
   }
-  // Veld gewijzigd (niet door Neem over): het veld wint, het startantwoord volgt het veld. Bij het laden alleen waar nog geen antwoord is opgeslagen.
-  function hulpVolgVeld(pad,alleenLeeg){
+  const hulpZaadLaatst={};
+  function hulpZaadWaarde(z){
+    const v=statusPadWaarde(z.pad);
+    return veldIngevuld(z.pad)&&Object.hasOwn(z.kaart,v) ? z.kaart[v] : undefined;
+  }
+  // Startantwoord uit het veld, bij het openen van de hulp en zolang ze openstaat: waar nog geen antwoord is, of waar het veld sinds het laatste inlezen is gewijzigd (het veld wint). Een eigen afwijkend antwoord blijft staan zolang het veld niet verandert. Geeft true als er iets is gewijzigd.
+  function hulpSync(id){
+    let veranderd=false;
     HULP_ZAAD.forEach(z=>{
-      if(z.pad!==pad||!veldIngevuld(pad)) return;
-      const w=Object.hasOwn(z.kaart,statusPadWaarde(pad))?z.kaart[statusPadWaarde(pad)]:undefined, k=z.hulp+"."+z.q;
-      if(w!==undefined&&(!alleenLeeg||state.hulp.antw[k]===undefined)) state.hulp.antw[k]=w;
+      if(z.hulp!==id) return;
+      const k=id+"."+z.q, w=hulpZaadWaarde(z);
+      if(w===undefined){ delete hulpZaadLaatst[k]; return; }
+      if(state.hulp.antw[k]===undefined||(Object.hasOwn(hulpZaadLaatst,k)&&hulpZaadLaatst[k]!==w)){ if(state.hulp.antw[k]!==w){ state.hulp.antw[k]=w; veranderd=true; } }
+      hulpZaadLaatst[k]=w;
     });
+    return veranderd;
   }
   const STATUS_UITLEG = {
     feit:"De tool heeft dit zelf vastgesteld, met de adreszoeker of een rekenregel.",
@@ -2920,8 +2948,8 @@
   };
   const STATUS_VOLGORDE = ["onbekend","voorgenomen","aanname","nvt","bevestigd","feit"];
   const VELD_EXTRA_ID = {"tax.depPct":"depPct"};
-  function besluitWaarde(pad){
-    const v=statusPadWaarde(pad);
+  function besluitWaarde(pad,waarde){
+    const v=waarde!==undefined?waarde:statusPadWaarde(pad);
     if(pad==="tax.depPct") return Number(v)>0 ? Number(v).toLocaleString("nl-NL")+" procent van de CAPEX per jaar" : "Niet ingevuld; de tool rekent zonder afschrijving";
     if(v===""||v===null||v===undefined) return "Nog niet gekozen";
     const eigen={
@@ -3019,7 +3047,7 @@
   // Id van het veld waar de beslissing van een hulp in staat (eerste veld uit HULP_BESLUIT).
   function hulpVeldId(id){ const b=Object.hasOwn(HULP_BESLUIT,id)?HULP_BESLUIT[id]:null; return b?(VELD_ID[b.velden[0]]||VELD_EXTRA_ID[b.velden[0]]||""):""; }
   // Zet de open-stand in de toestand én in de DOM, zodat het lezen van de DOM bij het renderen dezelfde stand geeft.
-  function hulpZet(k,open){ hulpOpen[k]=open; const d=hulpDetails(k); if(d&&"open" in d&&d.open!==open) d.open=open; }
+  function hulpZet(k,open){ if(open&&!hulpOpen[k]) hulpSync(k); hulpOpen[k]=open; const d=hulpDetails(k); if(d&&"open" in d&&d.open!==open) d.open=open; }
   function hulpOpenen(id){ Object.keys(HULP).forEach(k=>hulpZet(k,k===id)); }
   // Compacte regel bij een open beslissing (onbekend of voorgenomen), alleen voor de hulpen van de gekozen route en alleen zolang de hulp dicht is.
   function hulpCompactRegel(id){
@@ -3069,8 +3097,7 @@
   function hulpNeemOver(id){
     const u=hulpUitkomst(id);
     if(!u||!u.doorgifte) return false;
-    hulpNeemOverBezig=true;
-    try{ u.doorgifte.forEach(d=>{
+    u.doorgifte.forEach(d=>{
       const [r,k]=d.pad.split(".");
       if(!STATUSVELDEN.includes(d.pad)||!state[r]||!Object.hasOwn(state[r],k)) return;
       applyInput(r,k,d.waarde);
@@ -3078,7 +3105,9 @@
       if(st==="bevestigd"&&(d.onzeker!==undefined?d.onzeker:u.onzeker)) st="aanname";
       if(d.status&&Object.hasOwn(STATUS,d.status)&&d.status!=="feit") st=d.status;
       zetStatus(d.pad,st);
-    }); }finally{ hulpNeemOverBezig=false; }
+    });
+    // Wat jij met Neem over doorgeeft, is geen wijziging van het veld die je hulp-antwoorden mag veranderen.
+    u.doorgifte.forEach(d=>HULP_ZAAD.forEach(z=>{ if(z.pad===d.pad){ const w=hulpZaadWaarde(z); if(w!==undefined) hulpZaadLaatst[z.hulp+"."+z.q]=w; } }));
     return true;
   }
   function hulpWis(id){
@@ -3119,7 +3148,7 @@
     const id=d.dataset.hulp;
     if(hulpDetails(id)!==d) return;
     hulpOpen[id]=!!d.open;
-    if(d.open) Object.keys(HULP).forEach(k=>{ if(k!==id) hulpZet(k,false); });
+    if(d.open){ Object.keys(HULP).forEach(k=>{ if(k!==id) hulpZet(k,false); }); if(hulpSync(id)) renderAll(); }
   }
   const VELD_ID = {"tax.status":"verhuurStatus","tax.regime":"regime","context.soort":"soort","context.classificatie":"classificatie","context.residentie":"residentie","context.sociaal":"sociaal","tax.socialMode":"socialMode","tax.householdScope":"householdScope","tax.zfrrVoorwaarden":"zfrrVoorwaarden","tax.zfrrDiensten":"zfrrDiensten","tax.btwBasis":"btwBasis","marketing.prijsBron":"prijsBron","marketing.bezettingBron":"bezettingBron"};
   function renderHulpen(){
@@ -3131,6 +3160,7 @@
       // Open-stand uit de DOM lezen vóór het herschrijven: het toggle-event komt asynchroon en kan na een snel antwoord nog niet binnen zijn (anders klapt het blok dicht en gaat de focus verloren).
       const dd=hulpDetails(id);
       if(dd&&"open" in dd) hulpOpen[id]=!!dd.open;
+      if(hulpOpen[id]) hulpSync(id);
       const uitMod=state.hulp.modus==="uit";
       const html=uitMod?"":hulpHtml(id), uit=uitMod?"":hulpUitkomstHtml(id);
       if(hulpCache[id+".v"]!==html){ $(h.mount).innerHTML=html; hulpCache[id+".v"]=html; }
@@ -3174,6 +3204,27 @@
       if(el){ if(el.scrollIntoView) el.scrollIntoView({block:"center"}); el.focus(); }
     }catch(err){}
   });
+  // Zichtbare melding op de plek van het veld als een eerder gekozen waarde is teruggezet door een wijziging elders; met een knop naar de hulp (of naar het veld bij begeleiding uit).
+  const RESET_PLEK = {socialMode:{mount:"resetSocialMode",hulp:"d2",veld:"socialMode",naam:"Je sociaal regime voor de verhuur",werkwoord:"is"},zfrrVoorwaarden:{mount:"resetZfrr",hulp:"zfrr",veld:"zfrrVoorwaarden",naam:"Je ZFRR-voorwaarden",werkwoord:"zijn"}};
+  function resetMeldingHtml(k){
+    const m=Object.hasOwn(resetMeldingen,k)?resetMeldingen[k]:null, p=RESET_PLEK[k];
+    if(!m) return "";
+    const uit=state.hulp.modus==="uit";
+    return `<strong>Teruggezet:</strong> ${escapeHtml(p.naam)} (${escapeHtml(besluitWaarde(m.pad,m.oud))}) ${p.werkwoord} teruggezet omdat ${escapeHtml(m.reden)}; kies opnieuw.${m.zone?" De zonebevestiging bovenaan is ook teruggezet.":""} <button type="button" class="btn" data-reset-hulp="${p.hulp}" data-reset-veld="${p.veld}">${uit?"Naar het veld":"Help mij kiezen"}</button>`;
+  }
+  function renderResetMeldingen(){
+    Object.keys(RESET_PLEK).forEach(k=>{
+      const el=$(RESET_PLEK[k].mount), h=resetMeldingHtml(k);
+      el.innerHTML=h; el.style.display=h?"block":"none";
+    });
+  }
+  Object.values(RESET_PLEK).forEach(p=>$(p.mount).addEventListener("click",e=>{
+    const b=e&&e.target&&e.target.closest?e.target.closest("[data-reset-hulp]"):null;
+    if(!b||!Object.hasOwn(HULP,b.dataset.resetHulp)) return;
+    const id=b.dataset.resetHulp;
+    if(state.hulp.modus==="uit"){ naarVeld(b.dataset.resetVeld); return; }
+    hulpOpenen(id); hulpFocusNa={summary:id}; renderAll();
+  }));
   // Vaste noot bij een voorgenomen classificatie: telt niet mee.
   function voorgenomenNoot(){
     return (state.context.soort==="meuble"&&state.context.classificatie==="voorgenomen")
@@ -3749,6 +3800,7 @@
     updateTabBadges();
     renderContextCard();
     renderHulpen();
+    renderResetMeldingen();
     renderStrategieCard();
     renderOpex();
     renderFinancing();
