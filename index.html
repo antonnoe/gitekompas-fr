@@ -853,9 +853,11 @@
                 </select>
               </div>
             </div>
+<div id="hulp-zfrr" class="hulp-mount"></div>
+<div id="hulp-zfrr-uitkomst" class="hulp-uitkomst" role="status" aria-live="polite"></div>
             <div class="grid2" style="margin-top:8px">
               <div>
-                <label for="zfrrVoorwaarden">Alle toepasselijke wettelijke ZFRR-voorwaarden bevestigd (waaronder oprichtingsperiode, personeel en vestigingsvoorwaarden)</label>
+                <label for="zfrrVoorwaarden">Alle ZFRR-voorwaarden vervuld (uitkomst van de controlelijst) <span id="statusZfrrVoorwaarden"></span></label>
                 <select id="zfrrVoorwaarden" disabled>
                   <option value="unknown" selected>Onbekend / nog te verifiëren</option>
                   <option value="yes">Ja, alle toepasselijke wettelijke voorwaarden gecontroleerd</option>
@@ -863,7 +865,7 @@
                 </select>
               </div>
               <div>
-                <label for="zfrrDiensten">De verhuur voldoet aan de toepasselijke voorwaarden voor hotelachtige diensten (zie toelichting hieronder)</label>
+                <label for="zfrrDiensten">Hotelachtige diensten aanwezig (uitkomst van de controlelijst) <span id="statusZfrrDiensten"></span></label>
                 <select id="zfrrDiensten" disabled>
                   <option value="no" selected>Nee</option>
                   <option value="yes">Ja</option>
@@ -877,7 +879,7 @@
             <h3>Indicatieve afschrijving (alleen voor scenario)</h3>
             <div class="grid2">
               <div>
-                <label for="depPct">Afschrijving-inschatting (% van CAPEX per jaar)</label>
+                <label for="depPct">Afschrijving-inschatting (% van CAPEX per jaar) <span id="statusDepPct"></span></label>
                 <input id="depPct" type="number" min="0" max="20" step="0.5" value="0">
               </div>
               <div>
@@ -885,6 +887,8 @@
                 <input id="worldIncome" type="number" min="0" step="1000" value="0" placeholder="Alleen voor scenario’s">
               </div>
             </div>
+            <div id="hulp-afschr" class="hulp-mount"></div>
+            <div id="hulp-afschr-uitkomst" class="hulp-uitkomst" role="status" aria-live="polite"></div>
             <div class="muted">Let op: de afschrijving geldt alleen in het régime réel. Het wereldinkomen gebruikt de tool alleen om bij de minimumheffing voor niet-residenten het gemiddelde tarief te vergelijken (geen aanslag-garantie).</div>
           </div>
 
@@ -973,12 +977,42 @@
             </div>
 
             <div id="btwWarn" aria-live="polite"></div>
+            <div id="hulp-btw" class="hulp-mount"></div>
+            <div id="hulp-btw-uitkomst" class="hulp-uitkomst" role="status" aria-live="polite"></div>
+
+            <div class="grid2">
+              <div>
+                <label for="prijsBron">Waar komt je prijsaanname vandaan? <span id="statusPrijsBron"></span></label>
+                <select id="prijsBron"><option value="">Nog onbekend</option><option value="eigen_historie">Eigen ervaring of eigen boekingen</option><option value="vergelijking">Vergelijkbare aanbieders in mijn omgeving</option><option value="platform">Boekingsplatform</option><option value="aanname">Aanname, nog niet onderbouwd</option></select>
+              </div>
+              <div>
+                <label for="prijsNotitie">Korte notitie bij de prijsbron (optioneel)</label>
+                <input id="prijsNotitie" type="text" maxlength="300" autocomplete="off">
+              </div>
+            </div>
+            <div id="hulp-prijs" class="hulp-mount"></div>
+            <div id="hulp-prijs-uitkomst" class="hulp-uitkomst" role="status" aria-live="polite"></div>
+
 
             <div class="grid2">
               <div><label for="occLow">Bezetting conservatief (%)</label><input id="occLow" type="number" min="0" max="100" step="1" value="25"></div>
               <div><label for="occMid">Bezetting realistisch (%)</label><input id="occMid" type="number" min="0" max="100" step="1" value="40"></div>
               <div><label for="occHigh">Bezetting optimistisch (%)</label><input id="occHigh" type="number" min="0" max="100" step="1" value="55"></div>
             </div>
+
+            <div class="grid2">
+              <div>
+                <label for="bezettingBron">Waar komt je bezettingsaanname vandaan? <span id="statusBezettingBron"></span></label>
+                <select id="bezettingBron"><option value="">Nog onbekend</option><option value="eigen_historie">Eigen ervaring of eigen boekingen</option><option value="vergelijking">Vergelijkbare aanbieders in mijn omgeving</option><option value="platform">Boekingsplatform</option><option value="aanname">Aanname, nog niet onderbouwd</option></select>
+              </div>
+              <div>
+                <label for="bezettingNotitie">Korte notitie bij de bezettingsbron (optioneel)</label>
+                <input id="bezettingNotitie" type="text" maxlength="300" autocomplete="off">
+              </div>
+            </div>
+            <div id="hulp-bezetting" class="hulp-mount"></div>
+            <div id="hulp-bezetting-uitkomst" class="hulp-uitkomst" role="status" aria-live="polite"></div>
+
 
             <div class="grid2">
               <div><label for="avgStayNights">Gemiddelde verblijfsduur (nachten)</label><input id="avgStayNights" type="number" min="1" step="1" value="5"></div>
@@ -1085,6 +1119,8 @@
   };
   const SCHEMA = 3; // schemaversie van de opgeslagen toestand (sleutel blijft gitekompas_v1)
   const clamp = (n,min,max)=>Math.max(min,Math.min(max,n));
+  // Bron van een prijs- of bezettingsaanname (Tab 5): alleen een etiket, nooit een cijfer.
+  const BRON_LABELS = {eigen_historie:"Eigen ervaring of eigen boekingen",vergelijking:"Vergelijkbare aanbieders in mijn omgeving",platform:"Boekingsplatform",aanname:"Aanname, nog niet onderbouwd"};
   // Leesbare namen voor opgeslagen keuzewaarden (nooit de ruwe waarde tonen).
   const LABELS = {
     residentie:{fr:"FR-resident",non:"Niet-resident",unknown:"Niet vastgesteld"},
@@ -1093,7 +1129,10 @@
     sociaal:{fr:"Onder Frans stelsel",eea:"Ander EU/EER-stelsel",unknown:"Onbekend (nog te checken)"},
     jaarrond:{seasonal:"Sterk seizoensgebonden",mixed:"Gemengd",yearround:"Jaarrond"},
     soort:{meuble:"Meublé de tourisme",cdh:"Chambre d’hôtes",own_home:"Verhuur eigen woning (incidenteel)"},
-    classificatie:{geclassificeerd:"Geclassificeerd (besluit in handen)",voorgenomen:"Voorgenomen of aangevraagd (nog geen besluit)",geen:"Niet geclassificeerd",nog_niet:"Nog niet besloten"}
+    classificatie:{geclassificeerd:"Geclassificeerd (besluit in handen)",voorgenomen:"Voorgenomen of aangevraagd (nog geen besluit)",geen:"Niet geclassificeerd",nog_niet:"Nog niet besloten"},
+    prijsBron:BRON_LABELS,
+    bezettingBron:BRON_LABELS,
+    btwBasis:{excl:"Exclusief btw",incl:"Inclusief btw"}
   };
   const label = (group,key)=>Object.hasOwn(LABELS[group],key)?LABELS[group][key]:"—";
   // Toegestane waarden per keuzeveld; alles daarbuiten wordt bij het laden genegeerd.
@@ -1102,7 +1141,7 @@
     project:{jaarrond:["seasonal","mixed","yearround"],zwembad:["no","yes"],ev:["no","yes"],toeg:["no","yes"],huisdieren:["no","yes"],confirmed:["no","yes"]},
     financials:{confirmed:["no","yes"]},
     tax:{regime:["advise","micro","reel"],omzetBron:["","manual","low","mid","high"],socialMode:["","patrimoine","micro","other"],householdScope:["no","yes"],startjaar:["nee","start","na"],status:["lmnp","lmp"],zfrrOk:["no","yes"],zfrrDiensten:["no","yes"],zfrrVoorwaarden:["unknown","yes","no"],zfrrYear:[1,6,7,8,9],btwBasis:["excl","incl"]},
-    marketing:{confirmed:["no","yes"],prijsBron:["","eigen_historie","vergelijking","aanname"],bezettingBron:["","eigen_historie","vergelijking","aanname"]}
+    marketing:{confirmed:["no","yes"],prijsBron:["","eigen_historie","vergelijking","platform","aanname"],bezettingBron:["","eigen_historie","vergelijking","platform","aanname"]}
   };
   const OPEX_SLEUTELS = ["opexEnergie","opexInternet","opexVerz","opexSchoon","opexOnderhoud","opexAdmin","opexCFE","opexOverig"];
   const OPEX_STATUS = ["onbekend","nvt","nul","ingevuld"], OPEX_BASIS = ["totaal","per_eenheid"];
@@ -1111,14 +1150,22 @@
   // Eén bron voor de statuslabels. "feit" zet alleen de tool zelf (opzoeking of rekenregel); uit opgeslagen gegevens wordt "feit" nooit overgenomen.
   const STATUS = {feit:"Feitelijk vastgesteld",bevestigd:"Door gebruiker bevestigd",aanname:"Aanname",voorgenomen:"Voorgenomen",onbekend:"Nog onbekend",nvt:"Niet van toepassing"};
   // Velden die een status kunnen dragen (pad = wortel.sleutel).
-  const STATUSVELDEN = ["context.soort","context.classificatie","context.residentie","context.sociaal","tax.status","tax.socialMode","tax.householdScope","tax.regime","tax.zfrrVoorwaarden","tax.zfrrDiensten","tax.depPct","marketing.prijsBron","marketing.bezettingBron"];
+  const STATUSVELDEN = ["context.soort","context.classificatie","context.residentie","context.sociaal","tax.status","tax.socialMode","tax.householdScope","tax.regime","tax.zfrrVoorwaarden","tax.zfrrDiensten","tax.depPct","tax.btwBasis","marketing.prijsBron","marketing.bezettingBron"];
   // Indicatieve waarden die de keuzehulp in teksten noemt en die (nog) niet in peil-config.js staan. Alleen tekst: nooit in een berekening.
   // Verzoek aan de Peil-agent: opnemen als p.fr.cdh.max_kamers_personen, p.fr.classement.geldigheid en p.fr.ir.vrijstelling_kamer_passanten.
   const HULP_DREMPELS = {
     cdhMaxKamers:{waarde:5,bron:"Code du tourisme art. D324-13 (Légifrance LEGIARTI000006813408)",datum:"2026-12-05"},
     cdhMaxPersonen:{waarde:15,bron:"Code du tourisme art. D324-13 (Légifrance LEGIARTI000006813408)",datum:"2026-12-05"},
     classementJaren:{waarde:5,bron:"Code du tourisme art. D324-4 (Légifrance LEGIARTI000025846064)",datum:"2026-12-05"},
-    vrijstellingKamer:{waarde:760,bron:"Service-Public F32744 (vérifié 15-4-2026) en art. 35 bis CGI",datum:"2026-12-05"}
+    vrijstellingKamer:{waarde:760,bron:"Service-Public F32744 (vérifié 15-4-2026) en art. 35 bis CGI",datum:"2026-12-05"},
+    // WP5 (alleen tekst, nooit in een berekening). Verzoek aan de Peil-agent: p.fr.gite.zfrr_voorwaarden, p.fr.tva.parahotel_criteria, p.fr.tva.franchise_logies en p.fr.tva.taux_logies.
+    zfrrWerknemers:{waarde:11,bron:"BOFiP BOI-BIC-CHAMP-80-10-75-10 § 250 (minder dan elf werknemers)",datum:"2026-12-04"},
+    btwParaNachten:{waarde:30,bron:"BOFiP BOI-TVA-CHAMP-10-10-50-20 § 40",datum:"2026-12-05"},
+    btwParaDiensten:{waarde:3,bron:"BOFiP BOI-TVA-CHAMP-10-10-50-20 § 60 tot 100",datum:"2026-12-05"},
+    btwParaDienstenTotaal:{waarde:4,bron:"BOFiP BOI-TVA-CHAMP-10-10-50-20 § 60 tot 100",datum:"2026-12-05"},
+    btwFranchiseLogies:{waarde:85000,bron:"Service-Public F17452 (vérifié 21-5-2026) en art. 293 B CGI",datum:"2026-12-05"},
+    btwFranchiseLogiesLopend:{waarde:93500,bron:"Service-Public F17452 (vérifié 21-5-2026) en art. 293 B CGI",datum:"2026-12-05"},
+    btwTarief:{waarde:10,bron:"Service-Public F17452 (vérifié 21-5-2026)",datum:"2026-12-05"}
   };
   const JNW = [{v:"ja",l:"Ja"},{v:"nee",l:"Nee"},{v:"weet_niet",l:"Weet ik niet"}];
   const BRON_A = [{t:"Code du tourisme art. D324-13 (Légifrance LEGIARTI000006813408)",d:"2026-12-05"},{t:"Service-Public F17452 (vérifié 21-5-2026)",d:"2026-12-05"},{t:"Code du tourisme art. L324-1-1 IV (Légifrance LEGIARTI000042070525)",d:"2026-12-05"},{t:"Service-Public F32744 (vérifié 15-4-2026)",d:"2026-12-05"}];
@@ -1128,6 +1175,10 @@
   const BRON_D2 = [{t:"Drempels en tarieven uit Peil (peil-config.js)",d:"2026-12-05"},{t:"BOFiP BOI-BIC-CHAMP-40-10",d:"2026-12-05"},{t:"Verordening (EG) nr. 883/2004, titel II (nog te verifiëren)",d:"2026-12-05"}];
   const BRON_E = [{t:"BOFiP BOI-BIC-CHAMP-40-10",d:"2026-12-05"},{t:"Art. 155 IV CGI",d:"2026-12-05"},{t:"Service-Public F32744 (vérifié 15-4-2026)",d:"2026-12-05"},{t:"Drempel uit Peil (peil-config.js)",d:"2026-12-05"}];
   const BRON_F = [{t:"Service-Public F23267 (vérifié 13-5-2026)",d:"2026-12-05"},{t:"Service-Public F32744 (vérifié 15-4-2026)",d:"2026-12-05"},{t:"Abattements, grenzen en barème uit Peil (peil-config.js)",d:"2026-12-05"}];
+  const BRON_ZFRR = [{t:"BOFiP BOI-BIC-CHAMP-80-10-75-10 (voorwaarden, art. 44 quindecies A CGI)",d:"2026-12-04"},{t:"BOFiP BOI-BIC-CHAMP-80-10-75-20 (zones en vestiging)",d:"2026-12-04"},{t:"BOFiP BOI-BIC-CHAMP-80-10-75-40 (de-minimis en rescrit)",d:"2026-12-04"},{t:"Afbouwpercentages uit Peil (peil-config.js)",d:"2026-12-05"}];
+  const BRON_BTW = [{t:"BOFiP BOI-TVA-CHAMP-10-10-50-20 (para-hôtellerie)",d:"2026-12-05"},{t:"Service-Public F17452 (vérifié 21-5-2026)",d:"2026-12-05"},{t:"Art. 293 B CGI (franchise en base)",d:"2026-12-05"}];
+  const BRON_I = [{t:"Service-Public F23267 (vérifié 13-5-2026): plafonds waartegen je scenario’s toetsen",d:"2026-12-05"},{t:"Service-Public F17452 (vérifié 21-5-2026): btw-franchise",d:"2026-12-05"},{t:"Eigen gegevens: er is geen officiële bron voor prijzen of bezetting",d:"2026-12-05"}];
+  const BRON_J = [{t:"Service-Public F32744 (vérifié 15-4-2026)",d:"2026-12-05"},{t:"Art. 39, 1 CGI (rente) en BOFiP BOI-BIC-CHAMP-40-20 (afschrijving bij LMNP)",d:"2026-12-05"},{t:"impots.gouv.fr, Je vends un bien immobilier donné en location meublée (gewijzigd 10-7-2026)",d:"2026-12-05"}];
   // Alle regelinhoud is data: voorwaarden zijn objecten, nooit functies. Getallen staan nooit in een voorwaarde of tekst; ze komen uit GK (peil-config) of HULP_DREMPELS via een token {{g.PAD}} of {{d.SLEUTEL}}.
   const HULP = {
     a:{mount:"hulp-a",uitkomstMount:"hulp-a-uitkomst",titel:"Help mij kiezen: type activiteit",bron:BRON_A,
@@ -1342,7 +1393,161 @@
       uitleg:[
         {kop:"Optie voor régime réel",tekst:"Je kiest régime réel met een schriftelijke optie bij het SIE; die geldt een jaar en wordt stilzwijgend verlengd. Voor ZFRR is régime réel vanaf de oprichting nodig."}
       ],
-      buitenRekenmotor:["Kosten van boekhouding of comptable (alleen mee als je ze in Tab 3 invult).","Meerwaarde bij verkoop en verliesverrekening.","Totale inkomstenbelasting van het huishouden."]}
+      buitenRekenmotor:["Kosten van boekhouding of comptable (alleen mee als je ze in Tab 3 invult).","Meerwaarde bij verkoop en verliesverrekening.","Totale inkomstenbelasting van het huishouden."]},
+    zfrr:{mount:"hulp-zfrr",uitkomstMount:"hulp-zfrr-uitkomst",titel:"Controlelijst ZFRR: voorwaarden en hotelachtige diensten",bron:BRON_ZFRR,
+      intro:"Beantwoord elke voorwaarde met Ja, Nee of Weet ik niet. Eén Nee zet de vrijstelling uit; bij Weet ik niet past de tool de vrijstelling ook niet toe (nooit een gunstige aanname). De tool toetst zelf niets: het zijn jouw antwoorden. Er wordt niets ingevuld zonder je klik op \"Neem over\".",
+      vragen:[
+        {id:"z1",type:"jnw",tekst:"Staat je gemeente op de officiële lijst van de zones France Ruralités Revitalisation (FRR of FRR+)?",waarom:"De vrijstelling is zonegebonden: alleen gemeenten op de lijst tellen.",controle:"Zoek je gemeente op in de officiële zonecheck, of in de arrêtés op Légifrance (FRR: arrêté van 19 juni 2024, gewijzigd op 14 april 2025; FRR+: arrêté van 9 juli 2025). De tool toetst de lijst niet; zet daarna bovenaan \"ZFRR bevestigd via officiële simulator\" op Ja.",bron:"BOI-BIC-CHAMP-80-10-75-20 § 40 tot 50"},
+        {id:"z2",type:"jnw",tekst:"Is je onderneming tussen 1 juli 2024 en 31 december 2029 opgericht of overgenomen?",waarom:"Alleen oprichting of overname binnen dit tijdvak geeft recht op de vrijstelling. Voor FRR+ gelden eigen perioden.",controle:"Kijk naar de datum van je eerste handelingen als ondernemer, niet naar de datum van inschrijving. De startmaand in Tab 1 moet hierbij passen; de tool controleert die maand.",bron:"BOI-BIC-CHAMP-80-10-75-10 § 1 en 30"},
+        {id:"z3",type:"jnw",tekst:"Heeft je onderneming minder dan {{d.zfrrWerknemers}} werknemers?",waarom:"De vrijstelling is voor kleine ondernemingen. Voor FRR+ geldt de definitie van kleine en middelgrote ondernemingen.",controle:"Kijk in je eigen personeelsadministratie.",bron:"BOI-BIC-CHAMP-80-10-75-10 § 250"},
+        {id:"z4",type:"jnw",tekst:"Zit je zetel en de gehele activiteit met alle middelen binnen de zone, zonder tweede vestiging buiten de zone in dezelfde onderneming?",waarom:"De activiteit moet volledig in de zone worden uitgeoefend.",controle:"Controleer of je onderneming geen andere vestiging of woning buiten de zone gebruikt voor dezelfde activiteit.",bron:"BOI-BIC-CHAMP-80-10-75-20 § 130"},
+        {id:"z5",type:"jnw",tekst:"Heb je vanaf de start gekozen voor het régime réel (niet later overgestapt van micro-BIC)?",waarom:"Bij gewone FRR is de vrijstelling gebonden aan het réel-regime dat bij de oprichting is gekozen. Een latere overstap van micro naar réel geeft geen recht.",controle:"Kijk of je in de eerste aangifteperiode schriftelijk voor régime réel hebt gekozen bij het SIE.",bron:"BOI-BIC-CHAMP-80-10-75-10 § 80 tot 100"},
+        {id:"z6",type:"jnw",tekst:"Is het een echt nieuwe activiteit, geen voortzetting, herstructurering of vormwijziging van een bestaande activiteit?",waarom:"Dit voorkomt misbruik: een bestaande activiteit in een nieuw jasje geeft geen recht.",controle:"Controleer of je niet een activiteit voortzet die al eerder (door jou of een ander) werd uitgeoefend.",bron:"BOI-BIC-CHAMP-80-10-75-10"},
+        {id:"z7",type:"jnw",tekst:"Heb je je overzicht van ontvangen staatssteun gecontroleerd tegen de de-minimisregel (verordening EU 2023/2831)?",waarom:"De vrijstelling is staatssteun en valt onder de de-minimisregel.",controle:"Maak een overzicht van alle steun die je onderneming de laatste jaren kreeg en vergelijk dat met de officiële regel.",bron:"BOI-BIC-CHAMP-80-10-75-40 § 230"},
+        {id:"d1",type:"jnw",tekst:"Biedt je verhuur hotelachtige diensten, met minstens dagelijkse schoonmaak van de kamers en onderhoud en levering van linnengoed, die niet optioneel of apart gefactureerd worden?",waarom:"Alleen verhuur met hotelachtige diensten (para-hôtellerie) is een commerciële activiteit in de zin van de vrijstelling. Seizoensverhuur zonder zulke diensten valt erbuiten.",controle:"Kijk in je prijsopbouw, je website en je boekingsvoorwaarden of deze diensten bij de prijs zitten.",bron:"BOI-BIC-CHAMP-80-10-75-10"}
+      ],
+      regels:[
+        {als:{any:[{v:"z1",is:"nee"},{v:"z2",is:"nee"},{v:"z3",is:"nee"},{v:"z4",is:"nee"},{v:"z5",is:"nee"},{v:"z6",is:"nee"},{v:"z7",is:"nee"}]},uitkomst:"voorw_nee"},
+        {als:{any:[{v:"z1",is:"weet_niet"},{v:"z2",is:"weet_niet"},{v:"z3",is:"weet_niet"},{v:"z4",is:"weet_niet"},{v:"z5",is:"weet_niet"},{v:"z6",is:"weet_niet"},{v:"z7",is:"weet_niet"}]},uitkomst:"voorw_open"},
+        {als:{all:[{v:"z1",is:"ja"},{v:"z2",is:"ja"},{v:"z3",is:"ja"},{v:"z4",is:"ja"},{v:"z5",is:"ja"},{v:"z6",is:"ja"},{v:"z7",is:"ja"},{v:"d1",is:"nee"}]},alle:true,uitkomst:"diensten_nee"},
+        {als:{all:[{v:"z1",is:"ja"},{v:"z2",is:"ja"},{v:"z3",is:"ja"},{v:"z4",is:"ja"},{v:"z5",is:"ja"},{v:"z6",is:"ja"},{v:"z7",is:"ja"},{v:"d1",is:"weet_niet"}]},alle:true,uitkomst:"diensten_open"},
+        {als:{all:[{v:"z1",is:"ja"},{v:"z2",is:"ja"},{v:"z3",is:"ja"},{v:"z4",is:"ja"},{v:"z5",is:"ja"},{v:"z6",is:"ja"},{v:"z7",is:"ja"},{v:"d1",is:"ja"}]},alle:true,uitkomst:"compleet"},
+        {als:{v:"d1",is:"nee"},uitkomst:"diensten_los"},
+        {uitkomst:"open"}
+      ],
+      uitkomsten:{
+        voorw_nee:{kop:"Een voorwaarde is niet vervuld: geen ZFRR-vrijstelling",tekst:"Eén Nee is genoeg: de vrijstelling geldt niet. De tool past haar niet toe. Twijfel je over een antwoord, vraag dan een adviseur of stel een schriftelijke vraag (rescrit) aan de ZFRR-correspondent van de DDFiP.",status:"bevestigd",onzeker:false,doorgifte:[{pad:"tax.zfrrVoorwaarden",waarde:"no",veld:"ZFRR-voorwaarden"}],widget:"zfrrStand"},
+        voorw_open:{kop:"Niet vastgesteld: een voorwaarde is onbekend",tekst:"Bij Weet ik niet past de tool de vrijstelling niet toe. Zoek de gegevens op (zie \"Zo controleer je dit\" bij de vraag). Zekerheid vooraf krijg je met een schriftelijke vraag (rescrit) aan de ZFRR-correspondent van de DDFiP; het antwoord bindt de administratie.",status:"onbekend",onzeker:false,doorgifte:[{pad:"tax.zfrrVoorwaarden",waarde:"unknown",veld:"ZFRR-voorwaarden"}],widget:"zfrrStand"},
+        diensten_nee:{kop:"Voorwaarden vervuld, maar geen hotelachtige diensten: geen vrijstelling",tekst:"Zonder hotelachtige diensten valt je verhuur buiten de vrijstelling. De tool past haar niet toe. Je antwoorden op de overige voorwaarden worden wel doorgegeven.",status:"bevestigd",onzeker:false,doorgifte:[{pad:"tax.zfrrVoorwaarden",waarde:"yes",veld:"ZFRR-voorwaarden"},{pad:"tax.zfrrDiensten",waarde:"no",veld:"Hotelachtige diensten"}],widget:"zfrrStand"},
+        diensten_open:{kop:"Niet vastgesteld: hotelachtige diensten onbekend",tekst:"Je weet niet of je verhuur hotelachtige diensten biedt, dus past de tool de vrijstelling niet toe. Controleer je prijsopbouw en boekingsvoorwaarden.",status:"onbekend",onzeker:false,doorgifte:[{pad:"tax.zfrrVoorwaarden",waarde:"yes",veld:"ZFRR-voorwaarden"},{pad:"tax.zfrrDiensten",waarde:"no",veld:"Hotelachtige diensten",status:"onbekend"}],widget:"zfrrStand"},
+        diensten_los:{kop:"Geen hotelachtige diensten: geen vrijstelling",tekst:"Zonder hotelachtige diensten valt je verhuur buiten de vrijstelling. Beantwoord ook de overige voorwaarden als je het volledige beeld wilt.",status:"bevestigd",onzeker:false,doorgifte:[{pad:"tax.zfrrDiensten",waarde:"no",veld:"Hotelachtige diensten"}],widget:"zfrrStand"},
+        compleet:{kop:"Alle voorwaarden volgens jouw antwoorden vervuld",tekst:"Volgens je eigen antwoorden zijn alle voorwaarden vervuld. De tool kan dat niet controleren en past de vrijstelling pas toe als je ook bovenaan \"ZFRR bevestigd via officiële simulator\" op Ja zet en de startmaand in Tab 1 binnen het tijdvak valt. Het resultaat blijft indicatief: zekerheid krijg je alleen met een rescrit.",status:"bevestigd",onzeker:false,doorgifte:[{pad:"tax.zfrrVoorwaarden",waarde:"yes",veld:"ZFRR-voorwaarden"},{pad:"tax.zfrrDiensten",waarde:"yes",veld:"Hotelachtige diensten"}],widget:"zfrrStand"},
+        open:{kop:"Nog geen uitkomst",tekst:"Beantwoord de vragen hierboven om een voorstel te krijgen.",status:"onbekend",onzeker:false,doorgifte:[]}
+      },
+      uitleg:[
+        {kop:"Zekerheid vooraf",tekst:"Een schriftelijke vraag (rescrit) aan de ZFRR-correspondent van de DDFiP geeft zekerheid: het antwoord bindt de administratie (art. L80 B LPF)."},
+        {kop:"Afbouw",tekst:"De vrijstelling wordt na de eerste jaren in stappen afgebouwd; de percentages komen uit Peil en staan bij het veld Exploitatiejaar."},
+        {kop:"Wat de tool niet toetst",tekst:"De gemeentelijst, je oprichtingsdatum, je personeel en je steunoverzicht kan de tool niet controleren. Alleen de startmaand uit Tab 1 en de combinatie van je antwoorden worden gebruikt."}
+      ],
+      buitenRekenmotor:["Toetsing van de gemeente aan de officiële lijst.","Berekening van de de-minimisruimte.","Btw op hotelachtige diensten (zie de btw-hulp in Tab 5)."]},
+    btw:{mount:"hulp-btw",uitkomstMount:"hulp-btw-uitkomst",titel:"Controlelijst btw: prijsbasis, franchise en para-hôtellerie",bron:BRON_BTW,
+      intro:"De tool rekent geen btw. Wel rekent ze micro-BIC en régime réel met omzet exclusief btw, dus de basis van je prijzen moet kloppen. Hieronder staat ook wat para-hôtellerie en de franchise betekenen. Weet je de basis niet, dan blijven de fiscale bedragen Niet vastgesteld.",
+      vragen:[
+        {id:"q1",type:"keuze",tekst:"Zijn de prijzen en de omzet die je invult inclusief of exclusief btw?",opties:[{v:"excl",l:"Exclusief btw"},{v:"incl",l:"Inclusief btw"},{v:"weet_niet",l:"Weet ik niet"}],waarom:"Een omzet inclusief btw is te hoog voor de fiscale berekening. De tool blokkeert de fiscale bedragen zolang de basis niet exclusief btw is of niet bekend is.",controle:"Kijk in je prijslijst of op je boekingsplatform of de prijs per nacht btw bevat. Reken zo nodig zelf om naar een prijs zonder btw.",bron:"Service-Public F17452"},
+        {id:"q2",type:"jnw",toon:{v:"q1",is:"excl"},optioneel:true,tekst:"Bied je minstens {{d.btwParaDiensten}} van deze {{d.btwParaDienstenTotaal}} diensten aan: ontbijt, regelmatige schoonmaak, linnen, receptie (ook niet persoonlijk)?",waarom:"Met deze diensten is je verhuur para-hôtellerie en dus btw-plichtig. Aanbieden volstaat, maar het moet aantoonbaar zijn.",controle:"Kijk op je website, in je prijslijst en je contracten welke diensten erbij horen.",bron:"BOI-TVA-CHAMP-10-10-50-20 § 60 tot 100"},
+        {id:"q3",type:"jnw",toon:{v:"q1",is:"excl"},optioneel:true,tekst:"Kunnen gasten per nacht boeken, met een maximale verblijfsduur van {{d.btwParaNachten}} nachten?",waarom:"De duurvoorwaarde hoort bij para-hôtellerie: verhuur per nacht of kort verblijf binnen een maximumduur.",controle:"Kijk in je boekingsvoorwaarden.",bron:"BOI-TVA-CHAMP-10-10-50-20 § 40"}
+      ],
+      regels:[
+        {als:{v:"q1",is:"weet_niet"},uitkomst:"basis_onbekend"},
+        {als:{v:"q1",is:"incl"},uitkomst:"basis_incl"},
+        {als:{all:[{v:"q1",is:"excl"},{v:"q2",is:"ja"},{v:"q3",is:"ja"}]},uitkomst:"para"},
+        {als:{all:[{v:"q1",is:"excl"},{any:[{v:"q2",is:"nee"},{v:"q3",is:"nee"}]}]},uitkomst:"para_nee"},
+        {als:{all:[{v:"q1",is:"excl"},{any:[{v:"q2",is:"weet_niet"},{v:"q3",is:"weet_niet"}]}]},uitkomst:"para_open"},
+        {als:{v:"q1",is:"excl"},uitkomst:"basis_excl"},
+        {uitkomst:"open"}
+      ],
+      uitkomsten:{
+        basis_onbekend:{kop:"Niet vastgesteld: prijsbasis onbekend",tekst:"Zolang je niet weet of je prijzen btw bevatten, toont de tool geen fiscale bedragen (Niet vastgesteld). Zoek het op en beantwoord de vraag opnieuw, of wis je antwoord.",status:"onbekend",onzeker:false,doorgifte:[]},
+        basis_incl:{kop:"Prijzen inclusief btw: fiscale bedragen blijven geblokkeerd",tekst:"De tool rekent niet om naar een omzet exclusief btw. Zolang de basis inclusief btw staat, blijven de fiscale bedragen Niet vastgesteld. Reken je prijzen zelf om naar exclusief btw, vul die in en kies daarna Exclusief btw.",status:"bevestigd",onzeker:false,doorgifte:[{pad:"tax.btwBasis",waarde:"incl",veld:"Prijsbasis (btw)"}]},
+        basis_excl:{kop:"Prijzen exclusief btw: de basis klopt",tekst:"De fiscale berekening kan met deze basis rekenen. Of je btw-plichtig bent, beoordeelt de tool niet: lees hieronder over para-hôtellerie en de franchise, of beantwoord de twee vragen over je diensten.",status:"bevestigd",onzeker:false,doorgifte:[{pad:"tax.btwBasis",waarde:"excl",veld:"Prijsbasis (btw)"}]},
+        para:{kop:"Signaal: para-hôtellerie, mogelijk btw-plichtig",tekst:"Volgens je antwoorden voldoet je verhuur aan de voorwaarden van para-hôtellerie en is die btw-plichtig, tenzij de franchise geldt (zie hieronder). De tool rekent geen btw. Laat de btw-plicht en het tarief vaststellen door een comptable.",status:"aanname",onzeker:true,doorgifte:[{pad:"tax.btwBasis",waarde:"excl",veld:"Prijsbasis (btw)"}]},
+        para_nee:{kop:"Volgens je antwoorden geen para-hôtellerie",tekst:"Een of beide voorwaarden (aantal diensten, verblijf per nacht) zijn volgens jou niet vervuld. Dan is para-hôtellerie niet aan de orde. Controleer dat nog bij een comptable: de toets kijkt naar wat je aanbiedt, niet naar wat je gasten gebruiken.",status:"aanname",onzeker:true,doorgifte:[{pad:"tax.btwBasis",waarde:"excl",veld:"Prijsbasis (btw)"}]},
+        para_open:{kop:"Niet vastgesteld: para-hôtellerie onbekend",tekst:"Je weet niet of je verhuur aan de voorwaarden voldoet, dus gaat de tool niet uit van geen btw-plicht. Zoek op welke diensten je aanbiedt en hoe lang gasten maximaal blijven, of vraag een comptable.",status:"onbekend",onzeker:false,doorgifte:[{pad:"tax.btwBasis",waarde:"excl",veld:"Prijsbasis (btw)"}]},
+        open:{kop:"Nog geen uitkomst",tekst:"Beantwoord de vraag hierboven om een voorstel te krijgen.",status:"onbekend",onzeker:false,doorgifte:[]}
+      },
+      poort:{code:"btwbasis",tekst:"niet bekend of prijzen en omzet incl. of excl. btw zijn (btw-hulp, Tab 5)",als:{v:"q1",is:"weet_niet"}},
+      uitleg:[
+        {kop:"Para-hôtellerie",tekst:"Verhuur die per nacht of kort verblijf mogelijk maakt, met een maximumduur van {{d.btwParaNachten}} nachten, en minstens {{d.btwParaDiensten}} van de {{d.btwParaDienstenTotaal}} diensten (ontbijt, regelmatige schoonmaak, linnen, receptie) biedt, is btw-plichtig. Een classement of RCS-inschrijving speelt daarbij geen rol. Bij een chambre d’hôtes telt het ontbijt mee; er is geen aparte regeling."},
+        {kop:"Franchise",tekst:"Blijft je omzet exclusief btw in het vorige jaar en in het lopende jaar onder de grenzen, dan ben je niet btw-plichtig (franchise en base, art. 293 B CGI). Voor logies zijn die grenzen {{d.btwFranchiseLogies}} euro en {{d.btwFranchiseLogiesLopend}} euro in het lopende jaar. De grenzen voor andere diensten dan logies heeft de tool nog niet geverifieerd en noemt ze daarom niet."},
+        {kop:"Tarief",tekst:"Het tarief voor logies is {{d.btwTarief}} procent als je btw-plichtig bent. De tool rekent geen btw af en toont geen btw-bedrag."}
+      ],
+      buitenRekenmotor:["Btw-aangifte, btw-nummer en aftrek van btw op kosten.","Beoordeling of de franchise voor jou geldt.","Btw op andere diensten dan logies."]},
+    prijs:{mount:"hulp-prijs",uitkomstMount:"hulp-prijs-uitkomst",titel:"Prijsaanname onderbouwen",bron:BRON_I,
+      intro:"De tool noemt geen marktprijzen en geen gemiddelden: elke prijs in de scenario’s is jouw eigen aanname. Hieronder staat hoe je die onderbouwt, en je kunt vastleggen waar je prijs vandaan komt. Zolang die bron Aanname of Nog onbekend is, blijft het een aanname.",
+      vragen:[
+        {id:"q1",type:"keuze",tekst:"Waar komt je prijs per nacht vandaan?",opties:[{v:"eigen_historie",l:"Eigen ervaring of eigen boekingen"},{v:"vergelijking",l:"Vergelijkbare aanbieders in mijn omgeving"},{v:"platform",l:"Een boekingsplatform"},{v:"aanname",l:"Een aanname, nog niet onderbouwd"},{v:"onbekend",l:"Weet ik niet of nog niet bekend"}],waarom:"Het verschil tussen een onderbouwde prijs en een aanname bepaalt hoeveel vertrouwen je in de scenario’s mag hebben.",controle:"Bewaar je boekingsoverzichten of noteer welke vergelijkbare aanbiedingen je bekeek, met datum.",bron:"Eigen gegevens"}
+      ],
+      regels:[
+        {als:{v:"q1",is:"eigen_historie"},uitkomst:"eigen_historie"},
+        {als:{v:"q1",is:"vergelijking"},uitkomst:"vergelijking"},
+        {als:{v:"q1",is:"platform"},uitkomst:"platform"},
+        {als:{v:"q1",is:"aanname"},uitkomst:"aanname"},
+        {als:{v:"q1",is:"onbekend"},uitkomst:"onbekend"},
+        {uitkomst:"open"}
+      ],
+      uitkomsten:{
+        eigen_historie:{kop:"Onderbouwd met eigen ervaring",tekst:"Je prijs komt uit je eigen boekingen of ervaring. Dat is de sterkste onderbouwing; de tool controleert het niet.",status:"bevestigd",onzeker:false,doorgifte:[{pad:"marketing.prijsBron",waarde:"eigen_historie",veld:"Bron van de prijsaanname"}]},
+        vergelijking:{kop:"Onderbouwd met vergelijkbare aanbieders",tekst:"Je prijs rust op vergelijkbare aanbieders. Noteer in het notitieveld wat je vergeleek en wanneer; een vergelijking is een indicatie, geen vaststelling van wat gasten bij jou betalen.",status:"bevestigd",onzeker:false,doorgifte:[{pad:"marketing.prijsBron",waarde:"vergelijking",veld:"Bron van de prijsaanname"}]},
+        platform:{kop:"Onderbouwd met een boekingsplatform",tekst:"Je prijs rust op wat een boekingsplatform toont. Noteer in het notitieveld wat je zag en wanneer; vraagprijzen zijn niet hetzelfde als betaalde prijzen.",status:"bevestigd",onzeker:false,doorgifte:[{pad:"marketing.prijsBron",waarde:"platform",veld:"Bron van de prijsaanname"}]},
+        aanname:{kop:"Aanname: nog niet onderbouwd",tekst:"Je prijs is een aanname. Dat is prima als startpunt, maar de scenario’s zijn dan een rekenvoorbeeld en geen voorspelling.",status:"aanname",onzeker:false,doorgifte:[{pad:"marketing.prijsBron",waarde:"aanname",veld:"Bron van de prijsaanname"}]},
+        onbekend:{kop:"Nog onbekend",tekst:"Je weet nog niet waar je prijs vandaan komt. De tool vult niets in en noemt geen marktprijs. Zoek eerst een onderbouwing (zie de methode hieronder).",status:"onbekend",onzeker:false,doorgifte:[]},
+        open:{kop:"Nog geen uitkomst",tekst:"Beantwoord de vraag hierboven om een voorstel te krijgen.",status:"onbekend",onzeker:false,doorgifte:[]}
+      },
+      uitleg:[
+        {kop:"Hoog- en laagseizoen",tekst:"Verdeel je jaar in periodes (bijvoorbeeld hoogseizoen, tussenseizoen en laagseizoen) en schat per periode je prijs en het aantal beschikbare nachten. De tool rekent met één gemiddelde prijs per nacht: neem een gewogen gemiddelde (nachten per periode maal de prijs, gedeeld door het totaal aantal nachten)."},
+        {kop:"Je eigen kalender",tekst:"Heb je al verhuurd, haal dan de prijs per nacht en de bezetting uit je eigen boekingsoverzichten. Dat is een betere onderbouwing dan welke vergelijking ook."},
+        {kop:"Vergelijkbare aanbieders",tekst:"Zoek op een boekingsplatform accommodaties die op de jouwe lijken (zelfde omgeving, grootte, voorzieningen en periode) en noteer hun prijzen met datum. Een bezette datum in een kalender kan een boeking of een eigen blokkade zijn: zie het als grove aanwijzing."},
+        {kop:"Kanalen en commissies",tekst:"Elk kanaal heeft eigen voorwaarden en commissie. Vul de kanalenmix en de commissies in Tab 5 in volgens je eigen voorwaarden. Directe boekingen kennen geen platformcommissie, maar wel eigen kosten."},
+        {kop:"Schoonmaak",tekst:"Schoonmaak hangt aan het aantal verblijven, niet aan het aantal nachten: korte verblijven kosten per nacht meer schoonmaak. Vul de schoonmaak per verblijf in het veld hierboven in."},
+        {kop:"Eigen notitie",tekst:"Schrijf in het notitieveld waar je prijs vandaan komt en wanneer je die bepaalde. Dan kun je het later nog nagaan."}
+      ],
+      buitenRekenmotor:["Marktprijzen en gemiddelden: de tool noemt die niet.","Seizoenscorrecties: je vult één gemiddelde prijs in."]},
+    bezetting:{mount:"hulp-bezetting",uitkomstMount:"hulp-bezetting-uitkomst",titel:"Bezettingsaanname onderbouwen",bron:BRON_I,
+      intro:"De tool noemt geen bezettingscijfers en geen regionale gemiddelden: de drie scenario’s zijn jouw eigen aannames. Hieronder staat hoe je ze onderbouwt en je kunt vastleggen waar ze vandaan komen. Zolang de bron Aanname of Nog onbekend is, blijft het een aanname.",
+      vragen:[
+        {id:"q1",type:"keuze",tekst:"Waar komen je bezettingsscenario’s vandaan?",opties:[{v:"eigen_historie",l:"Eigen ervaring of eigen boekingen"},{v:"vergelijking",l:"Vergelijkbare aanbieders in mijn omgeving"},{v:"platform",l:"Een boekingsplatform"},{v:"aanname",l:"Een aanname, nog niet onderbouwd"},{v:"onbekend",l:"Weet ik niet of nog niet bekend"}],waarom:"Bezetting is de grootste onzekerheid in je omzet. Weten waar je cijfers vandaan komen helpt je het conservatieve scenario serieus te nemen.",controle:"Bewaar je boekingsoverzichten of noteer welke bronnen je gebruikte, met datum.",bron:"Eigen gegevens"}
+      ],
+      regels:[
+        {als:{v:"q1",is:"eigen_historie"},uitkomst:"eigen_historie"},
+        {als:{v:"q1",is:"vergelijking"},uitkomst:"vergelijking"},
+        {als:{v:"q1",is:"platform"},uitkomst:"platform"},
+        {als:{v:"q1",is:"aanname"},uitkomst:"aanname"},
+        {als:{v:"q1",is:"onbekend"},uitkomst:"onbekend"},
+        {uitkomst:"open"}
+      ],
+      uitkomsten:{
+        eigen_historie:{kop:"Onderbouwd met eigen ervaring",tekst:"Je bezetting komt uit je eigen boekingen of ervaring. De tool controleert het niet.",status:"bevestigd",onzeker:false,doorgifte:[{pad:"marketing.bezettingBron",waarde:"eigen_historie",veld:"Bron van de bezettingsaanname"}]},
+        vergelijking:{kop:"Onderbouwd met vergelijkbare aanbieders",tekst:"Je bezetting rust op vergelijkbare aanbieders. Noteer wat je zag en wanneer; dat is een indicatie, geen vaststelling van je eigen bezetting.",status:"bevestigd",onzeker:false,doorgifte:[{pad:"marketing.bezettingBron",waarde:"vergelijking",veld:"Bron van de bezettingsaanname"}]},
+        platform:{kop:"Onderbouwd met een boekingsplatform",tekst:"Je bezetting rust op gegevens van een boekingsplatform. Noteer wat je zag en wanneer; platformcijfers gaan over andere aanbieders dan jij.",status:"bevestigd",onzeker:false,doorgifte:[{pad:"marketing.bezettingBron",waarde:"platform",veld:"Bron van de bezettingsaanname"}]},
+        aanname:{kop:"Aanname: nog niet onderbouwd",tekst:"Je bezetting is een aanname. De scenario’s zijn dan een rekenvoorbeeld en geen voorspelling.",status:"aanname",onzeker:false,doorgifte:[{pad:"marketing.bezettingBron",waarde:"aanname",veld:"Bron van de bezettingsaanname"}]},
+        onbekend:{kop:"Nog onbekend",tekst:"Je weet nog niet waar je bezetting vandaan komt. De tool vult niets in en noemt geen bezettingscijfer. Zoek eerst een onderbouwing (zie de methode hieronder).",status:"onbekend",onzeker:false,doorgifte:[]},
+        open:{kop:"Nog geen uitkomst",tekst:"Beantwoord de vraag hierboven om een voorstel te krijgen.",status:"onbekend",onzeker:false,doorgifte:[]}
+      },
+      uitleg:[
+        {kop:"Beschikbare nachten",tekst:"Bezetting is een percentage van je beschikbare nachten, niet van het hele jaar. Beschikbare nachten zijn de nachten van het jaar min je eigen gebruik (Tab 2) en de geblokkeerde dagen (hieronder). In het startjaar tellen alleen de exploitatiedagen."},
+        {kop:"Eigen gebruik",tekst:"Elke nacht die je zelf of je familie gebruikt, kun je niet verhuren en haalt de tool uit de beschikbare nachten. Vul het eigen gebruik in Tab 2 in."},
+        {kop:"Hoog- en laagseizoen",tekst:"Schat de bezetting per periode (hoogseizoen, tussenseizoen, laagseizoen) en tel de verwachte verkochte nachten op. Deel dat totaal door je beschikbare nachten voor een jaargemiddelde bezetting per scenario."},
+        {kop:"Minimale verblijfsduur",tekst:"Een langere minimale verblijfsduur geeft minder wisselingen en minder schoonmaak per nacht, maar kan het aantal boekingen verlagen. Vul de gemiddelde verblijfsduur in die je werkelijk verwacht."},
+        {kop:"Drie scenario’s",tekst:"Conservatief, realistisch en optimistisch zijn een bandbreedte, geen voorspelling. Kijk vooral wat er in het conservatieve scenario met je kosten en cashflow gebeurt."},
+        {kop:"Break-evenbezetting",tekst:"De break-evenbezetting is het percentage van je beschikbare nachten waarbij je omzet na kanaalkosten je jaarlijkse kosten dekt. Je ziet die in het kasstroomoverzicht, zodra je prijzen, kosten en scenario’s bevestigd zijn. Ligt je conservatieve scenario onder die bezetting, dan loop je verlies zonder buffer."}
+      ],
+      buitenRekenmotor:["Bezettingscijfers per regio of per type verhuur: de tool noemt die niet.","Seizoensprofiel per maand: de tool rekent met één bezetting per scenario."]},
+    afschr:{mount:"hulp-afschr",uitkomstMount:"hulp-afschr-uitkomst",titel:"Afschrijving en financiering: wat heb je nodig?",bron:BRON_J,
+      intro:"De tool stelt nooit een afschrijvingspercentage voor en gebruikt geen standaardwaarde. Zolang je geen eigen waarde invult, staat de afschrijving op Nog onbekend en rekent de tool zonder afschrijving, met een melding. Hieronder staat wat de begrippen betekenen en welke gegevens je nodig hebt. Je antwoorden hier veranderen geen veld.",
+      vragen:[
+        {id:"q1",type:"jnw",tekst:"Heb je een opgave waarin de koopprijs is verdeeld (bijvoorbeeld grond, gebouw en meubilair), zoals in de koopakte of van de notaris?",waarom:"Afschrijving rekent over de onderdelen die slijten, niet over de koopprijs als geheel. Zonder verdeling kan niemand een afschrijving vaststellen.",controle:"Vraag je notaris of comptable om de verdeling van de koopprijs.",bron:"Service-Public F32744"},
+        {id:"q2",type:"jnw",tekst:"Heb je een afschrijvingsplan van een comptable of een andere adviseur (onderdelen en duur per onderdeel)?",waarom:"De tool noemt geen percentages of looptijden. Het plan van een adviseur is de bron voor je eigen invoer.",controle:"Vraag je comptable om een afschrijvingstabel voor régime réel.",bron:"Service-Public F32744"},
+        {id:"q3",type:"jnw",tekst:"Weet je het bedrag, de rente, de looptijd en de aflosvorm (annuïteit of aflossingsvrij) van je lening?",waarom:"Rente en aflossing bepalen je fiscale aftrek en je cashflow. Zonder deze gegevens zijn beide indicatief.",controle:"Kijk in het leningaanbod of de leningovereenkomst van je bank.",bron:"Art. 39, 1 CGI"}
+      ],
+      regels:[
+        {als:{any:[{v:"q1",is:"nee"},{v:"q2",is:"nee"},{v:"q3",is:"nee"},{v:"q1",is:"weet_niet"},{v:"q2",is:"weet_niet"},{v:"q3",is:"weet_niet"}]},uitkomst:"ontbreekt"},
+        {als:{all:[{v:"q1",is:"ja"},{v:"q2",is:"ja"},{v:"q3",is:"ja"}]},alle:true,uitkomst:"compleet"},
+        {uitkomst:"open"}
+      ],
+      uitkomsten:{
+        ontbreekt:{kop:"Nog niet alle gegevens aanwezig",tekst:"Zolang je niet alle gegevens hebt, blijft de afschrijving Nog onbekend en rekent de tool zonder afschrijving. De tool vult geen percentage in en doet geen suggestie. Haal eerst de ontbrekende gegevens bij je notaris, comptable of bank.",status:"onbekend",onzeker:false,doorgifte:[],widget:"afschrijvingStand"},
+        compleet:{kop:"Je hebt de gegevens die nodig zijn",tekst:"Reken het afschrijvingsplan van je adviseur om naar een gemiddeld percentage van je totale investering per jaar en vul dat zelf in bij het veld afschrijving. De tool kiest dat percentage niet voor je.",status:"bevestigd",onzeker:false,doorgifte:[],widget:"afschrijvingStand"},
+        open:{kop:"Nog geen uitkomst",tekst:"Beantwoord de vragen hierboven om te zien wat er nog nodig is.",status:"onbekend",onzeker:false,doorgifte:[]}
+      },
+      uitleg:[
+        {kop:"Investering",tekst:"De investering is alles wat je betaalt om te beginnen: koopprijs, notaris- en registratiekosten, makelaar, verbouwing, inrichting en meubilair. In de tool staat dit bij de kosten en financiering (Tab 3)."},
+        {kop:"Afschrijving",tekst:"Afschrijving verdeelt de kosten van gebouw en inrichting over de jaren. Fiscaal kan dat alleen in het régime réel; bij micro-BIC zit een vast abattement in de plaats. Voor de verdeling in onderdelen en de duur per onderdeel vraag je een comptable of notaris: de tool noemt geen percentages of looptijden."},
+        {kop:"Afschrijving bij LMNP",tekst:"Bij LMNP mag afschrijving niet bijdragen aan een verlies: het deel dat niet kan worden afgetrokken, schuif je door naar latere jaren. De tool past dit toe."},
+        {kop:"Rente en aflossing",tekst:"De rente is aftrekbaar in het régime réel (art. 39, 1 CGI); de aflossing niet, want dat is terugbetaling van je lening en geen kost. Bij een annuïteitenlening is het maandbedrag gelijk, maar het aandeel rente daalt en het aandeel aflossing stijgt. Bij een aflossingsvrije lening betaal je tot de einddatum alleen rente."},
+        {kop:"Fiscale winst of cashflow",tekst:"Fiscale winst is het resultaat zoals de belasting dat ziet: omzet min aftrekbare kosten, rente en afschrijving, of omzet min het abattement bij micro-BIC. Cashflow is wat er op je rekening overblijft. Afschrijving is geen uitgave en aflossing is geen aftrekpost, dus de twee kunnen ver uit elkaar liggen."},
+        {kop:"Bij verkoop",tekst:"Bij verkoop van een LMNP-woning worden afschrijvingen sinds 15 februari 2025 teruggenomen in de meerwaarde. De tool rekent de meerwaarde niet."}
+      ],
+      buitenRekenmotor:["Bankvoorwaarden voor niet-residenten: geen advies en geen tarieven.","Meerwaarde bij verkoop.","Verdeling van de koopprijs over onderdelen."]}
   };
   const PRIVACY_TEKST = "Privacy: je gegevens blijven in je browser; je adres gaat naar de Franse adresdienst data.geopf.fr (de gemeentecode naar het DILA-annuaire bij de mairie-opzoeking); de lettertypen worden vanaf deze site zelf geladen, niet van een externe dienst.";
   // Btw (GK-002). De tool rekent geen btw; de regel staat vast. De drempel van 80.000 euro voor de extra waarschuwing is een eigen signaalgrens onder de franchise voor logies, geen wettelijke waarde.
@@ -1438,7 +1643,7 @@
     const previous=state[root][key];
     if(previous===value) return;
     state[root][key]=value;
-    if(["project","financials","marketing"].includes(root) && key!=="confirmed") state[root].confirmed="no";
+    if(["project","financials","marketing"].includes(root) && key!=="confirmed" && !["prijsBron","bezettingBron"].includes(key)) state[root].confirmed="no";
     if(root==="project" && ["unitCount","eigenGebruik","jaarrond"].includes(key)) state.marketing.confirmed="no";
     if(root==="tax" && ["omzet","kanaalKosten"].includes(key) && state.tax.omzetBron==="manual") state.tax.omzetBron="";
     if(root==="tax" && key==="zfrrVoorwaarden") state.tax.zfrrConfirmedV2=value==="yes";
@@ -1473,6 +1678,7 @@
     if(pad==="context.classificatie") return v==="voorgenomen" ? "voorgenomen" : v==="nog_niet" ? "onbekend" : "bevestigd";
     if(["context.sociaal","context.residentie","tax.zfrrVoorwaarden"].includes(pad) && v==="unknown") return "onbekend";
     if(pad==="tax.regime" && v==="advise") return "";
+    if((pad==="marketing.prijsBron"||pad==="marketing.bezettingBron") && v==="aanname") return "aanname";
     return "bevestigd";
   }
   function zetStatus(pad,code){
@@ -1579,6 +1785,16 @@
   bind("startjaar","tax.startjaar");
   bind("verhuurStatus","tax.status");
   bind("btwBasis","tax.btwBasis");
+  bind("prijsBron","marketing.prijsBron");
+  bind("bezettingBron","marketing.bezettingBron");
+  // Korte notitie bij de bron (maximaal 300 tekens, altijd geëscaped getoond); opgeslagen onder hulp.notitie.
+  [["prijsNotitie","marketing.prijsBron"],["bezettingNotitie","marketing.bezettingBron"]].forEach(([id,pad])=>{
+    $(id).addEventListener("input",()=>{
+      const v=String($(id).value||"").slice(0,300);
+      if(v) state.hulp.notitie[pad]=v; else delete state.hulp.notitie[pad];
+      renderAll();
+    });
+  });
   bind("zfrrYear","tax.zfrrYear", v=>Number(v||1));
   bind("depPct","tax.depPct", v=>Number(v||0));
   bind("worldIncome","tax.worldIncome", v=>Number(v||0));
@@ -2175,7 +2391,7 @@
     const add = (code,text)=>reasons.push({code,text});
     if(!hasTab1()) add("tab1","profiel (Tab 1) is niet afgerond");
     // Extra redenen uit de keuzehulpen (data in HULP.<id>.poort), bijvoorbeeld een nog niet besloten classificatie.
-    Object.keys(HULP).forEach(id=>{ const p=HULP[id].poort; if(p&&hulpCond(p.als,{})) add(p.code,p.tekst); });
+    Object.keys(HULP).forEach(id=>{ const p=HULP[id].poort; if(p&&hulpCond(p.als,hulpAntwoorden(id).antw)) add(p.code,p.tekst); });
     if(!hasLocation()) add("locatie","locatie (gemeente en INSEE) is niet bevestigd");
     if(!hasTab2()) add("tab2","project (Tab 2) is niet bevestigd");
     if(!hasTab3()) add("tab3","kosten en financiering (Tab 3) zijn niet bevestigd");
@@ -2437,6 +2653,15 @@
       '</tbody></table><p class="mini">Marketing-scenario’s zijn '+(marketingReady()&&hasTab2()&&hasTab3()?'bevestigde aannames, geen voorspellingen.':'nog niet volledig bevestigd.')+'</p>'+breakEven;
   }
 
+  // Bron van de prijs- en bezettingsaanname met statuslabel en notitie (Tab 5 en rapport). Alleen etiketten, nooit een cijfer.
+  function bronRegelHtml(){
+    const deel=(naam,pad,sleutel)=>{
+      const v=state.marketing[sleutel], n=Object.hasOwn(state.hulp.notitie,pad)?state.hulp.notitie[pad]:"";
+      return `<b>${naam}:</b> ${escapeHtml(v?label(sleutel,v):"Nog onbekend")} ${statusBadge(pad)}${n?" ("+escapeHtml(n)+")":""}`;
+    };
+    return `<div class="mini">${deel("Bron van de prijsaanname","marketing.prijsBron","prijsBron")}<br>${deel("Bron van de bezettingsaanname","marketing.bezettingBron","bezettingBron")}</div>`;
+  }
+
   // --- Keuzehulp: evaluatie (pure functies) en renderer ---
   function hulpOpties(q){ return q.type==="jnw" ? JNW : (q.opties||[]); }
   function hulpGetal(x){
@@ -2554,6 +2779,19 @@
       const res=state.context.residentie==="non"?`<p class="mini">Je staat als niet-resident ingevoerd: neem sinds de inkomsten van 2026 ook activiteitsinkomen mee dat in je woonstaat aan een vergelijkbare inkomstenbelasting is onderworpen (BOI-BIC-CHAMP-40-10 § 165).</p>`:state.context.residentie==="unknown"?`<p class="mini">Je residentie is niet vastgesteld; voor niet-residenten telt ook inkomen uit de woonstaat mee (nog te verifiëren).</p>`:"";
       return `<table><caption class="mini" style="text-align:left">${escapeHtml(a.reden)}</caption><thead><tr><th scope="col">Onderdeel</th><th scope="col" class="r">Waarde</th></tr></thead><tbody>${rows.map(r=>`<tr><th scope="row" style="text-align:left;font-weight:600">${escapeHtml(r[0])}</th><td class="r">${escapeHtml(r[1])}</td></tr>`).join("")}</tbody></table>${ont}${afw}${res}`;
     },
+    // ZFRR: wat de bestaande zfrrBlokkade() nu doet (alleen lezen, geen eigen regel).
+    zfrrStand(){
+      const b=zfrrBlokkade();
+      const t={zone:"geen vrijstelling, want bovenaan staat \"ZFRR bevestigd via officiële simulator\" op Nee.",voorwaarden:"geen vrijstelling, want de voorwaarden zijn niet als vervuld doorgegeven (veld ZFRR-voorwaarden) of de locatie of startmaand ontbreekt.",periode:"geen vrijstelling, want de startmaand in Tab 1 valt buiten het tijdvak voor oprichting of overname.",diensten:"geen vrijstelling, want hotelachtige diensten staan niet op Ja."};
+      const tekst=b===null?"de vrijstelling volgens het gekozen exploitatiejaar, indicatief, in régime réel.":(Object.hasOwn(t,b)?t[b]:"geen vrijstelling.");
+      return `<p class="mini"><strong>Wat de tool nu toepast:</strong> ${escapeHtml(tekst)}</p>`;
+    },
+    // Afschrijving en financiering: wat in de tool staat, zonder percentage of suggestie.
+    afschrijvingStand(){
+      const dep=Number(state.tax.depPct||0), capex=sumCapex(), lening=Number(state.financials.finLening||0);
+      const rows=[["Afschrijving in de tool",dep>0?"Door jou ingevuld, "+dep.toLocaleString("nl-NL")+" procent van de CAPEX per jaar":"Nog onbekend: de tool rekent zonder afschrijving"],["CAPEX (verbouwing, inrichting, meubilair; Tab 3)",capex>0?fmtEUR(capex):"Nog niet ingevuld"],["Lening (Tab 3)",lening>0?fmtEUR(lening):"Geen lening ingevuld"]];
+      return `<table><caption class="mini" style="text-align:left">Wat nu in de tool staat</caption><thead><tr><th scope="col">Onderdeel</th><th scope="col">Stand</th></tr></thead><tbody>${rows.map(r=>`<tr><th scope="row" style="text-align:left;font-weight:600">${escapeHtml(r[0])}</th><td>${escapeHtml(r[1])}</td></tr>`).join("")}</tbody></table>`;
+    },
     // Twee aparte onderdelen: bestaande verzekering (feit uit je antwoorden) en mogelijke verzekeringsplicht door de verhuur (niet vastgesteld).
     verzekeringOverzicht(){
       const {antw}=hulpAntwoorden("d");
@@ -2617,6 +2855,7 @@
       applyInput(r,k,d.waarde);
       let st=statusVoorWaarde(d.pad,d.waarde);
       if(st==="bevestigd"&&(d.onzeker!==undefined?d.onzeker:u.onzeker)) st="aanname";
+      if(d.status&&Object.hasOwn(STATUS,d.status)&&d.status!=="feit") st=d.status;
       zetStatus(d.pad,st);
     });
     return true;
@@ -2647,7 +2886,7 @@
     const d=e&&e.target;
     if(d&&d.dataset&&d.dataset.hulp&&Object.hasOwn(HULP,d.dataset.hulp)&&"open" in d) hulpOpen[d.dataset.hulp]=!!d.open;
   }
-  const VELD_ID = {"tax.status":"verhuurStatus","tax.regime":"regime","context.soort":"soort","context.classificatie":"classificatie","context.residentie":"residentie","context.sociaal":"sociaal","tax.socialMode":"socialMode","tax.householdScope":"householdScope"};
+  const VELD_ID = {"tax.status":"verhuurStatus","tax.regime":"regime","context.soort":"soort","context.classificatie":"classificatie","context.residentie":"residentie","context.sociaal":"sociaal","tax.socialMode":"socialMode","tax.householdScope":"householdScope","tax.zfrrVoorwaarden":"zfrrVoorwaarden","tax.zfrrDiensten":"zfrrDiensten","tax.btwBasis":"btwBasis","marketing.prijsBron":"prijsBron","marketing.bezettingBron":"bezettingBron"};
   function renderHulpen(){
     let focusKey=null;
     try{ const ae=document.activeElement; if(ae&&ae.getAttribute) focusKey=ae.getAttribute("data-hulp-focus"); }catch(e){}
@@ -2977,6 +3216,7 @@
 
     $("mktResult").innerHTML = `
       ${adv}
+      ${bronRegelHtml()}
       <div class="mini">
         <b>Beschikbare eenheidsnachten:</b> ${r.availableDays} (na eigen gebruik en geblokkeerde dagen${r.exploitatieDagen!==null&&r.exploitatieDagen<365?`; startjaar: alleen de ${r.exploitatieDagen} exploitatiedagen vanaf de startmaand t/m 31 december`:""})<br>
         <b>Prijs per nacht:</b> ${fmtEUR(Number(m.avgPrice||0))} · <b>Gem. verblijf:</b> ${Math.max(1,Number(m.avgStayNights||1))} nachten
@@ -3176,6 +3416,7 @@
       {n:"Optimistisch", ...mkt.high},
     ];
     $("reportMkt").innerHTML = `
+      ${bronRegelHtml()}
       <div class="mini">
         <b>Beschikbare eenheidsnachten:</b> ${mktOk?mkt.availableDays:"Nog open"} · <b>Gewogen kanaalfee:</b> ${mktOk?(mkt.weightedFeePct*100).toFixed(1)+"%":"Nog open"} · <b>Prijs/nacht:</b> ${eur(mktOk,Number(state.marketing.avgPrice||0))}
       </div>
@@ -3271,6 +3512,15 @@
     $("socialMode").value=state.tax.socialMode;
     $("householdScope").value=state.tax.householdScope;
     $("btwBasis").value=state.tax.btwBasis;
+    if($("prijsBron").value!==state.marketing.prijsBron) $("prijsBron").value=state.marketing.prijsBron;
+    if($("bezettingBron").value!==state.marketing.bezettingBron) $("bezettingBron").value=state.marketing.bezettingBron;
+    [["prijsNotitie","marketing.prijsBron"],["bezettingNotitie","marketing.bezettingBron"]].forEach(([id,pad])=>{ const n=Object.hasOwn(state.hulp.notitie,pad)?state.hulp.notitie[pad]:""; if($(id).value!==n) $(id).value=n; });
+    $("statusPrijsBron").innerHTML=statusBadge("marketing.prijsBron");
+    $("statusBezettingBron").innerHTML=statusBadge("marketing.bezettingBron");
+    $("statusZfrrVoorwaarden").innerHTML=statusBadge("tax.zfrrVoorwaarden");
+    $("statusZfrrDiensten").innerHTML=state.tax.zfrrDiensten==="yes"||Object.hasOwn(state.hulp.status,"tax.zfrrDiensten")?statusBadge("tax.zfrrDiensten"):"";
+    // Afschrijving: een niet ingevuld veld is altijd Nog onbekend, nooit een standaardwaarde.
+    $("statusDepPct").innerHTML=(!Number(state.tax.depPct)&&!Object.hasOwn(state.hulp.status,"tax.depPct"))?statusBadgeCode("onbekend"):statusBadge("tax.depPct");
     setNum("otherIncome",state.tax.otherIncome);
     setNum("kanaalKosten",state.tax.kanaalKosten);
     $("omzet").disabled=["low","mid","high"].includes(state.tax.omzetBron);
