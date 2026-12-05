@@ -619,7 +619,7 @@ try {
       await schoon(t + " (oriënterend)");
     }
     await gaNaarStap(px, 7);
-    const rap = await px.locator("#reportBesluit").innerText();
+    const rap = (await px.locator("#reportBesluit").innerText()) + " " + (await px.locator("#dossierLegenda").innerText());  // de legenda staat sinds pakket 5 vooraan in het dossier
     for (const lab of ["Feitelijk vastgesteld", "Door gebruiker bevestigd", "Aanname", "Voorgenomen", "Nog onbekend", "Niet van toepassing", "Niet in de berekening", "In de berekening"]) ok(rap.includes(lab), `${w}px: rapport bevat ${lab}`);
     ok(!/ecosysteem|corpus|—/.test(await px.locator("body").innerText()), `${w}px: geen ecosysteem, corpus of lange streepjes in de zichtbare tekst`);
     await schoon("rapport (oriënterend)");
