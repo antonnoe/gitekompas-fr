@@ -1191,8 +1191,19 @@
     btwParaDienstenTotaal:{waarde:4,bron:"BOFiP BOI-TVA-CHAMP-10-10-50-20 § 60 tot 100",datum:"2026-12-05"},
     btwFranchiseLogies:{waarde:85000,bron:"Service-Public F17452 (vérifié 21-5-2026) en art. 293 B CGI",datum:"2026-12-05"},
     btwFranchiseLogiesLopend:{waarde:93500,bron:"Service-Public F17452 (vérifié 21-5-2026) en art. 293 B CGI",datum:"2026-12-05"},
-    btwTarief:{waarde:10,bron:"Service-Public F17452 (vérifié 21-5-2026)",datum:"2026-12-05"}
+    btwTarief:{waarde:10,bron:"Service-Public F17452 (vérifié 21-5-2026)",datum:"2026-12-05"},
+    // Btw-regel en signaal (tekst en signaalgrens, nooit in een btw-berekening; de tool rekent geen btw). Bron en datum zoals in BTW_REGEL en de eigen audit (CLAUDE.md).
+    btwFranchiseDiensten:{waarde:37500,bron:"BOFiP BOI-TVA-CHAMP-10-10-50-20 en Service-Public F21746 (eigen audit)",datum:"2026-12-05"},
+    btwFranchiseDienstenLopend:{waarde:41250,bron:"BOFiP BOI-TVA-CHAMP-10-10-50-20 en Service-Public F21746 (eigen audit)",datum:"2026-12-05"},
+    btwSignaalOmzet:{waarde:80000,bron:"Eigen signaalgrens onder de franchise voor logies, geen wettelijke waarde",datum:"2026-12-05"}
   };
+  // Eén vulfunctie voor tokens {{d.SLEUTEL}} (HULP_DREMPELS) en {{g.PAD}} (GK_CONFIG); geen escaping, de aanroeper escapet.
+  function vulTokens(t){
+    return t.replace(/\{\{([dg])\.([A-Za-z0-9_.]+)\}\}/g,(m,soort,pad)=>{
+      const v=soort==="d" ? (Object.hasOwn(HULP_DREMPELS,pad)?HULP_DREMPELS[pad].waarde:undefined) : pad.split(".").reduce((o,k)=>o&&Object.hasOwn(o,k)?o[k]:undefined,GK);
+      return Number.isFinite(v) ? v.toLocaleString("nl-NL") : "?";
+    });
+  }
   const JNW = [{v:"ja",l:"Ja"},{v:"nee",l:"Nee"},{v:"weet_niet",l:"Weet ik niet"}];
   const BRON_A = [{t:"Code du tourisme art. D324-13 (Légifrance LEGIARTI000006813408)",d:"2026-12-05"},{t:"Service-Public F17452 (vérifié 21-5-2026)",d:"2026-12-05"},{t:"Code du tourisme art. L324-1-1 IV (Légifrance LEGIARTI000042070525)",d:"2026-12-05"},{t:"Service-Public F32744 (vérifié 15-4-2026)",d:"2026-12-05"}];
   const BRON_B = [{t:"Code du tourisme art. D324-4 (Légifrance LEGIARTI000025846064)",d:"2026-12-05"},{t:"Service-Public F23267 (vérifié 13-5-2026)",d:"2026-12-05"},{t:"Arrêté van 2 augustus 2010 (Légifrance JORFTEXT000022719076)",d:"2026-12-05"}];
@@ -1576,11 +1587,11 @@
       buitenRekenmotor:["Bankvoorwaarden voor niet-residenten: geen advies en geen tarieven.","Meerwaarde bij verkoop.","Verdeling van de koopprijs over onderdelen."]}
   };
   const PRIVACY_TEKST = "Privacy: je gegevens blijven in je browser; je adres gaat naar de Franse adresdienst data.geopf.fr (de gemeentecode naar het DILA-annuaire bij de mairie-opzoeking); de lettertypen worden vanaf deze site zelf geladen, niet van een externe dienst.";
-  // Btw (GK-002). De tool rekent geen btw; de regel staat vast. De drempel van 80.000 euro voor de extra waarschuwing is een eigen signaalgrens onder de franchise voor logies, geen wettelijke waarde.
-  const BTW_REGEL = "Btw: para-hôtellerie (minstens 3 van de 4 diensten: ontbijt, dagelijkse schoonmaak, linnen, receptie) is btw-plichtig, tegen 10%. Franchise: logies 85.000 euro (93.500), diensten 37.500 euro (41.250), ongewijzigd in 2026. Btw is niet gemodelleerd. Bronnen: BOI-TVA-CHAMP-10-10-50-20 en Service-Public F21746.";
-  const BTW_SIGNAAL_OMZET = 80000;
+  // Btw (GK-002). De tool rekent geen btw; de regel staat vast. De signaalgrens voor de extra waarschuwing (btwSignaalOmzet in HULP_DREMPELS) is een eigen signaalgrens onder de franchise voor logies, geen wettelijke waarde.
+  const BTW_REGEL = vulTokens("Btw: para-hôtellerie (minstens 3 van de 4 diensten: ontbijt, dagelijkse schoonmaak, linnen, receptie) is btw-plichtig, tegen {{d.btwTarief}}%. Franchise: logies {{d.btwFranchiseLogies}} euro ({{d.btwFranchiseLogiesLopend}}), diensten {{d.btwFranchiseDiensten}} euro ({{d.btwFranchiseDienstenLopend}}), ongewijzigd in 2026. Btw is niet gemodelleerd. Bronnen: BOI-TVA-CHAMP-10-10-50-20 en Service-Public F21746.");
+  const BTW_SIGNAAL_OMZET = HULP_DREMPELS.btwSignaalOmzet.waarde;
   const BTW_INCL_TEKST = "Je hebt gekozen voor prijzen en omzet incl. btw. De tool rekent de btw niet uit: micro-BIC en réel rekenen met omzet excl. btw. De omzet en alle uitkomsten hierna zijn dan te hoog. Reken de prijzen zelf om naar excl. btw.";
-  const BTW_OPVALLEND_TEKST = "Let op, btw: bij hotelachtige diensten (ZFRR, of bij chambres d'hôtes ontbijt en linnen) of een omzet vanaf € 80.000 zit je dicht bij of boven de btw-franchise voor logies. De tool rekent de btw niet uit; laat de btw-plicht en het tarief door een comptable vaststellen.";
+  const BTW_OPVALLEND_TEKST = vulTokens("Let op, btw: bij hotelachtige diensten (ZFRR, of bij chambres d'hôtes ontbijt en linnen) of een omzet vanaf € {{d.btwSignaalOmzet}} zit je dicht bij of boven de btw-franchise voor logies. De tool rekent de btw niet uit; laat de btw-plicht en het tarief door een comptable vaststellen.");
   const NIETRES_REGEL = "Je aangifte in je woonstaat is apart nodig en niet gemodelleerd; de Franse inkomsten tellen daar mee voor het tarief (verdrag Nederland-Frankrijk art. 6 en 24 A; verdrag België-Frankrijk art. 3 en 19 A). Woon je niet in Nederland of België, raadpleeg dan het verdrag van jouw woonstaat of een adviseur.";
   const ZFRR_EXTRA = "Let op: bij gewone FRR is de vrijstelling gebonden aan het réel-regime dat bij de oprichting is gekozen (BOI-BIC-CHAMP-80-10-75-10 § 80). De de-minimisregel (verordening EU 2023/2831) geldt (BOI-BIC-CHAMP-80-10-75-40 § 230). De tool toetst de gemeente niet aan de lijst (arrêté van 19 juni 2024, gewijzigd op 14 april 2025).";
   const nowISO = ()=>new Date().toISOString().slice(0,10);
@@ -2764,12 +2775,7 @@
     return null;
   }
   // Tekst met tokens {{d.SLEUTEL}} (HULP_DREMPELS) en {{g.PAD}} (GK_CONFIG); alles wordt eerst geëscaped.
-  function hulpTekst(t){
-    return escapeHtml(t).replace(/\{\{([dg])\.([A-Za-z0-9_.]+)\}\}/g,(m,soort,pad)=>{
-      const v=soort==="d" ? (Object.hasOwn(HULP_DREMPELS,pad)?HULP_DREMPELS[pad].waarde:undefined) : pad.split(".").reduce((o,k)=>o&&Object.hasOwn(o,k)?o[k]:undefined,GK);
-      return Number.isFinite(v) ? v.toLocaleString("nl-NL") : "?";
-    });
-  }
+  function hulpTekst(t){ return vulTokens(escapeHtml(t)); }
   const MAANDEN = ["januari","februari","maart","april","mei","juni","juli","augustus","september","oktober","november","december"];
   function datumNl(iso){ const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(iso); return m ? `${Number(m[3])} ${MAANDEN[Number(m[2])-1]} ${m[1]}` : iso; }
   function veldWaardeLabel(pad,v){ const g=pad.split(".")[1]; return (v===""||v===null||v===undefined) ? "leeg" : (Object.hasOwn(LABELS,g)&&Object.hasOwn(LABELS[g],v)?LABELS[g][v]:String(v)); }

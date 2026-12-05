@@ -66,7 +66,9 @@ zetJaar(2026);
   // Drempels: alleen de waarden die VAST zijn (geen franchise voor diensten), met bron en datum.
   const d=t.HULP_DREMPELS;
   ok(d.btwFranchiseLogies.waarde===85000&&d.btwFranchiseLogiesLopend.waarde===93500&&d.btwParaNachten.waarde===30&&d.btwParaDiensten.waarde===3&&d.btwParaDienstenTotaal.waarde===4&&d.btwTarief.waarde===10&&d.zfrrWerknemers.waarde===11,"drempels voor ZFRR en btw uit de regelspecificatie");
-  ok(!Object.keys(d).some(k=>/dienst.*franchise|franchise.*dienst/i.test(k)&&k!=="btwParaDiensten"&&k!=="btwParaDienstenTotaal"),"geen drempel voor de btw-franchise voor diensten");
+  // De dienstenfranchise (37.500 en 41.250) staat sinds de btw-consolidatie als verifieerde tekstwaarde in HULP_DREMPELS (bron en datum, eigen audit), voor BTW_REGEL; de keuzehulp zelf noemt ze nog niet.
+  ok(d.btwFranchiseDiensten.waarde===37500&&d.btwFranchiseDienstenLopend.waarde===41250,"dienstenfranchise als drempel met bron en datum");
+  ok(!/\{\{d\.btwFranchiseDiensten/.test(JSON.stringify(t.HULP)),"de keuzehulp noemt de dienstenfranchise niet");
   // Teksten: geen vaste getallen in tekst (alleen tokens), geen lange streepjes, geen intern label, geen cijfers in I en J.
   const alle=(h)=>{const x=[h.titel,h.intro,...(h.buitenRekenmotor||[]),...(h.uitleg||[]).flatMap(u=>[u.kop,u.tekst])];h.vragen.forEach(q=>x.push(q.tekst,q.waarom,q.controle,...(q.opties||[]).map(o=>o.l)));Object.values(h.uitkomsten).forEach(u=>x.push(u.kop,u.tekst));return x.filter(Boolean);};
   for(const id of ["prijs","bezetting"]){
