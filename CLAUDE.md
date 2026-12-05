@@ -6,7 +6,7 @@ Repo: gitekompas-fr
 GîteKompas FR: een exploitatie-assistent voor wie in Frankrijk een gîte, chambre d'hôtes of andere toeristische verhuur exploiteert (belastingrekenregels, micro-BIC, minimumheffing niet-residenten, marketing). Één pagina met rekenlogica in de browser, opgebouwd als zeven stappen plus een voorblad: van situatie tot dossier.
 
 ## Live adres
-Het permanente productieadres is https://gitekompas-fr.vercel.app/ (productie = branch main). Rollbackpunt: de vorige productie-deployment dpl_CfDkBPHExwzGGgZx2Frz3QsQp7Xn. Geen vercel.json, CNAME of README in de repo; de pagina is statisch.
+Het permanente productieadres is https://gitekompas-fr.vercel.app/ (productie = branch main). Rollbackpunt: de vorige productie-deployment dpl_6bKp9RWcwo1vs9Sx6HrbjLnnoVt2 (commit 227424c, de tabversie); live sinds 5 december 2026 is commit 3b9a3f0 (stappenmodel). Geen vercel.json, CNAME of README in de repo; de pagina is statisch.
 
 ## Opbouw
 - index.html: de hele tool (opmaak en script)
