@@ -41,6 +41,12 @@ const host = (w, sandbox) => {
   fs.writeFileSync(f, `<!doctype html><meta charset="utf-8"><body style="margin:0"><iframe id="gk" src="${toolUrl}" title="GîteKompas" style="border:0;width:${w}px;height:700px"${sandbox ? ' sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox"' : ""}></iframe></body>`);
   return "file://" + f;
 };
+// Naar een stap via de navigatie in het iframe (op een smal scherm eerst de Stappen-knop).
+const gaNaarStap = async (fr, nr) => {
+  const bar = fr.locator("#barBtn");
+  if (await bar.isVisible() && (await bar.getAttribute("aria-expanded")) !== "true") await bar.click();
+  await fr.locator(`#nav [data-stap="${nr}"]`).click();
+};
 const browser = await chromium.launch();
 try {
   for (const w of [390, 1280]) {
@@ -50,13 +56,13 @@ try {
     await page.route(/.*/, r => local(r.request().url()) ? r.continue() : r.abort());
     await page.goto(host(w, false));
     const fr = page.frameLocator("#gk"), frame = page.frame({ url: /index\.html/ });
-    await fr.locator("#t1").waitFor();
-    ok(await fr.locator("#t1").isVisible(), w + ": tool laadt in iframe");
+    await fr.locator("#stap-0").waitFor();
+    ok(await fr.locator("#stap-0").isVisible(), w + ": tool laadt in iframe (voorblad)");
     const dims = () => frame.evaluate(() => ({ sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth, sh: document.documentElement.scrollHeight, ch: document.documentElement.clientHeight }));
-    for (const tab of ["t1", "t4", "t5", "t7"]) {
-      await fr.locator(`[data-tab="${tab}"]`).click();
+    for (const tab of [0, 2, 5, 6, 7]) {
+      await gaNaarStap(fr, tab);
       const d = await dims();
-      ok(d.sw <= d.cw + 1, `${w}: tab ${tab} geen horizontale scroll in het iframe (${d.sw} > ${d.cw})`);
+      ok(d.sw <= d.cw + 1, `${w}: stap ${tab} geen horizontale scroll in het iframe (${d.sw} > ${d.cw})`);
     }
     // Hoogte: de inhoud is hoger dan het iframe en scrolt binnen het iframe (niets afgekapt, geen vaste 100vh).
     const d = await dims();
@@ -79,10 +85,10 @@ try {
     await p2.route(/.*/, r => local(r.request().url()) ? r.continue() : r.abort());
     await p2.goto(host(w, true));
     const f2 = p2.frameLocator("#gk");
-    await f2.locator("#t1").waitFor();
+    await f2.locator("#stap-0").waitFor();
     const fr2 = p2.frame({ url: /index\.html/ });
     ok(await fr2.evaluate(() => { try { localStorage.getItem("x"); return false; } catch (e) { return true; } }), w + ": localStorage is in dit iframe echt geblokkeerd");
-    await f2.locator('[data-tab="t4"]').click();
+    await gaNaarStap(f2, 6);
     ok(await f2.locator("#storeNotice").isVisible() && /Opslaan in deze browser is mislukt/.test(await f2.locator("#storeNotice").innerText()), w + ": melding dat opslaan niet lukt");
     ok(e2.length === 0, w + ": geen crash zonder localStorage: " + e2.join("; "));
     await c2.close();
