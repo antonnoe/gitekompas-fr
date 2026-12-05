@@ -67,7 +67,7 @@ zetJaar(2026);
   ok(t.HULP.d.bron.some(b=>/883\/2004/.test(b.t)&&/nog te verifiëren/.test(b.t)),"bron EU-verordening draagt het label nog te verifiëren");
   ok(t.HULP.c.bron.some(b=>/Verdrag Nederland-Frankrijk/.test(b.t)&&/art\. 4/.test(b.t)),"verdragsvoorrang met bron (art. 4)");
   // Geen rekenregel voor de EU-regels: geen functie of getal in HULP_CALC buiten de socialeModus-haak.
-  ok(JSON.stringify(Object.keys(t.HULP_CALC))==='["socialeModus"]',"alleen de whitelisthaak socialeModus");
+  ok(JSON.stringify(Object.keys(t.HULP_CALC).sort())==='["kostenOnvolledig","lmpCode","lmpStatus","microToegang","socialeModus"]',"alleen de whitelisthaken (socialeModus, plus lmp- en regimehaken uit V10); geen EU-rekenregel");
 }
 
 // 2. Keuzehulp C: beslisregels (hand: één criterium volstaat; verdragstoets a, b, c).

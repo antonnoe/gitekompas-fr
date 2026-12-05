@@ -814,6 +814,8 @@
               </div>
             </div>
 
+            <div id="hulp-f" class="hulp-mount"></div>
+            <div id="hulp-f-uitkomst" class="hulp-uitkomst" role="status" aria-live="polite"></div>
             <details class="help">
               <summary>Parameters</summary>
               <div class="muted">
@@ -887,6 +889,8 @@
 <label for="otherIncome">Overige beroepsinkomsten van het fiscale huishouden (salaris, winst uit onderneming, vrij beroep; art. 155 IV CGI)</label>
 <input id="otherIncome" type="number" min="0" step="100" placeholder="Onbekend = leeg; geen inkomen = 0">
 <p class="mini">Voor niet-residenten omvat de toets sinds 2026 ook de toepasselijke inkomsten die in de woonstaat aan inkomstenbelasting zijn onderworpen. <a href="https://bofip.impots.gouv.fr/bofip/14962-PGP.html/ACTU-2026-00029" target="_blank" rel="noopener">BOFiP, 15 april 2026</a>.</p>
+<div id="hulp-e" class="hulp-mount"></div>
+<div id="hulp-e-uitkomst" class="hulp-uitkomst" role="status" aria-live="polite"></div>
 <label for="socialMode">Bevestigd toepasselijk sociaal regime voor deze verhuuractiviteit</label>
 <select id="socialMode"><option value="">Nog te bepalen</option><option value="patrimoine">Geen cotisations; prélèvements sociaux op verhuurinkomen</option><option value="micro">Franse micro-social aangesloten (classé / chambre d’hôtes)</option><option value="other">Ander / complex regime (Urssaf of adviseur raadplegen)</option></select>
 <div id="hulp-d2" class="hulp-mount"></div>
@@ -1115,6 +1119,8 @@
   const BRON_C = [{t:"Art. 4 B CGI en BOFiP BOI-IR-CHAMP-10",d:"2026-12-05"},{t:"Verdrag Nederland-Frankrijk van 16 maart 1973 (Trb. 1973, 83), art. 4 en 6",d:"2026-12-04"}];
   const BRON_D = [{t:"Verordening (EG) nr. 883/2004, titel II (EUR-Lex niet gelezen; nog te verifiëren)",d:"2026-12-05"},{t:"SVB, Zelfstandige in meerdere EU-landen (zoekfragment; nog te verifiëren)",d:"2026-12-05"},{t:"Drempels en tarieven uit Peil (peil-config.js)",d:"2026-12-05"}];
   const BRON_D2 = [{t:"Drempels en tarieven uit Peil (peil-config.js)",d:"2026-12-05"},{t:"BOFiP BOI-BIC-CHAMP-40-10",d:"2026-12-05"},{t:"Verordening (EG) nr. 883/2004, titel II (nog te verifiëren)",d:"2026-12-05"}];
+  const BRON_E = [{t:"BOFiP BOI-BIC-CHAMP-40-10",d:"2026-12-05"},{t:"Art. 155 IV CGI",d:"2026-12-05"},{t:"Service-Public F32744 (vérifié 15-4-2026)",d:"2026-12-05"},{t:"Drempel uit Peil (peil-config.js)",d:"2026-12-05"}];
+  const BRON_F = [{t:"Service-Public F23267 (vérifié 13-5-2026)",d:"2026-12-05"},{t:"Service-Public F32744 (vérifié 15-4-2026)",d:"2026-12-05"},{t:"Abattements, grenzen en barème uit Peil (peil-config.js)",d:"2026-12-05"}];
   // Alle regelinhoud is data: voorwaarden zijn objecten, nooit functies. Getallen staan nooit in een voorwaarde of tekst; ze komen uit GK (peil-config) of HULP_DREMPELS via een token {{g.PAD}} of {{d.SLEUTEL}}.
   const HULP = {
     a:{mount:"hulp-a",uitkomstMount:"hulp-a-uitkomst",titel:"Help mij kiezen: type activiteit",bron:BRON_A,
@@ -1268,7 +1274,68 @@
       uitleg:[
         {kop:"Bijdrageplicht door de verhuur",tekst:"Bij meublé de tourisme boven de drempel van de Urssaf is inschrijving en betaling van cotisations nodig; daaronder gelden prélèvements sociaux. Chambres d’hôtes hebben een eigen drempel op het belastbaar inkomen. De drempels en tarieven komen uit Peil."}
       ],
-      buitenRekenmotor:["Grensoverschrijdende situaties: of verhuur zelf een werkzaamheid als zelfstandige is, wordt niet vastgesteld (nog te verifiëren).","Bijzondere bijdragen, ACRE en andere correcties."]}
+      buitenRekenmotor:["Grensoverschrijdende situaties: of verhuur zelf een werkzaamheid als zelfstandige is, wordt niet vastgesteld (nog te verifiëren).","Bijzondere bijdragen, ACRE en andere correcties."]},
+    e:{mount:"hulp-e",uitkomstMount:"hulp-e-uitkomst",titel:"Help mij kiezen: LMNP of LMP (verhuurstatus)",bron:BRON_E,
+      intro:"De tool past de bestaande toets toe: LMP als je ontvangsten de drempel (waarde uit Peil) overschrijden én hoger zijn dan de overige beroepsinkomsten van je fiscale huishouden; anders LMNP. Ontbreekt een van beide gegevens, dan is de status Niet vastgesteld. Er wordt niets ingevuld zonder je klik op \"Neem over\"; de uitkomst is een voorlopige inschatting.",
+      vragen:[
+        {id:"q1",type:"jnw",tekst:"Omvat de gekozen jaaromzet alle gemeubileerde verhuurontvangsten van je fiscale huishouden, inclusief belastingen?",waarom:"De toets kijkt naar het hele fiscale huishouden, niet naar één woning. Subsidies en financiële opbrengsten tellen niet mee; huurvervangende verzekeringsuitkeringen wel.",controle:"Tel de gemeubileerde verhuurontvangsten van alle leden van je fiscale huishouden bij elkaar, ook van andere woningen.",bron:"BOI-BIC-CHAMP-40-10 § 50, 110"},
+        {id:"q2",type:"keuze",toon:{all:[{v:"q1",is:"ja"},{calc:"lmpCode",in:["inkomen","ok"]}]},opties:[{v:"ingevuld",l:"Ja, ingevuld in het veld hierboven"},{v:"weet_niet",l:"Weet ik niet"}],tekst:"Heb je de overige beroepsinkomsten van je fiscale huishouden ingevuld (loon inclusief pensioenen, winst, vrij beroep, bestuurdersbeloning)?",waarom:"Je bent pas LMP als de ontvangsten boven de drempel liggen én hoger zijn dan deze inkomsten. Zijn ze onbekend, dan is de status niet vast te stellen.",controle:"Neem het netto bedrag per categorie uit je belastingaangifte. Vrijgestelde inkomsten en verliezen van eerdere jaren tellen niet mee.",bron:"BOI-BIC-CHAMP-40-10 § 150, 160, 165"}
+      ],
+      regels:[
+        {als:{v:"q1",is:"weet_niet"},uitkomst:"onbekend"},
+        {als:{v:"q1",is:"nee"},uitkomst:"omvang"},
+        {als:{v:"q2",is:"weet_niet"},uitkomst:"onbekend"},
+        {als:{calc:"lmpCode",is:"gate"},alle:true,uitkomst:"gate"},
+        {als:{calc:"lmpCode",is:"activiteit"},alle:true,uitkomst:"nvt"},
+        {als:{calc:"lmpCode",is:"startjaar"},alle:true,uitkomst:"startjaar"},
+        {als:{calc:"lmpCode",is:"inkomen"},alle:true,uitkomst:"inkomen"},
+        {als:{calc:"lmpStatus",is:"lmnp"},alle:true,uitkomst:"lmnp"},
+        {als:{calc:"lmpStatus",is:"lmp"},alle:true,uitkomst:"lmp"},
+        {uitkomst:"open"}
+      ],
+      uitkomsten:{
+        lmnp:{kop:"Voorlopige inschatting: LMNP (niet-beroepsmatig)",tekst:"Volgens de toets van de tool liggen je ontvangsten niet boven de drempel van € {{g.SOCIAL.lmpThreshold}} (waarde uit Peil) of niet boven de overige beroepsinkomsten van je huishouden. De tool rekent dan met niet-beroepsmatige verhuur. Dit is een voorlopige inschatting; bij twijfel beslist de belastingdienst.",status:"aanname",onzeker:true,doorgifte:[{pad:"tax.householdScope",waarde:"yes",veld:"Ontvangsten van het fiscale huishouden",onzeker:false},{pad:"tax.status",waarde:"lmnp",veld:"Verhuurstatus"}],widget:"lmpToets"},
+        lmp:{kop:"Voorlopige inschatting: LMP (beroepsmatig)",tekst:"Volgens de toets van de tool liggen je ontvangsten boven de drempel van € {{g.SOCIAL.lmpThreshold}} (waarde uit Peil) én boven de overige beroepsinkomsten van je huishouden. Bij LMP rekent de tool de sociale lasten niet als prélèvements sociaux: de sociale aansluiting moet individueel worden gecontroleerd. Dit is een voorlopige inschatting; de belastingdienst beslist.",status:"aanname",onzeker:true,doorgifte:[{pad:"tax.householdScope",waarde:"yes",veld:"Ontvangsten van het fiscale huishouden",onzeker:false},{pad:"tax.status",waarde:"lmp",veld:"Verhuurstatus"}],widget:"lmpToets"},
+        inkomen:{kop:"Niet vastgesteld: overige beroepsinkomsten ontbreken",tekst:"Je ontvangsten liggen boven de drempel, dus de uitkomst hangt af van de overige beroepsinkomsten van je fiscale huishouden. Vul die in (0 als er geen zijn). Tot dan kiest de tool geen status.",status:"onbekend",onzeker:false,doorgifte:[{pad:"tax.householdScope",waarde:"yes",veld:"Ontvangsten van het fiscale huishouden",onzeker:false}],widget:"lmpToets"},
+        gate:{kop:"Niet vastgesteld: rond eerst je profiel af",tekst:"De toets gebruikt de omzet en het profiel. Zolang de fiscale uitkomsten Niet vastgesteld zijn, kiest de tool geen status. De reden staat hieronder.",status:"onbekend",onzeker:false,doorgifte:[{pad:"tax.householdScope",waarde:"yes",veld:"Ontvangsten van het fiscale huishouden",onzeker:false}],widget:"lmpToets"},
+        startjaar:{kop:"Niet vastgesteld: startjaar",tekst:"In het startjaar worden de ontvangsten naar een vol jaar omgerekend; dat doet de tool niet. Laat de status door een adviseur beoordelen. De tool kiest geen status.",status:"onbekend",onzeker:false,doorgifte:[{pad:"tax.householdScope",waarde:"yes",veld:"Ontvangsten van het fiscale huishouden",onzeker:false}],widget:"lmpToets"},
+        nvt:{kop:"Niet vastgesteld of niet van toepassing",tekst:"De toets is in deze tool alleen voor meublés de tourisme ingericht. Voor een chambre d’hôtes of verhuur van de eigen woning is niet vastgesteld of de toets van toepassing is (nog te verifiëren). De tool kiest geen status.",status:"onbekend",onzeker:false,doorgifte:[],widget:"lmpToets"},
+        omvang:{kop:"Nog niet vast te stellen: bevestig eerst de totale ontvangsten",tekst:"Zolang je niet weet of de jaaromzet alle gemeubileerde verhuurontvangsten van je fiscale huishouden omvat, kan de tool de status niet toetsen.",status:"onbekend",onzeker:false,doorgifte:[]},
+        onbekend:{kop:"Niet vastgesteld: nog geen voorstel",tekst:"Je weet het nog niet zeker, dus doet de hulp geen voorstel en neemt ze geen gunstige aanname. Zoek de gegevens op (zie \"Zo controleer je dit\") of vraag een adviseur. Je gekozen status blijft ongewijzigd.",status:"onbekend",onzeker:false,doorgifte:[]},
+        open:{kop:"Nog geen uitkomst",tekst:"Beantwoord de vragen hierboven om een voorstel te krijgen.",status:"onbekend",onzeker:false,doorgifte:[]}
+      },
+      uitleg:[
+        {kop:"RCS-inschrijving",tekst:"Inschrijving in het handelsregister (RCS) is geen voorwaarde in de toets: alleen de twee voorwaarden hierboven tellen (BOI-BIC-CHAMP-40-10 § 40). Voor een chambre d’hôtes is inschrijving als commerciële activiteit los daarvan verplicht. De tool gebruikt je RCS-inschrijving daarom niet voor de uitkomst."},
+        {kop:"Wie en wat telt mee",tekst:"Het fiscale huishouden telt, niet één persoon of één woning. Woon je niet in Frankrijk, dan telt sinds de inkomsten van 2026 ook activiteitsinkomen mee dat in je woonstaat aan een vergelijkbare inkomstenbelasting is onderworpen; neem dat mee in de overige beroepsinkomsten."}
+      ],
+      buitenRekenmotor:["Gevolgen van de status: LMNP-verlies is alleen verrekenbaar met LMNP-winst, LMP-verlies met het totale inkomen.","Meerwaarde bij verkoop: bij LMNP worden afschrijvingen sinds 15 februari 2025 teruggenomen, bij LMP geldt de beroepsmatige meerwaarde.","Omrekening naar een vol jaar in het startjaar.","Toepasselijkheid van de toets op chambres d’hôtes (nog te verifiëren)."]},
+    f:{mount:"hulp-f",uitkomstMount:"hulp-f-uitkomst",titel:"Help mij kiezen: micro-BIC of régime réel",bron:BRON_F,
+      intro:"De vergelijking hieronder (bij het fiscale resultaat) zet beide regimes naast elkaar met dezelfde aannames. De hulp kiest nooit op grondslag alleen: een lagere belastbare grondslag zegt niets over het netto voordeel. Er wordt niets ingevuld zonder je klik op \"Neem over\".",
+      vragen:[
+        {id:"q1",type:"jnw",tekst:"Ben je bereid de boekhouding voor régime réel te voeren, zelf of met een comptable?",waarom:"Régime réel vraagt een volledige boekhouding met bewijsstukken; micro-BIC niet. Kosten van een comptable staan alleen in de berekening als je ze in Tab 3 invult.",controle:"Vraag zo nodig een offerte bij een comptable; de tool noemt geen bedragen.",bron:"Service-Public F23267"}
+      ],
+      regels:[
+        {als:{v:"q1",is:"weet_niet"},uitkomst:"onbekend"},
+        {als:{calc:"microToegang",is:"nee"},uitkomst:"reel_verplicht"},
+        {als:{calc:"microToegang",is:"onzeker"},uitkomst:"toegang_open"},
+        {als:{v:"q1",is:"nee"},uitkomst:"micro_admin"},
+        {als:{all:[{v:"q1",is:"ja"},{calc:"kostenOnvolledig",is:"ja"}]},uitkomst:"kosten_open"},
+        {als:{v:"q1",is:"ja"},uitkomst:"vergelijk"},
+        {uitkomst:"open"}
+      ],
+      uitkomsten:{
+        reel_verplicht:{kop:"Micro-BIC is niet toegestaan: régime réel",tekst:"Volgens je omzetgegevens is micro-BIC niet toegestaan. De tool rekent daarom met régime réel; je veld hoeft niet te wijzigen. Er is dan ook geen keuze te maken tussen de twee.",status:"onbekend",onzeker:false,doorgifte:[]},
+        toegang_open:{kop:"Niet vastgesteld: toegang tot micro-BIC",tekst:"De tool kan niet vaststellen of micro-BIC voor jou is toegestaan. Vul de omzet van vorig jaar (of twee jaar geleden) in, in Tab 4. Tot dan geeft de hulp geen voorstel.",status:"onbekend",onzeker:false,doorgifte:[]},
+        micro_admin:{kop:"Voorlopige inschatting: micro-BIC past bij je administratie",tekst:"Zonder bereidheid tot een volledige boekhouding is régime réel in de praktijk geen optie. Dit is een praktische afweging, geen fiscaal oordeel: lees de kanttekeningen bij de vergelijking en stem af met een comptable.",status:"aanname",onzeker:true,doorgifte:[{pad:"tax.regime",waarde:"micro",veld:"Regime"}]},
+        kosten_open:{kop:"Onvolledig: rond eerst je kostenposten af",tekst:"Een of meer kostenposten in Tab 3 staan op Onbekend. De réel-grondslag in de vergelijking is dan onvolledig. Zet elke post op een bedrag, Niet van toepassing of Werkelijk nul voordat je het regime kiest. Tot dan geeft de hulp geen voorstel.",status:"onbekend",onzeker:false,doorgifte:[]},
+        vergelijk:{kop:"Geen voorstel: kies na de vergelijking",tekst:"Beide regimes zijn mogelijk. De tool kiest niet op grondslag alleen: lees de vergelijking en de kanttekeningen bij het fiscale resultaat, stem af met een comptable en zet daarna zelf het regime in het veld Regime.",status:"onbekend",onzeker:false,doorgifte:[]},
+        onbekend:{kop:"Nog geen voorstel",tekst:"Je weet het nog niet zeker, dus doet de hulp geen voorstel en vult niets in. Je regime blijft ongewijzigd.",status:"onbekend",onzeker:false,doorgifte:[]},
+        open:{kop:"Nog geen uitkomst",tekst:"Beantwoord de vraag hierboven om een voorstel te krijgen.",status:"onbekend",onzeker:false,doorgifte:[]}
+      },
+      uitleg:[
+        {kop:"Optie voor régime réel",tekst:"Je kiest régime réel met een schriftelijke optie bij het SIE; die geldt een jaar en wordt stilzwijgend verlengd. Voor ZFRR is régime réel vanaf de oprichting nodig."}
+      ],
+      buitenRekenmotor:["Kosten van boekhouding of comptable (alleen mee als je ze in Tab 3 invult).","Meerwaarde bij verkoop en verliesverrekening.","Totale inkomstenbelasting van het huishouden."]}
   };
   const PRIVACY_TEKST = "Privacy: je gegevens blijven in je browser; je adres gaat naar de Franse adresdienst data.geopf.fr (de gemeentecode naar het DILA-annuaire bij de mairie-opzoeking); de lettertypen worden vanaf deze site zelf geladen, niet van een externe dienst.";
   // Btw (GK-002). De tool rekent geen btw; de regel staat vast. De drempel van 80.000 euro voor de extra waarschuwing is een eigen signaalgrens onder de franchise voor logies, geen wettelijke waarde.
@@ -2330,6 +2397,12 @@
   }
   // Rekenhaken voor voorwaarden ({calc:"naam",is:...}): alleen bestaande motorfuncties, via runAs, nooit een eigen regel.
   const HULP_CALC = {
+    // LMNP/LMP: uitkomst en code van lmpAfleiding(), ervan uitgaand dat de omzet het hele huishouden omvat (geen tweede rekenregel).
+    lmpCode(){ return runAs({tax:{householdScope:"yes"}},()=>lmpAfleiding().code); },
+    lmpStatus(){ return runAs({tax:{householdScope:"yes"}},()=>lmpAfleiding().status)||"onbekend"; },
+    // Toegang tot micro-BIC volgens microAccess(): ja, nee of onzeker.
+    microToegang(){ const t=taxCompute(); return !t.mp||t.microAccess.uncertain ? "onzeker" : t.microAccess.allowed ? "ja" : "nee"; },
+    kostenOnvolledig(){ return opexOnbekend().length ? "ja" : "nee"; },
     // Welk sociaal regime de bestaande socialCompute() voor dit profiel kan berekenen, ervan uitgaand dat de omzet het hele huishouden omvat.
     socialeModus(){
       if(!fiscalGate().ok) return "onbekend";
@@ -2419,6 +2492,16 @@
         ["Sociale lasten (indicatief)",fr.soc!==null?fmtEUR(fr.soc):NV,non.soc!==null?fmtEUR(non.soc):NV]];
       const reden=fr.ok?"":`<p class="mini">${escapeHtml("Bedragen niet vastgesteld: "+fr.reden+".")}</p>`;
       return `<table><caption class="mini" style="text-align:left">Scenario: zelfde aannames, alleen de residentie verschilt</caption><thead><tr><th scope="col">Onderdeel</th><th scope="col" class="r">Inwoner van Frankrijk</th><th scope="col" class="r">Niet-resident</th></tr></thead><tbody>${rows.map(r=>`<tr><th scope="row" style="text-align:left;font-weight:600">${escapeHtml(r[0])}</th><td class="r">${escapeHtml(r[1])}</td><td class="r">${escapeHtml(r[2])}</td></tr>`).join("")}</tbody></table>${reden}<p class="mini">Dit zijn twee scenario&rsquo;s, geen vaststelling: pas na je klik op &ldquo;Neem over&rdquo; rekent de tool met één residentie. Voor een inwoner van Frankrijk toont de tool geen inkomstenbelasting over je totale inkomen. Parameters komen uit Peil (${escapeHtml(GK.peilStandNl())}).</p>`;
+    },
+    // LMNP/LMP: de uitkomst van lmpAfleiding() met de gegevens waarop ze rust en wat ontbreekt. Geen eigen berekening.
+    lmpToets(){
+      const NV="Niet vastgesteld", a=runAs({tax:{householdScope:"yes"}},()=>lmpAfleiding());
+      const st=v=>v==="lmp"?"LMP":v==="lmnp"?"LMNP":NV;
+      const rows=[["Ontvangsten gemeubileerde verhuur (jaaromzet in de tool)",revenueReady()&&a.code!=="gate"?fmtEUR(a.omzet):NV],["Drempel (waarde uit Peil)",fmtEUR(a.drempel)],["Overige beroepsinkomsten van het huishouden",a.overig===null?"Niet ingevuld":fmtEUR(a.overig)],["Uitkomst van de toets",st(a.status)],["Je gekozen verhuurstatus",st(state.tax.status)]];
+      const afw=a.status&&a.status!==state.tax.status?`<p class="mini"><strong>Je gekozen status wijkt af van de uitkomst van de toets.</strong> Er is niets overschreven; controleer wat klopt.</p>`:"";
+      const ont=a.ontbreekt.length?`<p class="mini"><strong>Wat ontbreekt:</strong></p><ul class="mini">${a.ontbreekt.map(x=>`<li>${escapeHtml(x)}</li>`).join("")}</ul>`:"";
+      const res=state.context.residentie==="non"?`<p class="mini">Je staat als niet-resident ingevoerd: neem sinds de inkomsten van 2026 ook activiteitsinkomen mee dat in je woonstaat aan een vergelijkbare inkomstenbelasting is onderworpen (BOI-BIC-CHAMP-40-10 § 165).</p>`:state.context.residentie==="unknown"?`<p class="mini">Je residentie is niet vastgesteld; voor niet-residenten telt ook inkomen uit de woonstaat mee (nog te verifiëren).</p>`:"";
+      return `<table><caption class="mini" style="text-align:left">${escapeHtml(a.reden)}</caption><thead><tr><th scope="col">Onderdeel</th><th scope="col" class="r">Waarde</th></tr></thead><tbody>${rows.map(r=>`<tr><th scope="row" style="text-align:left;font-weight:600">${escapeHtml(r[0])}</th><td class="r">${escapeHtml(r[1])}</td></tr>`).join("")}</tbody></table>${ont}${afw}${res}`;
     },
     // Twee aparte onderdelen: bestaande verzekering (feit uit je antwoorden) en mogelijke verzekeringsplicht door de verhuur (niet vastgesteld).
     verzekeringOverzicht(){
@@ -2513,7 +2596,7 @@
     const d=e&&e.target;
     if(d&&d.dataset&&d.dataset.hulp&&Object.hasOwn(HULP,d.dataset.hulp)&&"open" in d) hulpOpen[d.dataset.hulp]=!!d.open;
   }
-  const VELD_ID = {"context.soort":"soort","context.classificatie":"classificatie","context.residentie":"residentie","context.sociaal":"sociaal","tax.socialMode":"socialMode","tax.householdScope":"householdScope"};
+  const VELD_ID = {"tax.status":"verhuurStatus","tax.regime":"regime","context.soort":"soort","context.classificatie":"classificatie","context.residentie":"residentie","context.sociaal":"sociaal","tax.socialMode":"socialMode","tax.householdScope":"householdScope"};
   function renderHulpen(){
     let focusKey=null;
     try{ const ae=document.activeElement; if(ae&&ae.getAttribute) focusKey=ae.getAttribute("data-hulp-focus"); }catch(e){}
