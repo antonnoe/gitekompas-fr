@@ -293,6 +293,25 @@
     details.help summary::-webkit-details-marker{display:none}
     .help .muted{margin-top:6px}
 
+    /* Keuzehulp (WP1): native details, fieldset en radio; geen nieuwe kleuren */
+    .hulp-mount{margin:8px 0}
+    details.hulp > summary{min-height:44px;display:flex;align-items:center}
+    details.hulp summary:focus-visible,.hulp input:focus-visible,.hulp button:focus-visible,.hulp-uitkomst button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+    .hulp fieldset{border:1px solid var(--line);border-radius:10px;margin:10px 0;padding:6px 12px 10px;min-width:0}
+    .hulp legend{font-weight:800;color:var(--maroon);font-family:Poppins,system-ui,sans-serif;padding:0 6px;line-height:1.5}
+    .hulp .opt{display:flex;gap:10px;align-items:flex-start;min-height:44px;padding:8px 4px;margin:0;font-weight:400;color:var(--text);cursor:pointer}
+    .hulp .opt input{width:22px;height:22px;flex:0 0 22px;margin:.4em 0 0;padding:0}
+    .hulp .vraaguitleg{font-size:.88rem;color:#444;margin:4px 0 0}
+    .hulp .btn,.hulp-uitkomst .btn{min-height:44px;margin:4px 8px 4px 0}
+    .hulp-uitkomst{margin:8px 0}
+    .hulp-uitkomst:empty{display:none}
+    .hulp-uitkomst .alert h4{margin:0 0 4px;font-family:Poppins,system-ui,sans-serif;color:var(--maroon)}
+    .hulp-uitkomst table{margin:8px 0}
+    .status{display:inline-block;border:1px solid var(--maroon);border-radius:999px;padding:1px 10px;font-size:.82rem;font-weight:700;font-family:Poppins,system-ui,sans-serif;background:#fff;color:var(--maroon);line-height:1.6;vertical-align:middle;margin-left:6px}
+    .status.s-onbekend,.status.s-voorgenomen,.status.s-aanname{border-style:dashed}
+    .status.s-nvt{color:var(--muted);border-color:var(--muted)}
+    @media (max-width:720px){ .hulp .opt{padding:10px 2px} .hulp .btn,.hulp-uitkomst .btn{width:100%;margin-right:0} }
+
     /* Tables */
     table{
       width:100%;
@@ -483,14 +502,31 @@
               </div>
             </div>
 
-            <label for="activiteit">Type activiteit</label>
-            <select id="activiteit">
+            <label for="soort">Type activiteit <span id="statusSoort"></span></label>
+            <select id="soort">
               <option value="">Kies...</option>
-              <option value="meuble_non">Meublé de tourisme (niet-geclassificeerd)</option>
-              <option value="meuble_classe">Meublé de tourisme (geclassificeerd)</option>
+              <option value="meuble">Meublé de tourisme (gemeubileerde toeristische verhuur)</option>
               <option value="cdh">Chambre d’hôtes</option>
               <option value="own_home">Verhuur eigen woning (incidenteel)</option>
             </select>
+            <p class="mini muted" style="margin:4px 0 0">Weet je het zelf al? Kies hierboven. Weet je het niet zeker? Open &ldquo;Help mij kiezen&rdquo;; er wordt niets ingevuld zonder dat je op &ldquo;Neem over&rdquo; klikt.</p>
+            <div id="hulp-a" class="hulp-mount"></div>
+            <div id="hulp-a-uitkomst" class="hulp-uitkomst" role="status" aria-live="polite"></div>
+
+            <div id="classificatieBlok" style="display:none">
+              <label for="classificatie">Officiële classificatie (classement) <span id="statusClassificatie"></span></label>
+              <select id="classificatie">
+                <option value="">Kies...</option>
+                <option value="geclassificeerd">Ja, geclassificeerd (ik heb het classementsbesluit)</option>
+                <option value="voorgenomen">Voorgenomen of aangevraagd (nog geen besluit)</option>
+                <option value="geen">Nee, niet geclassificeerd</option>
+                <option value="nog_niet">Nog niet besloten</option>
+              </select>
+              <p class="mini muted" style="margin:4px 0 0">Alleen een classementsbesluit dat je hebt, telt als geclassificeerd. Voorgenomen en nog niet besloten tellen nooit mee in een definitieve berekening.</p>
+              <div id="hulp-b" class="hulp-mount"></div>
+              <div id="hulp-b-uitkomst" class="hulp-uitkomst" role="status" aria-live="polite"></div>
+            </div>
+            <p class="mini" id="activiteitAfgeleid"></p>
 
             <div class="grid2">
               <div>
@@ -1026,21 +1062,101 @@
     const x = Number.isFinite(n) ? n : 0;
     return "€ " + x.toLocaleString("nl-NL",{maximumFractionDigits:0});
   };
-  const SCHEMA = 2; // schemaversie van de opgeslagen toestand (sleutel blijft gitekompas_v1)
+  const SCHEMA = 3; // schemaversie van de opgeslagen toestand (sleutel blijft gitekompas_v1)
   const clamp = (n,min,max)=>Math.max(min,Math.min(max,n));
   // Leesbare namen voor opgeslagen keuzewaarden (nooit de ruwe waarde tonen).
   const LABELS = {
     sociaal:{fr:"Onder Frans stelsel",eea:"Ander EU/EER-stelsel",unknown:"Onbekend (nog te checken)"},
-    jaarrond:{seasonal:"Sterk seizoensgebonden",mixed:"Gemengd",yearround:"Jaarrond"}
+    jaarrond:{seasonal:"Sterk seizoensgebonden",mixed:"Gemengd",yearround:"Jaarrond"},
+    soort:{meuble:"Meublé de tourisme",cdh:"Chambre d’hôtes",own_home:"Verhuur eigen woning (incidenteel)"},
+    classificatie:{geclassificeerd:"Geclassificeerd (besluit in handen)",voorgenomen:"Voorgenomen of aangevraagd (nog geen besluit)",geen:"Niet geclassificeerd",nog_niet:"Nog niet besloten"}
   };
   const label = (group,key)=>Object.hasOwn(LABELS[group],key)?LABELS[group][key]:"—";
   // Toegestane waarden per keuzeveld; alles daarbuiten wordt bij het laden genegeerd.
   const ENUMS = {
-    context:{residentie:["","fr","non"],sociaal:["","fr","eea","unknown"],activiteit:["","meuble_non","meuble_classe","cdh","own_home"],groep8:["no","yes"]},
+    context:{residentie:["","fr","non"],sociaal:["","fr","eea","unknown"],activiteit:["","meuble_non","meuble_classe","cdh","own_home"],soort:["","meuble","cdh","own_home"],classificatie:["","geclassificeerd","voorgenomen","geen","nog_niet"],groep8:["no","yes"]},
     project:{jaarrond:["seasonal","mixed","yearround"],zwembad:["no","yes"],ev:["no","yes"],toeg:["no","yes"],huisdieren:["no","yes"],confirmed:["no","yes"]},
     financials:{confirmed:["no","yes"]},
     tax:{regime:["advise","micro","reel"],omzetBron:["","manual","low","mid","high"],socialMode:["","patrimoine","micro","other"],householdScope:["no","yes"],startjaar:["nee","start","na"],status:["lmnp","lmp"],zfrrOk:["no","yes"],zfrrDiensten:["no","yes"],zfrrVoorwaarden:["unknown","yes","no"],zfrrYear:[1,6,7,8,9],btwBasis:["excl","incl"]},
-    marketing:{confirmed:["no","yes"]}
+    marketing:{confirmed:["no","yes"],prijsBron:["","eigen_historie","vergelijking","aanname"],bezettingBron:["","eigen_historie","vergelijking","aanname"]}
+  };
+  const OPEX_SLEUTELS = ["opexEnergie","opexInternet","opexVerz","opexSchoon","opexOnderhoud","opexAdmin","opexCFE","opexOverig"];
+  const OPEX_STATUS = ["onbekend","nvt","nul","ingevuld"], OPEX_BASIS = ["totaal","per_eenheid"];
+
+  // --- Keuzehulp: statuslabels, statusvelden, drempels en data (WP1: A en B) ---
+  // Eén bron voor de statuslabels. "feit" zet alleen de tool zelf (opzoeking of rekenregel); uit opgeslagen gegevens wordt "feit" nooit overgenomen.
+  const STATUS = {feit:"Feitelijk vastgesteld",bevestigd:"Door gebruiker bevestigd",aanname:"Aanname",voorgenomen:"Voorgenomen",onbekend:"Nog onbekend",nvt:"Niet van toepassing"};
+  // Velden die een status kunnen dragen (pad = wortel.sleutel).
+  const STATUSVELDEN = ["context.soort","context.classificatie","context.residentie","context.sociaal","tax.status","tax.socialMode","tax.householdScope","tax.regime","tax.zfrrVoorwaarden","tax.zfrrDiensten","tax.depPct","marketing.prijsBron","marketing.bezettingBron"];
+  // Indicatieve waarden die de keuzehulp in teksten noemt en die (nog) niet in peil-config.js staan. Alleen tekst: nooit in een berekening.
+  // Verzoek aan de Peil-agent: opnemen als p.fr.cdh.max_kamers_personen, p.fr.classement.geldigheid en p.fr.ir.vrijstelling_kamer_passanten.
+  const HULP_DREMPELS = {
+    cdhMaxKamers:{waarde:5,bron:"Code du tourisme art. D324-13 (Légifrance LEGIARTI000006813408)",datum:"2026-12-05"},
+    cdhMaxPersonen:{waarde:15,bron:"Code du tourisme art. D324-13 (Légifrance LEGIARTI000006813408)",datum:"2026-12-05"},
+    classementJaren:{waarde:5,bron:"Code du tourisme art. D324-4 (Légifrance LEGIARTI000025846064)",datum:"2026-12-05"},
+    vrijstellingKamer:{waarde:760,bron:"Service-Public F32744 (vérifié 15-4-2026) en art. 35 bis CGI",datum:"2026-12-05"}
+  };
+  const JNW = [{v:"ja",l:"Ja"},{v:"nee",l:"Nee"},{v:"weet_niet",l:"Weet ik niet"}];
+  const BRON_A = [{t:"Code du tourisme art. D324-13 (Légifrance LEGIARTI000006813408)",d:"2026-12-05"},{t:"Service-Public F17452 (vérifié 21-5-2026)",d:"2026-12-05"},{t:"Code du tourisme art. L324-1-1 IV (Légifrance LEGIARTI000042070525)",d:"2026-12-05"},{t:"Service-Public F32744 (vérifié 15-4-2026)",d:"2026-12-05"}];
+  const BRON_B = [{t:"Code du tourisme art. D324-4 (Légifrance LEGIARTI000025846064)",d:"2026-12-05"},{t:"Service-Public F23267 (vérifié 13-5-2026)",d:"2026-12-05"},{t:"Arrêté van 2 augustus 2010 (Légifrance JORFTEXT000022719076)",d:"2026-12-05"}];
+  // Alle regelinhoud is data: voorwaarden zijn objecten, nooit functies. Getallen staan nooit in een voorwaarde of tekst; ze komen uit GK (peil-config) of HULP_DREMPELS via een token {{g.PAD}} of {{d.SLEUTEL}}.
+  const HULP = {
+    a:{mount:"hulp-a",uitkomstMount:"hulp-a-uitkomst",titel:"Help mij kiezen: type activiteit",bron:BRON_A,
+      intro:"Beantwoord wat je kunt beantwoorden. Weet je het niet zeker, kies dan \"Weet ik niet\": de hulp doet dan geen voorstel en neemt nooit een gunstige aanname. Er wordt niets ingevuld zonder je klik op \"Neem over\".",
+      vragen:[
+        {id:"q1",type:"jnw",tekst:"Verhuur je kamers in het huis waar je zelf woont, en ontvang je de gasten zelf?",waarom:"Een chambre d’hôtes is een kamer in het huis van de bewoner zelf; een losse woning voor de gast alleen is een meublé.",controle:"Kijk of je zelf in hetzelfde huis woont en de gasten zelf ontvangt.",bron:"Code du tourisme art. D324-13; Service-Public F17452"},
+        {id:"q2",type:"jnw",toon:{v:"q1",is:"ja"},tekst:"Zit het ontbijt standaard in de prijs per nacht?",waarom:"Zonder ontbijt in de prijs is het geen chambre d’hôtes in de zin van de wet, ook al woon je er zelf.",controle:"Kijk in je prijslijst en boekingsvoorwaarden of nacht en ontbijt samen één prijs zijn.",bron:"Code du tourisme art. D324-13"},
+        {id:"q3",type:"jnw",toon:{all:[{v:"q1",is:"ja"},{v:"q2",is:"ja"}]},tekst:"Blijf je binnen het maximum van {{d.cdhMaxKamers}} kamers en {{d.cdhMaxPersonen}} gasten tegelijk?",waarom:"Boven het maximum is het geen chambre d’hôtes meer en vallen andere regels erover (buiten deze tool).",controle:"Tel de gastkamers en het maximale aantal gasten dat tegelijk kan slapen.",bron:"Code du tourisme art. D324-13"},
+        {id:"q4",type:"jnw",toon:{any:[{v:"q1",is:"nee"},{v:"q2",is:"nee"}]},tekst:"Is de woning je eigen hoofdverblijf, dat je tijdelijk als geheel aan toeristen verhuurt?",waarom:"Verhuur van je eigen hoofdverblijf valt onder een eigen regime met een maximum aantal verhuurdagen; een andere woning is een meublé.",controle:"Hoofdverblijf is de woning waar je het grootste deel van het jaar woont (art. 2 loi n° 89-462). De tool toetst dat niet.",bron:"Code du tourisme art. L324-1-1 IV; Service-Public F33175"}
+      ],
+      regels:[
+        {als:{any:[{v:"q1",is:"weet_niet"},{v:"q2",is:"weet_niet"},{v:"q3",is:"weet_niet"},{v:"q4",is:"weet_niet"}]},uitkomst:"onbekend"},
+        {als:{all:[{v:"q1",is:"ja"},{v:"q2",is:"ja"},{v:"q3",is:"ja"}]},uitkomst:"cdh"},
+        {als:{all:[{v:"q1",is:"ja"},{v:"q2",is:"ja"},{v:"q3",is:"nee"}]},uitkomst:"buiten"},
+        {als:{v:"q4",is:"ja"},uitkomst:"own_home"},
+        {als:{v:"q4",is:"nee"},uitkomst:"meuble"},
+        {uitkomst:"open"}
+      ],
+      uitkomsten:{
+        cdh:{kop:"Chambre d’hôtes",tekst:"Je antwoorden passen bij een chambre d’hôtes in de zin van art. D324-13 van de Code du tourisme: kamers in het huis waar je zelf woont, ontbijt in de prijs en binnen het maximum van {{d.cdhMaxKamers}} kamers en {{d.cdhMaxPersonen}} gasten. De tool toetst dit niet zelf.",status:"bevestigd",onzeker:false,doorgifte:[{pad:"context.soort",waarde:"cdh",veld:"Type activiteit"}]},
+        buiten:{kop:"Buiten de rekenmotor van deze tool",tekst:"Boven het maximum van {{d.cdhMaxKamers}} kamers of {{d.cdhMaxPersonen}} gasten is het geen chambre d’hôtes meer. Andere regels (bijvoorbeeld hotel- en veiligheidsregels) zijn van toepassing en de tool kan hier niet voor rekenen. Vraag een adviseur of de mairie.",status:"nvt",onzeker:false,doorgifte:[]},
+        own_home:{kop:"Verhuur eigen woning (incidenteel)",tekst:"Je eigen hoofdverblijf tijdelijk verhuren valt onder een eigen regime met een maximum aantal verhuurdagen (zie het tabblad Compliance; art. L324-1-1 IV Code du tourisme). Of de woning je hoofdverblijf is (art. 2 loi n° 89-462) toetst de tool niet, daarom geldt dit als aanname. Verhuur je af en toe een kamer in je hoofdverblijf met kleine ontvangsten, dan kan een vrijstelling gelden (art. 35 bis CGI, grens € {{d.vrijstellingKamer}} per jaar inclusief belastingen; Service-Public F32744). De tool rekent die vrijstelling niet.",status:"aanname",onzeker:true,doorgifte:[{pad:"context.soort",waarde:"own_home",veld:"Type activiteit"}]},
+        meuble:{kop:"Meublé de tourisme",tekst:"Een woning of ruimte die de gast voor zich alleen heeft en die niet je hoofdverblijf is, rekent de tool als meublé de tourisme. Kies daarna ook de classificatie; de tool werkt zonder besluit met niet geclassificeerd.",status:"bevestigd",onzeker:false,doorgifte:[{pad:"context.soort",waarde:"meuble",veld:"Type activiteit"}]},
+        onbekend:{kop:"Nog geen voorstel",tekst:"Je weet het nog niet zeker, dus doet de hulp geen voorstel en vult niets in. Zoek de gegevens op (zie \"Zo controleer je dit\" bij de vraag) of vraag een adviseur. Tot dan blijft je veld ongewijzigd.",status:"onbekend",onzeker:false,doorgifte:[]},
+        open:{kop:"Nog geen uitkomst",tekst:"Beantwoord de vragen hierboven om een voorstel te krijgen.",status:"onbekend",onzeker:false,doorgifte:[]}
+      },
+      buitenRekenmotor:["Verhuur via een vennootschap (SCI of SARL), of met personeel of hotelorganisatie.","Een combinatie van meerdere vormen (bijvoorbeeld gîte en chambres d’hôtes, of meerdere gîtes): de tool rekent één activiteit.","Hotelachtige diensten (ontbijt, regelmatige schoonmaak, linnen, receptie) kunnen btw-plicht geven (para-hôtellerie; BOI-TVA-CHAMP-10-10-50-20). De tool rekent geen btw.","Langdurige verhuur (bail meublé) is geen toeristische verhuur."]},
+    b:{mount:"hulp-b",uitkomstMount:"hulp-b-uitkomst",titel:"Help mij kiezen: officiële classificatie",bron:BRON_B,toon:{s:"context.soort",is:"meuble"},
+      intro:"De classificatie is een aparte beslissing met een eigen status. Alleen een classementsbesluit dat je hebt, telt als geclassificeerd in de berekening. Voorgenomen, aangevraagd of nog niet besloten telt nooit mee in een definitieve uitkomst.",
+      vragen:[
+        {id:"q1",type:"keuze",tekst:"Is je meublé officieel geclassificeerd (met sterren)?",opties:[{v:"besluit",l:"Ja, ik heb een classementsbesluit"},{v:"aangevraagd",l:"Aangevraagd of gepland, nog geen besluit"},{v:"nee",l:"Nee, en ik ben dat niet van plan"},{v:"nog_niet",l:"Nog niet besloten"}],waarom:"Een geclassificeerd meublé heeft een hoger micro-BIC-plafond en abattement dan een niet-geclassificeerd meublé (waarden uit Peil).",controle:"Zoek het classementsbesluit of het certificaat van de keuringsinstantie op.",bron:"Code du tourisme art. D324-4; Service-Public F23267"},
+        {id:"q2",type:"keuze",toon:{v:"q1",is:"besluit"},tekst:"Is het besluit nog geldig? Een classement geldt {{d.classementJaren}} jaar.",opties:[{v:"geldig",l:"Ja, het is nog geldig in het belastingjaar"},{v:"verlopen",l:"Nee, het is verlopen of verloopt dit jaar"},{v:"weet_niet",l:"Weet ik niet"}],waarom:"Na de geldigheidsduur vervalt het classement tenzij het is vernieuwd.",controle:"Tel vanaf de datum op het besluit.",bron:"Code du tourisme art. D324-4"}
+      ],
+      regels:[
+        {als:{all:[{v:"q1",is:"besluit"},{v:"q2",is:"geldig"}]},uitkomst:"geclassificeerd"},
+        {als:{all:[{v:"q1",is:"besluit"},{v:"q2",is:"verlopen"}]},uitkomst:"verlopen"},
+        {als:{all:[{v:"q1",is:"besluit"},{v:"q2",is:"weet_niet"}]},uitkomst:"onbekend"},
+        {als:{v:"q1",is:"aangevraagd"},uitkomst:"voorgenomen"},
+        {als:{v:"q1",is:"nee"},uitkomst:"geen"},
+        {als:{v:"q1",is:"nog_niet"},uitkomst:"nog_niet"},
+        {uitkomst:"open"}
+      ],
+      uitkomsten:{
+        geclassificeerd:{kop:"Geclassificeerd",tekst:"Je hebt een geldig classementsbesluit. De tool rekent dan als meublé classé (hoger abattement en plafond, waarden uit Peil).",status:"bevestigd",onzeker:false,doorgifte:[{pad:"context.classificatie",waarde:"geclassificeerd",veld:"Officiële classificatie"}]},
+        verlopen:{kop:"Classement verlopen: reken als niet geclassificeerd",tekst:"Een verlopen classement telt niet. De tool rekent als niet geclassificeerd tenzij je het hebt vernieuwd; is het vernieuwd, kies dan opnieuw Ja met een geldig besluit.",status:"aanname",onzeker:true,doorgifte:[{pad:"context.classificatie",waarde:"geen",veld:"Officiële classificatie"}]},
+        voorgenomen:{kop:"Voorgenomen: telt niet mee in de berekening",tekst:"Een aanvraag of plan is geen classement. Het is pas verworven met een besluit dat niet binnen de bezwaartermijn is geweigerd. De tool rekent daarom als niet geclassificeerd en toont hieronder naast elkaar wat het verschil zou zijn.",status:"voorgenomen",onzeker:false,doorgifte:[{pad:"context.classificatie",waarde:"voorgenomen",veld:"Officiële classificatie"}],widget:"voorgenomenVergelijking"},
+        geen:{kop:"Niet geclassificeerd",tekst:"De tool rekent als meublé non classé.",status:"bevestigd",onzeker:false,doorgifte:[{pad:"context.classificatie",waarde:"geen",veld:"Officiële classificatie"}]},
+        nog_niet:{kop:"Nog niet besloten: geen definitieve uitkomst",tekst:"Zolang je dit niet hebt besloten, toont de tool geen definitief bedrag voor belasting en sociale lasten (Niet vastgesteld). Hieronder staat wat het verschil zou zijn.",status:"onbekend",onzeker:false,doorgifte:[{pad:"context.classificatie",waarde:"nog_niet",veld:"Officiële classificatie"}],widget:"voorgenomenVergelijking"},
+        onbekend:{kop:"Nog geen voorstel",tekst:"Je weet niet of het besluit nog geldig is, dus doet de hulp geen voorstel en vult niets in. Zoek de datum op het besluit.",status:"onbekend",onzeker:false,doorgifte:[]},
+        open:{kop:"Nog geen uitkomst",tekst:"Beantwoord de vragen hierboven om een voorstel te krijgen.",status:"onbekend",onzeker:false,doorgifte:[]}
+      },
+      uitleg:[
+        {kop:"Procedure",tekst:"Een geaccrediteerde keuringsinstantie bezoekt de woning, stelt een rapport en een voorstel op, waarna een bezwaartermijn loopt. Pas daarna is het classement verworven (arrêté van 2 augustus 2010; Code du tourisme art. D324-4)."},
+        {kop:"Kosten",tekst:"Er is geen landelijk tarief; keuringsinstanties bepalen hun prijs zelf. De tool toont geen bedrag."},
+        {kop:"Voor- en nadelen",tekst:"Voordeel: hoger micro-BIC-plafond en abattement, en een kwaliteitssignaal. Nadeel: kosten van de keuring, eisen aan de inrichting en vernieuwing na de geldigheidsduur. In het régime réel speelt het abattement geen rol. Dit is geen advies om wel of niet te classificeren."},
+        {kop:"Chambres d’hôtes",tekst:"Chambres d’hôtes worden niet geclassificeerd; deze vraag geldt alleen voor een meublé."}
+      ],
+      poort:{code:"classificatie",tekst:"classificatie van het meublé is nog niet besloten (Tab 1)",als:{all:[{s:"context.soort",is:"meuble"},{s:"context.classificatie",is:"nog_niet"}]}}}
   };
   const PRIVACY_TEKST = "Privacy: je gegevens blijven in je browser; je adres gaat naar de Franse adresdienst data.geopf.fr (de gemeentecode naar het DILA-annuaire bij de mairie-opzoeking); de lettertypen worden vanaf deze site zelf geladen, niet van een externe dienst.";
   // Btw (GK-002). De tool rekent geen btw; de regel staat vast. De drempel van 80.000 euro voor de extra waarschuwing is een eigen signaalgrens onder de franchise voor logies, geen wettelijke waarde.
@@ -1060,7 +1176,7 @@
   const state = {
     journey:"",
     context: {
-      residentie:"", sociaal:"", activiteit:"", start:"",
+      residentie:"", sociaal:"", activiteit:"", soort:"", classificatie:"", start:"",
       groep8:"no", adres:"", commune:"", insee:"", dep:"", confirmedAddress:""
     },
     project: {
@@ -1070,7 +1186,8 @@
     financials: {
       purchase:0, purchaseCosts:0, reserve:0, capexRenov:0, capexMeubilair:0, capexApp:0, capexZwembad:0,
       opexEnergie:0, opexInternet:0, opexVerz:0, opexSchoon:0, opexOnderhoud:0, opexAdmin:0, opexCFE:0, opexOverig:0,
-      finEigen:0, finLening:0, finRente:3.5, finJaren:20, confirmed:"no"
+      finEigen:0, finLening:0, finRente:3.5, finJaren:20, confirmed:"no",
+      opexStatus:{}, opexBasis:{}
     },
     tax: {
       omzet:20000, regime:"advise", omzetBron:"", kanaalKosten:0, socialMode:"", householdScope:"no", otherIncome:null,
@@ -1085,8 +1202,9 @@
       shareDirect:20, feeDirect:2,
       avgPrice:120, cleaningPerStay:0,
       occLow:25, occMid:40, occHigh:55,
-      avgStayNights:5, blockDays:0, confirmed:"no"
-    }
+      avgStayNights:5, blockDays:0, prijsBron:"", bezettingBron:"", confirmed:"no"
+    },
+    hulp: { antw:{}, status:{}, notitie:{}, modus:"auto" }
   };
 
   // --- DOM helpers ---
@@ -1143,6 +1261,52 @@
     if(root==="context" && ["start","activiteit"].includes(key)){
       state.tax.zfrrVoorwaarden="unknown";state.tax.zfrrConfirmedV2=false;
     }
+    // Handmatige wijziging van een statusveld: status volgt de waarde (leeg = geen status).
+    const pad=root+"."+key;
+    if(STATUSVELDEN.includes(pad)) zetStatus(pad,statusVoorWaarde(pad,value));
+    // Soort en classificatie bepalen samen de afgeleide activiteit (de enige sleutel waar de rekenmotor naar kijkt).
+    if(root==="context" && (key==="soort"||key==="classificatie")){
+      const act=activiteitUit(state.context.soort,state.context.classificatie);
+      if(act!==state.context.activiteit) applyInput("context","activiteit",act);
+    }
+  }
+  // Afgeleide activiteit uit soort en classificatie. Alleen "geclassificeerd" geeft meuble_classe; voorgenomen, geen en nog_niet rekenen als niet geclassificeerd.
+  // Leeg of onvolledig geeft "" (Tab 1 is dan niet afgerond).
+  function activiteitUit(soort,klas){
+    if(soort==="cdh"||soort==="own_home") return soort;
+    if(soort==="meuble") return klas==="geclassificeerd" ? "meuble_classe" : ["geen","voorgenomen","nog_niet"].includes(klas) ? "meuble_non" : "";
+    return "";
+  }
+  function statusVoorWaarde(pad,v){
+    if(v===""||v===null||v===undefined) return "";
+    if(pad==="context.classificatie") return v==="voorgenomen" ? "voorgenomen" : v==="nog_niet" ? "onbekend" : "bevestigd";
+    if(["context.sociaal","context.residentie","tax.zfrrVoorwaarden"].includes(pad) && v==="unknown") return "onbekend";
+    if(pad==="tax.regime" && v==="advise") return "";
+    return "bevestigd";
+  }
+  function zetStatus(pad,code){
+    if(code) state.hulp.status[pad]=code; else delete state.hulp.status[pad];
+  }
+  function statusPadWaarde(pad){ const [r,k]=pad.split("."); return state[r][k]; }
+  // Status van een veld: een leeg veld is altijd "nog onbekend"; anders de opgeslagen status (geen status = geen label).
+  function statusVan(pad){
+    const v=statusPadWaarde(pad);
+    if(v===""||v===null||v===undefined) return "onbekend";
+    return Object.hasOwn(state.hulp.status,pad) ? state.hulp.status[pad] : "";
+  }
+  function statusBadgeCode(code){
+    return Object.hasOwn(STATUS,code) ? `<span class="status s-${code}">${escapeHtml(STATUS[code])}</span>` : "";
+  }
+  function statusBadge(pad){ return statusBadgeCode(statusVan(pad)); }
+  // Tijdelijk een scenario doorrekenen: patch = {wortel:{sleutel:waarde}}. Herstelt altijd (ook bij een fout); roept nooit save() aan.
+  function runAs(patch,fn){
+    const bewaard=[];
+    Object.keys(patch).forEach(r=>{
+      if(!state[r]||typeof state[r]!=="object") return;
+      Object.keys(patch[r]).forEach(k=>{ bewaard.push([r,k,state[r][k]]); state[r][k]=patch[r][k]; });
+    });
+    try{ return fn(); }
+    finally{ bewaard.reverse().forEach(([r,k,v])=>{ state[r][k]=v; }); }
   }
   function bind(id, path, parser=(v)=>v){
     const el = $(id);
@@ -1168,7 +1332,8 @@
   // Tab1
   bind("residentie","context.residentie");
   bind("sociaal","context.sociaal");
-  bind("activiteit","context.activiteit");
+  bind("soort","context.soort");
+  bind("classificatie","context.classificatie");
   bind("start","context.start");
   bind("groep8","context.groep8");
   let lookupSequence=0;
@@ -1294,7 +1459,7 @@
   });
 
   // --- Persistence ---
-  let saveFailed=false, migratedNotice=false;
+  let saveFailed=false, migratedNotice=false, v2Notice=false;
   function save(){
     try{ localStorage.setItem("gitekompas_v1", JSON.stringify({schema:SCHEMA, ...state})); saveFailed=false; }
     catch(e){ saveFailed=true; }
@@ -1330,14 +1495,64 @@
           if(c) state[r][k]=c.v;
         });
       });
-      if(s.schema!==SCHEMA) migratedNotice=true;
+      laadHulp(s.hulp);
+      laadOpexKeuzes(s.financials);
+      migreerNaarV3(s.schema);
+      if(s.schema!==SCHEMA){ if(s.schema===2) v2Notice=true; else migratedNotice=true; }
       if(!state.tax.zfrrConfirmedV2) state.tax.zfrrVoorwaarden="unknown";
       if(!state.context.confirmedAddress || state.context.confirmedAddress!==state.context.adres) clearLocation();
     }catch(e){}
   }
+  // Antwoorden, statussen, notities en modus van de keuzehulp: alleen bekende sleutels met geldige waarden (onbekende sleutels, ook __proto__, worden genegeerd).
+  function hulpAntwoordGeldig(sleutel,v){
+    const i=sleutel.indexOf(".");
+    if(i<1) return undefined;
+    const id=sleutel.slice(0,i), qid=sleutel.slice(i+1);
+    if(!Object.hasOwn(HULP,id)) return undefined;
+    const q=HULP[id].vragen.find(x=>x.id===qid);
+    if(!q) return undefined;
+    if(q.type==="getal") return (typeof v==="number"&&Number.isFinite(v)) ? v : undefined;
+    const opts=hulpOpties(q).map(o=>o.v);
+    return (typeof v==="string"&&opts.includes(v)) ? v : undefined;
+  }
+  function laadHulp(h){
+    if(!h||typeof h!=="object"||Array.isArray(h)) return;
+    const eigen=(o,f)=>{ if(!o||typeof o!=="object"||Array.isArray(o)) return; Object.keys(o).forEach(k=>{ if(Object.hasOwn(o,k)) f(k,o[k]); }); };
+    eigen(h.antw,(k,v)=>{ const w=hulpAntwoordGeldig(k,v); if(w!==undefined) state.hulp.antw[k]=w; });
+    eigen(h.status,(k,v)=>{ if(STATUSVELDEN.includes(k)&&typeof v==="string"&&v!=="feit"&&Object.hasOwn(STATUS,v)) state.hulp.status[k]=v; });
+    eigen(h.notitie,(k,v)=>{ if(STATUSVELDEN.includes(k)&&typeof v==="string"&&v.length<=300) state.hulp.notitie[k]=v; });
+    if(["auto","uit"].includes(h.modus)) state.hulp.modus=h.modus;
+  }
+  function laadOpexKeuzes(f){
+    if(!f||typeof f!=="object") return;
+    [["opexStatus",OPEX_STATUS],["opexBasis",OPEX_BASIS]].forEach(([naam,opts])=>{
+      const o=f[naam];
+      if(!o||typeof o!=="object"||Array.isArray(o)) return;
+      OPEX_SLEUTELS.forEach(k=>{ if(Object.hasOwn(o,k)&&typeof o[k]==="string"&&opts.includes(o[k])) state.financials[naam][k]=o[k]; });
+    });
+  }
+  // Migratie schema 1 en 2 naar 3: rekenuitkomsten blijven identiek, want soort en classificatie leveren precies de oude activiteit terug.
+  // De classificatie die uit één keuze is afgeleid, geldt als aanname; kostenposten met een waarde zijn "ingevuld", een 0 is "onbekend" (0 was onduidelijk).
+  function migreerNaarV3(schema){
+    const c=state.context;
+    if(!c.soort && c.activiteit){
+      const m={meuble_classe:["meuble","geclassificeerd"],meuble_non:["meuble","geen"],cdh:["cdh",""],own_home:["own_home",""]}[c.activiteit];
+      if(m){
+        c.soort=m[0]; c.classificatie=m[1];
+        zetStatus("context.soort","bevestigd");
+        if(m[1]) zetStatus("context.classificatie","aanname");
+      }
+    }
+    if(c.soort) c.activiteit=activiteitUit(c.soort,c.classificatie);
+    if(schema!==3){
+      OPEX_SLEUTELS.forEach(k=>{ if(!Object.hasOwn(state.financials.opexStatus,k)) state.financials.opexStatus[k]=Number(state.financials[k])>0?"ingevuld":"onbekend"; });
+      if(!Number(state.tax.depPct)) zetStatus("tax.depPct","onbekend");
+    }
+  }
   function renderNotices(){
     const box=$("storeNotice"), parts=[];
     if(migratedNotice) parts.push("Je eerdere gegevens zijn geladen; bevestig ze opnieuw. Ze komen uit een eerdere versie van de tool en zijn niet als gecontroleerd overgenomen.");
+    if(v2Notice) parts.push("Er zijn keuzehulpen toegevoegd; controleer classificatie en kostenposten. Je gegevens en berekeningen zijn ongewijzigd.");
     if(saveFailed) parts.push("Opslaan in deze browser is mislukt (bijvoorbeeld privévenster of volle opslag). Je gegevens blijven alleen in dit venster en zijn na sluiten of herladen weg.");
     box.innerHTML = parts.map(x=>"<strong>Let op:</strong> "+escapeHtml(x)).join("<br>");
     box.hidden = parts.length===0;
@@ -1356,7 +1571,7 @@
   }
   function hasTab3(){
     const f=state.financials;
-    return f.confirmed==="yes" && Object.entries(f).filter(([k])=>k!=="confirmed").every(([,v])=>Number.isFinite(v)&&v>=0) && (!f.finLening||f.finJaren>=1);
+    return f.confirmed==="yes" && Object.entries(f).filter(([k,v])=>k!=="confirmed"&&typeof v!=="object").every(([,v])=>Number.isFinite(v)&&v>=0) && (!f.finLening||f.finJaren>=1);
   }
   function marketingReady(){
     const m=state.marketing;
@@ -1715,6 +1930,8 @@
     const reasons = [];
     const add = (code,text)=>reasons.push({code,text});
     if(!hasTab1()) add("tab1","profiel (Tab 1) is niet afgerond");
+    // Extra redenen uit de keuzehulpen (data in HULP.<id>.poort), bijvoorbeeld een nog niet besloten classificatie.
+    Object.keys(HULP).forEach(id=>{ const p=HULP[id].poort; if(p&&hulpCond(p.als,{})) add(p.code,p.tekst); });
     if(!hasLocation()) add("locatie","locatie (gemeente en INSEE) is niet bevestigd");
     if(!hasTab2()) add("tab2","project (Tab 2) is niet bevestigd");
     if(!hasTab3()) add("tab3","kosten en financiering (Tab 3) zijn niet bevestigd");
@@ -1934,6 +2151,198 @@
       '</tbody></table><p class="mini">Marketing-scenario’s zijn '+(marketingReady()&&hasTab2()&&hasTab3()?'bevestigde aannames, geen voorspellingen.':'nog niet volledig bevestigd.')+'</p>'+breakEven;
   }
 
+  // --- Keuzehulp: evaluatie (pure functies) en renderer ---
+  function hulpOpties(q){ return q.type==="jnw" ? JNW : (q.opties||[]); }
+  function hulpGetal(x){
+    if(x&&typeof x==="object"){
+      if(typeof x.ref==="string") return Number(x.ref.split(".").reduce((o,k)=>o&&Object.hasOwn(o,k)?o[k]:undefined,GK));
+      if(typeof x.drempel==="string"&&Object.hasOwn(HULP_DREMPELS,x.drempel)) return HULP_DREMPELS[x.drempel].waarde;
+    }
+    return NaN;
+  }
+  // Voorwaarde evalueren: {v:vraag,is|in|gt|lt}, {s:"wortel.sleutel",is|in} (alleen statusvelden), {all}, {any}, {not}; {} of ontbrekend = altijd waar.
+  function hulpCond(c,antw){
+    if(!c||typeof c!=="object") return true;
+    if(Array.isArray(c.all)) return c.all.every(x=>hulpCond(x,antw));
+    if(Array.isArray(c.any)) return c.any.some(x=>hulpCond(x,antw));
+    if(c.not) return !hulpCond(c.not,antw);
+    let val;
+    if(c.v!==undefined) val=antw[c.v];
+    else if(c.s!==undefined) val=STATUSVELDEN.includes(c.s)?statusPadWaarde(c.s):undefined;
+    else return true;
+    if(c.is!==undefined) return val===c.is;
+    if(Array.isArray(c.in)) return c.in.includes(val);
+    if(c.gt!==undefined){ const g=hulpGetal(c.gt); return Number.isFinite(val)&&Number.isFinite(g)&&val>g; }
+    if(c.lt!==undefined){ const g=hulpGetal(c.lt); return Number.isFinite(val)&&Number.isFinite(g)&&val<g; }
+    return false;
+  }
+  // Zichtbare vragen en hun antwoorden: een verborgen vraag telt niet mee, maar zijn antwoord blijft in de toestand staan.
+  function hulpAntwoorden(id){
+    const h=HULP[id], antw={}, zicht=[];
+    h.vragen.forEach(q=>{
+      if(q.toon && !hulpCond(q.toon,antw)) return;
+      zicht.push(q.id);
+      const w=state.hulp.antw[id+"."+q.id];
+      if(w!==undefined) antw[q.id]=w;
+    });
+    return {antw,zicht};
+  }
+  function hulpZichtbaar(id){ return !HULP[id].toon || hulpCond(HULP[id].toon,{}); }
+  function hulpUitkomst(id){
+    const h=HULP[id], {antw}=hulpAntwoorden(id);
+    if(!Object.keys(antw).length) return null;
+    for(const r of h.regels){
+      if(hulpCond(r.als,antw)){ const u=h.uitkomsten[r.uitkomst]; return u ? Object.assign({key:r.uitkomst},u) : null; }
+    }
+    return null;
+  }
+  // Tekst met tokens {{d.SLEUTEL}} (HULP_DREMPELS) en {{g.PAD}} (GK_CONFIG); alles wordt eerst geëscaped.
+  function hulpTekst(t){
+    return escapeHtml(t).replace(/\{\{([dg])\.([A-Za-z0-9_.]+)\}\}/g,(m,soort,pad)=>{
+      const v=soort==="d" ? (Object.hasOwn(HULP_DREMPELS,pad)?HULP_DREMPELS[pad].waarde:undefined) : pad.split(".").reduce((o,k)=>o&&Object.hasOwn(o,k)?o[k]:undefined,GK);
+      return Number.isFinite(v) ? v.toLocaleString("nl-NL") : "?";
+    });
+  }
+  const MAANDEN = ["januari","februari","maart","april","mei","juni","juli","augustus","september","oktober","november","december"];
+  function datumNl(iso){ const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(iso); return m ? `${Number(m[3])} ${MAANDEN[Number(m[2])-1]} ${m[1]}` : iso; }
+  function veldWaardeLabel(pad,v){ const g=pad.split(".")[1]; return (v===""||v===null||v===undefined) ? "leeg" : (Object.hasOwn(LABELS,g)&&Object.hasOwn(LABELS[g],v)?LABELS[g][v]:String(v)); }
+
+  // Widgets voor uitkomsten die een tabel zijn.
+  // Vergelijking van de classificatie met identieke aannames: alleen de classificatie verschilt (via runAs), alle bedragen komen uit taxCompute en socialCompute.
+  function classificatieVergelijking(){
+    const rij=klas=>runAs({context:{soort:"meuble",classificatie:klas,activiteit:activiteitUit("meuble",klas)}},()=>{
+      const t=taxCompute(), sc=socialCompute(t), mp=t.mp;
+      return {klas,activiteit:state.context.activiteit,abatt:mp?mp.abatt:null,limit:mp?mp.limit:null,ok:t.gate.ok,reden:t.gate.ok?"":gateTekst(t.gate),
+        regime:t.chosen,basis:t.gate.ok?t.chosenBase:null,sociaal:(t.gate.ok&&sc.amount!==null)?sc.amount:null};
+    });
+    return {zonder:rij("voorgenomen"),met:rij("geclassificeerd")};
+  }
+  const HULP_WIDGETS = {
+    voorgenomenVergelijking(){
+      const v=classificatieVergelijking(), NV="Niet vastgesteld";
+      const pct=x=>x.abatt===null?"-":Math.round(x.abatt*100)+"%";
+      const regel=x=>x.ok?(x.regime==="micro"?"Micro-BIC":"Régime réel"):NV;
+      const rows=[["Abattement micro-BIC",pct(v.zonder),pct(v.met)],["Omzetgrens micro-BIC ("+GK.MICRO_JAAR+")",v.zonder.limit===null?"-":fmtEUR(v.zonder.limit),v.met.limit===null?"-":fmtEUR(v.met.limit)],
+        ["Regime in de uitkomst",regel(v.zonder),regel(v.met)],["Belastbare basis",v.zonder.ok?fmtEUR(v.zonder.basis):NV,v.met.ok?fmtEUR(v.met.basis):NV],
+        ["Sociale lasten (indicatief)",v.zonder.sociaal!==null?fmtEUR(v.zonder.sociaal):NV,v.met.sociaal!==null?fmtEUR(v.met.sociaal):NV]];
+      const reden=v.zonder.ok?"":`<p class="mini">${escapeHtml("Bedragen niet vastgesteld: "+v.zonder.reden+".")}</p>`;
+      return `<table><caption class="mini" style="text-align:left">Zelfde aannames, alleen de classificatie verschilt</caption><thead><tr><th scope="col">Onderdeel</th><th scope="col" class="r">Niet geclassificeerd</th><th scope="col" class="r">Geclassificeerd ${statusBadgeCode("voorgenomen")}</th></tr></thead><tbody>${rows.map(r=>`<tr><th scope="row" style="text-align:left;font-weight:600">${escapeHtml(r[0])}</th><td class="r">${escapeHtml(r[1])}</td><td class="r">${escapeHtml(r[2])}</td></tr>`).join("")}</tbody></table>${reden}<p class="mini">De kolom Geclassificeerd is niet in de berekening: pas een besluit maakt het classement verworven. Parameters komen uit Peil (${escapeHtml(GK.peilStandNl())}); de tool geeft geen advies om wel of niet te classificeren.</p>`;
+    }
+  };
+
+  function hulpHtml(id){
+    const h=HULP[id];
+    if(!h||!hulpZichtbaar(id)) return "";
+    const {antw,zicht}=hulpAntwoorden(id);
+    const vragen=h.vragen.filter(q=>zicht.includes(q.id)).map(q=>{
+      const naam=`hulp-${id}-${q.id}`;
+      const opts=hulpOpties(q).map(o=>`<label class="opt"><input type="radio" name="${naam}" value="${escapeHtml(o.v)}" data-hulp="${id}" data-q="${q.id}" data-hulp-focus="${id}.${q.id}.${escapeHtml(o.v)}"${antw[q.id]===o.v?" checked":""}> <span>${escapeHtml(o.l)}</span></label>`).join("");
+      const uitleg=`<p class="vraaguitleg" id="${naam}-uitleg">${q.waarom?`<strong>Waarom:</strong> ${hulpTekst(q.waarom)} `:""}${q.controle?`<strong>Zo controleer je dit:</strong> ${hulpTekst(q.controle)} `:""}${q.bron?`<strong>Bron:</strong> ${escapeHtml(q.bron)}.`:""}</p>`;
+      return `<fieldset aria-describedby="${naam}-uitleg"><legend>${hulpTekst(q.tekst)}</legend>${opts}${uitleg}</fieldset>`;
+    }).join("");
+    const extra=(h.uitleg||[]).map(x=>`<p class="mini"><strong>${escapeHtml(x.kop)}.</strong> ${hulpTekst(x.tekst)}</p>`).join("")+
+      (h.buitenRekenmotor?`<p class="mini"><strong>Buiten de rekenmotor van deze tool:</strong></p><ul class="mini">${h.buitenRekenmotor.map(x=>`<li>${hulpTekst(x)}</li>`).join("")}</ul>`:"");
+    const bronnen=`<p class="mini muted">Bronnen: ${h.bron.map(b=>escapeHtml(b.t)+" (gelezen "+escapeHtml(datumNl(b.d))+")").join("; ")}. Voorlopige, indicatieve uitleg; geen fiscaal of juridisch advies.</p>`;
+    return `<details class="help hulp" data-hulp="${id}"${hulpOpen[id]?" open":""}><summary>${escapeHtml(h.titel)}</summary><p class="mini muted">${hulpTekst(h.intro)}</p>${vragen}${extra}${bronnen}</details>`;
+  }
+  function hulpUitkomstHtml(id){
+    const h=HULP[id];
+    if(!h||!hulpZichtbaar(id)) return "";
+    const u=hulpUitkomst(id);
+    if(!u) return "";
+    const cls=u.status==="bevestigd"?"ok":(u.status==="aanname"||u.status==="voorgenomen"||u.status==="onbekend")?"warn":"";
+    const widget=u.widget&&Object.hasOwn(HULP_WIDGETS,u.widget)?HULP_WIDGETS[u.widget]():"";
+    let veld="", knop="";
+    const dg=u.doorgifte||[];
+    if(dg.length){
+      const afwijk=dg.filter(d=>statusPadWaarde(d.pad)!==d.waarde);
+      const leeg=afwijk.every(d=>statusPadWaarde(d.pad)==="");
+      if(!afwijk.length) veld=`<p class="mini">Je veld komt overeen met dit antwoord.</p>`;
+      else{
+        veld=leeg?"":`<p class="mini"><strong>Je veld wijkt af van dit antwoord</strong> (nu: ${afwijk.map(d=>escapeHtml(d.veld+": "+veldWaardeLabel(d.pad,statusPadWaarde(d.pad)))).join("; ")}). Er is niets overschreven.</p>`;
+        knop=`<button type="button" class="btn btn-primary" data-hulp-act="neem" data-hulp="${id}" data-hulp-focus="${id}.neem">Neem over in &ldquo;${escapeHtml(dg[0].veld)}&rdquo;</button>`;
+      }
+    }
+    return `<div class="alert ${cls}"><h4>${escapeHtml(u.kop)} ${statusBadgeCode(u.status)}</h4><p>${hulpTekst(u.tekst)}</p>${widget}${veld}${knop}<button type="button" class="btn" data-hulp-act="wis" data-hulp="${id}" data-hulp-focus="${id}.wis">Wis mijn antwoorden</button></div>`;
+  }
+  // Doorgifte alleen op klik: via applyInput (zodat bestaande resets blijven werken); status: bevestigd, aanname bij een onzeker antwoord, of de status van de waarde zelf.
+  function hulpNeemOver(id){
+    const u=hulpUitkomst(id);
+    if(!u||!u.doorgifte) return false;
+    u.doorgifte.forEach(d=>{
+      const [r,k]=d.pad.split(".");
+      if(!STATUSVELDEN.includes(d.pad)||!state[r]||!Object.hasOwn(state[r],k)) return;
+      applyInput(r,k,d.waarde);
+      let st=statusVoorWaarde(d.pad,d.waarde);
+      if(st==="bevestigd"&&u.onzeker) st="aanname";
+      zetStatus(d.pad,st);
+    });
+    return true;
+  }
+  function hulpWis(id){
+    Object.keys(state.hulp.antw).forEach(k=>{ if(k.startsWith(id+".")) delete state.hulp.antw[k]; });
+  }
+  const hulpOpen={}, hulpCache={};
+  let hulpFocusNa=null;
+  function hulpChange(e){
+    const t=e&&e.target;
+    if(!t||!t.dataset||!t.dataset.hulp||!t.dataset.q||!Object.hasOwn(HULP,t.dataset.hulp)) return;
+    const w=hulpAntwoordGeldig(t.dataset.hulp+"."+t.dataset.q,t.value);
+    if(w===undefined) return;
+    state.hulp.antw[t.dataset.hulp+"."+t.dataset.q]=w;
+    renderAll();
+  }
+  function hulpClick(e){
+    const b=e&&e.target&&e.target.closest?e.target.closest("[data-hulp-act]"):null;
+    if(!b||!b.dataset.hulp||!Object.hasOwn(HULP,b.dataset.hulp)) return;
+    const id=b.dataset.hulp;
+    if(b.dataset.hulpAct==="neem"){ const u=hulpUitkomst(id); if(hulpNeemOver(id)) hulpFocusNa={veld:u&&u.doorgifte[0]?u.doorgifte[0].pad:null}; }
+    else if(b.dataset.hulpAct==="wis"){ hulpWis(id); hulpFocusNa={summary:id}; }
+    else return;
+    renderAll();
+  }
+  function hulpToggle(e){
+    const d=e&&e.target;
+    if(d&&d.dataset&&d.dataset.hulp&&Object.hasOwn(HULP,d.dataset.hulp)&&"open" in d) hulpOpen[d.dataset.hulp]=!!d.open;
+  }
+  const VELD_ID = {"context.soort":"soort","context.classificatie":"classificatie"};
+  function renderHulpen(){
+    let focusKey=null;
+    try{ const ae=document.activeElement; if(ae&&ae.getAttribute) focusKey=ae.getAttribute("data-hulp-focus"); }catch(e){}
+    Object.keys(HULP).forEach(id=>{
+      const h=HULP[id];
+      const html=state.hulp.modus==="uit"?"":hulpHtml(id), uit=hulpUitkomstHtml(id);
+      if(hulpCache[id+".v"]!==html){ $(h.mount).innerHTML=html; hulpCache[id+".v"]=html; }
+      if(hulpCache[id+".u"]!==uit){ $(h.uitkomstMount).innerHTML=uit; hulpCache[id+".u"]=uit; }
+    });
+    // Focus herstellen na het herschrijven (alleen in een echte browser).
+    try{
+      if(hulpFocusNa){
+        const f=hulpFocusNa; hulpFocusNa=null;
+        if(f.veld&&Object.hasOwn(VELD_ID,f.veld)) $(VELD_ID[f.veld]).focus();
+        else if(f.summary){ const sm=$(HULP[f.summary].mount).querySelector&&$(HULP[f.summary].mount).querySelector("summary"); if(sm) sm.focus(); }
+      }else if(focusKey){
+        Object.keys(HULP).forEach(id=>{
+          [HULP[id].mount,HULP[id].uitkomstMount].forEach(m=>{ const el=$(m); const t=el.querySelector&&el.querySelector('[data-hulp-focus="'+focusKey+'"]'); if(t&&document.activeElement!==t) t.focus(); });
+        });
+      }
+    }catch(e){}
+  }
+  Object.keys(HULP).forEach(id=>{
+    [HULP[id].mount,HULP[id].uitkomstMount].forEach(m=>{
+      const el=$(m);
+      el.addEventListener("change",hulpChange);
+      el.addEventListener("click",hulpClick);
+      el.addEventListener("toggle",hulpToggle,true);
+    });
+  });
+  // Vaste noot bij een voorgenomen classificatie: telt niet mee.
+  function voorgenomenNoot(){
+    return (state.context.soort==="meuble"&&state.context.classificatie==="voorgenomen")
+      ? "Classificatie is voorgenomen en telt niet mee: de tool rekent als niet geclassificeerd (meublé non classé). Zie Tab 1 voor de vergelijking."
+      : "";
+  }
+
   // --- Render ---
   function renderContextCard(){
     const c = state.context;
@@ -1951,11 +2360,13 @@
       <div class="mini">
         <b>Residentie:</b> ${c.residentie==="fr"?"FR-resident":"Niet-resident"}<br>
         <b>Sociaal stelsel:</b> ${escapeHtml(label("sociaal",c.sociaal))}<br>
-        <b>Activiteit:</b> ${escapeHtml(actLabel)}<br>
+        <b>Activiteit:</b> ${escapeHtml(actLabel)} ${statusBadge("context.soort")}<br>
+        ${c.soort==="meuble"?`<b>Classificatie:</b> ${escapeHtml(label("classificatie",c.classificatie))} ${statusBadge("context.classificatie")}<br>`:""}
         <b>Start:</b> ${escapeHtml(c.start||"—")}<br>
         <b>Locatie:</b> ${escapeHtml(loc)}<br>
         <b>Groepsverhuur:</b> ${c.groep8==="yes"?"Ja":"Nee"}
       </div>
+      ${voorgenomenNoot()?`<div class="alert warn mini">${escapeHtml(voorgenomenNoot())}</div>`:""}
     `;
   }
 
@@ -2162,6 +2573,7 @@
     $("socialResult").innerHTML=socialHtml(t);
     $("taxResult").innerHTML = `
       <div class="mini"><b>Activiteit:</b> ${escapeHtml(actLabel)}<br>${escapeHtml(microLine)}<br><b>Micro status:</b> ${escapeHtml(microAllowedTxt)}<br><b>${escapeHtml(zTxt)}</b></div>
+      ${voorgenomenNoot()?`<div class="alert warn" id="classificatieNoot"><strong>Voorgenomen:</strong> ${escapeHtml(voorgenomenNoot())}</div>`:""}
       ${gateHtml(gate)}
       ${adviceBox}
       ${warnHtml}
@@ -2320,6 +2732,7 @@
     $("reportKV").innerHTML = `
       <div><b>Profiel</b>${c.residentie==="fr"?"FR-resident":c.residentie==="non"?"Niet-resident":"Niet vastgesteld"} · Sociaal stelsel: ${escapeHtml(c.sociaal?label("sociaal",c.sociaal):"niet vastgesteld")}</div>
       <div><b>Activiteit</b>${escapeHtml(actLabel)} · Start: ${escapeHtml(c.start||"—")}</div>
+      ${c.soort==="meuble"?`<div><b>Classificatie</b>${escapeHtml(label("classificatie",c.classificatie))} ${statusBadge("context.classificatie")}${voorgenomenNoot()?" · "+escapeHtml(voorgenomenNoot()):""}</div>`:""}
       <div><b>Locatie</b>${escapeHtml(loc)}</div>
       <div><b>Capaciteit</b>${unitCount()} ${unitCount()===1?"verhuureenheid":"verhuureenheden"} · ${Number(p.pax||0)} personen per eenheid · ${Number(p.kamers||0)} kamers · ${Number(p.badkamers||0)} badkamers</div>
       <div><b>Kenmerken</b>Zwembad: ${p.zwembad==="yes"?"Ja":"Nee"} · Groep≥8: ${c.groep8==="yes"?"Ja":"Nee"} · EV: ${p.ev==="yes"?"Ja":"Nee"}</div>
@@ -2484,6 +2897,7 @@
 
     updateTabBadges();
     renderContextCard();
+    renderHulpen();
     renderStrategieCard();
     renderOpex();
     renderFinancing();
@@ -2512,7 +2926,12 @@
     $("kanaalKosten").disabled=$("omzet").disabled;
     if($("residentie").value !== state.context.residentie) $("residentie").value = state.context.residentie;
     if($("sociaal").value !== state.context.sociaal) $("sociaal").value = state.context.sociaal;
-    if($("activiteit").value !== state.context.activiteit) $("activiteit").value = state.context.activiteit;
+    if($("soort").value !== state.context.soort) $("soort").value = state.context.soort;
+    if($("classificatie").value !== state.context.classificatie) $("classificatie").value = state.context.classificatie;
+    $("classificatieBlok").style.display = state.context.soort==="meuble" ? "block" : "none";
+    $("statusSoort").innerHTML = statusBadge("context.soort");
+    $("statusClassificatie").innerHTML = statusBadge("context.classificatie");
+    $("activiteitAfgeleid").textContent = state.context.soort ? "De tool rekent met: " + (MICRO[state.context.activiteit]?MICRO[state.context.activiteit].label:"nog niet vast te stellen (kies ook de classificatie)") + "." : "";
     if($("start").value !== state.context.start) $("start").value = state.context.start;
     if($("groep8").value !== state.context.groep8) $("groep8").value = state.context.groep8;
     if($("adres").value !== (state.context.adres||"")) $("adres").value = state.context.adres||"";

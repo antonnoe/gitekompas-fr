@@ -130,9 +130,9 @@ const volledig=(t,sociaal="fr")=>{
   ok(el("storeNotice").innerHTML.includes("Je eerdere gegevens zijn geladen; bevestig ze opnieuw")&&el("storeNotice").hidden===false,"melding bij V1-gegevens");
   ok(t.state.tax.omzet===48000&&t.state.financials.purchase===100000&&t.state.project.unitCount===2,"V1-gegevens zijn geladen");
   ok(t.state.tax.zfrrVoorwaarden==="unknown"&&t.revenueCompute().label==="Onbevestigde voorbeeldomzet","V1 is niet als bevestigd overgenomen");
-  ok(JSON.parse(store.gitekompas_v1).schema===2,"opgeslagen toestand heeft schemaversie 2");
+  ok(JSON.parse(store.gitekompas_v1).schema===3,"opgeslagen toestand heeft schemaversie 3 (V8)");
   const again=boot({gitekompas_v1:store.gitekompas_v1});
-  ok(again.el("storeNotice").hidden===true&&again.el("storeNotice").innerHTML==="","melding komt eenmalig: niet opnieuw bij schema 2");
+  ok(again.el("storeNotice").hidden===true&&again.el("storeNotice").innerHTML==="","melding komt eenmalig: niet opnieuw bij schema 3");
   const f=boot({},{failSave:true});
   ok(f.el("storeNotice").hidden===false&&f.el("storeNotice").innerHTML.includes("Opslaan in deze browser is mislukt"),"zichtbare melding bij mislukte opslag");
   ok(/if\(!confirm\(/.test(html.slice(html.indexOf('$("btnReset")'),html.indexOf('$("btnReset")')+300)),"Reset vraagt bevestiging");

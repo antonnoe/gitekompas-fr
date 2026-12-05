@@ -43,7 +43,8 @@ try {
   await page.click('[data-tab="t1"]');
   await page.selectOption("#residentie", "non");
   await page.selectOption("#sociaal", "unknown");
-  await page.selectOption("#activiteit", "meuble_classe");
+  await page.selectOption("#soort", "meuble");
+  await page.selectOption("#classificatie", "geclassificeerd");
   await page.fill("#start", `${YR}-07`);
   ok((await page.locator("#qualityLabel").innerText()).trim() === "30/100", "Tab 1 met Onbekend geeft 30/100");
 
@@ -201,7 +202,7 @@ try {
   ok((await p2.evaluate(() => window.__xss)) === undefined, "payload voert geen script uit");
   ok((await p2.locator("#contextCard img, #strategieCard img, #reportKV img, #sideStatus img").count()) === 0, "geen img-element uit opgeslagen waarden");
   ok((await p2.locator("#storeNotice").innerText()).includes("Je eerdere gegevens zijn geladen; bevestig ze opnieuw"), "V1-melding zichtbaar");
-  ok(JSON.parse(await p2.evaluate(k => localStorage.getItem(k), KEY)).schema === 2, "schemaversie 2 opgeslagen");
+  ok(JSON.parse(await p2.evaluate(k => localStorage.getItem(k), KEY)).schema === 3, "schemaversie 3 opgeslagen");
   await p2.reload();
   ok(!(await p2.locator("#storeNotice").isVisible()), "melding komt niet opnieuw");
 
