@@ -303,6 +303,24 @@
       #regimeVergelijking td{text-align:left!important;font-size:.9rem}
       #regimeVergelijking td::before{content:attr(data-label);display:block;font-weight:700;font-size:.8rem;color:var(--maroon)}
     }
+    /* WP6: schakelaar begeleiding, open beslissingen, beslissingenblok in het rapport */
+    .schakelaar{display:flex;gap:10px;align-items:center;min-height:44px;margin:4px 0 8px;font-weight:600;cursor:pointer}
+    .schakelaar input{width:24px;height:24px;flex:0 0 24px;margin:0;padding:0}
+    .schakelaar:focus-within{outline:3px solid var(--gold);outline-offset:2px}
+    .dash-open-wrap{margin:8px 0}
+    .dash-open{list-style:none;margin:6px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
+    .dash-open .chip{min-height:44px;max-width:100%;text-align:left;white-space:normal;border:1px solid var(--line);border-radius:10px;background:var(--panel);padding:6px 12px;cursor:pointer;color:var(--text);font:inherit;font-weight:600;line-height:1.5}
+    .dash-open .chip:hover{background:var(--maroon-15)}
+    .dash-open .chip:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+    .hulp-regel{margin:8px 0 2px}
+    body.hulp-uit .hulp-intro{display:none}
+    .besluiten{list-style:none;margin:6px 0 12px;padding:0}
+    .besluiten li{border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin:0 0 8px;break-inside:avoid;overflow-wrap:anywhere}
+    .besluiten .besluit-naam{font-weight:700;font-family:Poppins,system-ui,sans-serif;margin-right:6px}
+    .besluiten .besluit-uitkomst,.besluiten .besluit-bron{display:block;font-size:.88rem;margin-top:2px}
+    .besluiten .besluit-bron{color:#555}
+    .legenda-status{margin:6px 0 0;padding:0;list-style:none;font-size:.88rem}
+    .legenda-status li{margin:0 0 4px}
     details.hulp > summary{min-height:44px;display:flex;align-items:center}
     details.hulp summary:focus-visible,.hulp input:focus-visible,.hulp button:focus-visible,.hulp-uitkomst button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
     .hulp fieldset{border:1px solid var(--line);border-radius:10px;margin:10px 0;padding:6px 12px 10px;min-width:0}
@@ -453,9 +471,11 @@
         <button type="button" class="journey-choice" data-journey="start" aria-pressed="false"><strong>Ik ga een gîte starten</strong>Begroting, formaliteiten en voorbereiding.</button>
         <button type="button" class="journey-choice" data-journey="operate" aria-pressed="false"><strong>Ik exploiteer al een gîte</strong>Opbrengst, kosten en verbeterkansen.</button>
       </div>
+      <label class="schakelaar" for="hulpModus"><input type="checkbox" id="hulpModus"><span>Begeleiding uit <span class="muted">(verbergt de keuzehulpen en hun uitleg; je antwoorden blijven bewaard)</span></span></label>
       <h2>Jouw exploitatiescenario</h2>
       <div id="dashMetrics" class="dash-grid" aria-live="polite"></div>
       <div id="dashNote" class="mini muted" aria-live="polite"></div>
+      <div id="dashOpen" class="dash-open-wrap mini"></div>
       <div class="alert dash-next"><p id="dashNext"></p><button id="dashGo" class="btn btn-primary" type="button">Volgende stap</button></div>
     </section>
     <nav class="tabs no-print" role="tablist" aria-label="Modules">
@@ -511,7 +531,7 @@
               </div>
             </div>
 
-            <p class="mini muted" style="margin:4px 0 0">Weet je je residentie of sociaal stelsel niet zeker? Open hieronder de hulp; er wordt niets ingevuld zonder dat je op &ldquo;Neem over&rdquo; klikt.</p>
+            <p class="mini muted hulp-intro" style="margin:4px 0 0">Weet je je residentie of sociaal stelsel niet zeker? Open hieronder de hulp; er wordt niets ingevuld zonder dat je op &ldquo;Neem over&rdquo; klikt.</p>
             <div id="hulp-c" class="hulp-mount"></div>
             <div id="hulp-c-uitkomst" class="hulp-uitkomst" role="status" aria-live="polite"></div>
             <div id="hulp-d" class="hulp-mount"></div>
@@ -524,7 +544,7 @@
               <option value="cdh">Chambre d’hôtes</option>
               <option value="own_home">Verhuur eigen woning (incidenteel)</option>
             </select>
-            <p class="mini muted" style="margin:4px 0 0">Weet je het zelf al? Kies hierboven. Weet je het niet zeker? Open &ldquo;Help mij kiezen&rdquo;; er wordt niets ingevuld zonder dat je op &ldquo;Neem over&rdquo; klikt.</p>
+            <p class="mini muted hulp-intro" style="margin:4px 0 0">Weet je het zelf al? Kies hierboven. Weet je het niet zeker? Open &ldquo;Help mij kiezen&rdquo;; er wordt niets ingevuld zonder dat je op &ldquo;Neem over&rdquo; klikt.</p>
             <div id="hulp-a" class="hulp-mount"></div>
             <div id="hulp-a-uitkomst" class="hulp-uitkomst" role="status" aria-live="polite"></div>
 
@@ -1066,6 +1086,9 @@
 
             <h3>Aannames & datakwaliteit</h3>
             <div id="reportAssumptions"></div>
+
+            <h3>Beslissingen en status</h3>
+            <div id="reportBesluit"></div>
 
             <h3>Financiën</h3>
             <div id="reportFin"></div>
@@ -1633,7 +1656,7 @@
   // --- Bind inputs to state ---
   const journeyButtons=Array.from(document.querySelectorAll("[data-journey]"));
   journeyButtons.forEach(b=>b.addEventListener("click",()=>{
-    state.journey=b.dataset.journey;renderAll();
+    state.journey=b.dataset.journey;Object.keys(hulpOpen).forEach(k=>{delete hulpOpen[k];});renderAll();
     // Meteen naar de aanbevolen volgende stap (nextTab wordt in renderAll bepaald).
     setTab(nextTab);$("main").scrollIntoView?.({behavior:"smooth",block:"start"});
   }));
@@ -2626,6 +2649,8 @@
     if(!gate.ok)n.push("Fiscale en sociale uitkomsten: Niet vastgesteld ("+gateTekst(gate)+").");
     n.push("Netto na alle heffingen is niet vastgesteld.");
     $("dashNote").textContent=n.join(" ");
+    $("hulpModus").checked=state.hulp.modus==="uit";
+    $("dashOpen").innerHTML=besluitDashHtml(besluitRegels());
     const needs={t1:!hasTab1()||!hasLocation(),t2:!hasTab2(),t3:!hasTab3(),t4:!revenueReady()||state.tax.socialMode==="",t5:!marketingReady(),t6:true};
     const orders={explore:["t1","t2","t5","t3","t4","t6"],start:["t1","t2","t3","t4","t5","t6"],operate:["t1","t3","t2","t5","t4","t6"]};
     const copy={t1:"Leg je profiel en locatie vast.",t2:"Bevestig capaciteit, eigen gebruik en verhuureenheden.",t3:"Maak je begroting en controleer alle kosten.",t4:"Kies een omzetbron en controleer het fiscale en sociale regime.",t5:"Controleer prijzen, bezetting en verkoopkanalen.",t6:"Controleer de verplichtingen bij de bevoegde instanties; je kunt daarna het rapport openen."};
@@ -2810,6 +2835,139 @@
     }
   };
 
+  // --- WP6: route, beslissingen en status (één gedeelde bron voor dashboard en rapport) ---
+  // Route per gebruiker. open: keuzehulpen die standaard openstaan zolang de beslissing nog niet is bevestigd; compact: alleen een regel bij een open beslissing.
+  const HULP_ROUTE = {
+    explore:{open:["a","b","c","d","e","f","zfrr","btw"],compact:false},
+    start:{open:["a","b","c","d","e","f","zfrr","btw"],compact:false},
+    operate:{open:[],compact:true}
+  };
+  // Per keuzehulp: korte naam, tab en de statusvelden waarop de beslissing rust. De sleutels zijn de ids uit HULP.
+  const HULP_BESLUIT = {
+    a:{naam:"Type activiteit",tab:"t1",velden:["context.soort"]},
+    b:{naam:"Officiële classificatie",tab:"t1",velden:["context.classificatie"],nvt:"Alleen van belang bij een meublé de tourisme."},
+    c:{naam:"Fiscale residentie",tab:"t1",velden:["context.residentie"]},
+    d:{naam:"Sociaal stelsel",tab:"t1",velden:["context.sociaal"]},
+    d2:{naam:"Sociaal regime van de verhuur",tab:"t4",velden:["tax.socialMode"]},
+    e:{naam:"Verhuurstatus (LMNP of LMP)",tab:"t4",velden:["tax.status"]},
+    f:{naam:"Fiscaal regime (micro-BIC of régime réel)",tab:"t4",velden:["tax.regime"]},
+    zfrr:{naam:"ZFRR-voorwaarden",tab:"t4",velden:["tax.zfrrVoorwaarden","tax.zfrrDiensten"]},
+    btw:{naam:"Btw: prijsbasis",tab:"t4",velden:["tax.btwBasis"]},
+    prijs:{naam:"Bron van de prijsaanname",tab:"t5",velden:["marketing.prijsBron"]},
+    bezetting:{naam:"Bron van de bezettingsaanname",tab:"t5",velden:["marketing.bezettingBron"]},
+    afschr:{naam:"Afschrijving",tab:"t4",velden:["tax.depPct"]}
+  };
+  const STATUS_UITLEG = {
+    feit:"De tool heeft dit zelf vastgesteld, met de adreszoeker of een rekenregel.",
+    bevestigd:"Jij hebt dit zelf ingevuld of gekozen.",
+    aanname:"Een standaardwaarde of een onzeker antwoord waarmee de tool rekent, maar die jij nog niet hebt bevestigd.",
+    voorgenomen:"Nog niet besloten of aangevraagd. Telt niet mee in de berekening.",
+    onbekend:"Nog niet ingevuld of niet vast te stellen. Er is geen waarde vastgesteld om mee te rekenen.",
+    nvt:"Speelt in jouw situatie geen rol."
+  };
+  const STATUS_VOLGORDE = ["onbekend","voorgenomen","aanname","nvt","bevestigd","feit"];
+  const VELD_EXTRA_ID = {"tax.depPct":"depPct"};
+  function besluitWaarde(pad){
+    const v=statusPadWaarde(pad);
+    if(pad==="tax.depPct") return Number(v)>0 ? Number(v).toLocaleString("nl-NL")+" procent van de CAPEX per jaar" : "Niet ingevuld; de tool rekent zonder afschrijving";
+    if(v===""||v===null||v===undefined) return "Nog niet gekozen";
+    const eigen={
+      "tax.status":{lmnp:"LMNP (niet-beroepsmatig)",lmp:"LMP (beroepsmatig)"},
+      "tax.regime":{advise:"Nog niet gekozen",micro:"Micro-BIC",reel:"Régime réel"},
+      "tax.zfrrVoorwaarden":{yes:"alle voorwaarden vervuld",no:"niet aan alle voorwaarden voldaan",unknown:"voorwaarden niet vastgesteld"},
+      "tax.zfrrDiensten":{yes:"hotelachtige diensten aangeboden",no:"geen hotelachtige diensten"}
+    };
+    if(Object.hasOwn(eigen,pad)) return Object.hasOwn(eigen[pad],v)?eigen[pad][v]:"Nog niet gekozen";
+    return veldWaardeLabel(pad,v);
+  }
+  // Status van één veld: leeg is onbekend; voorgenomen en onbekend volgen de waarde zelf; anders de opgeslagen status. Een ingevulde waarde zonder status is een standaardwaarde en telt als aanname.
+  function besluitStatusVeld(pad){
+    const v=statusPadWaarde(pad), opgeslagen=Object.hasOwn(state.hulp.status,pad)?state.hulp.status[pad]:"";
+    if(v===""||v===null||v===undefined) return "onbekend";
+    if(pad==="tax.depPct") return opgeslagen&&opgeslagen!=="feit" ? opgeslagen : (Number(v)>0 ? "aanname" : "onbekend");
+    const nat=statusVoorWaarde(pad,v);
+    if(nat==="onbekend"||nat==="voorgenomen") return nat;
+    if(opgeslagen&&opgeslagen!=="feit") return opgeslagen;
+    return "aanname";
+  }
+  function besluitCombineer(codes){
+    const u=STATUS_VOLGORDE.find(c=>codes.includes(c));
+    return u||"onbekend";
+  }
+  function besluitRij(id){
+    const b=Object.hasOwn(HULP_BESLUIT,id)?HULP_BESLUIT[id]:null, h=Object.hasOwn(HULP,id)?HULP[id]:null;
+    if(!b||!h) return null;
+    let status, uitkomst;
+    if(!hulpZichtbaar(id)){ status="nvt"; uitkomst=b.nvt||"Speelt in jouw situatie geen rol."; }
+    else if(id==="zfrr"&&state.tax.zfrrOk!=="yes"){ status="nvt"; uitkomst="Alleen van belang als de zone via de officiële simulator is bevestigd. Nu rekent de tool zonder ZFRR-vrijstelling."; }
+    else{
+      status=besluitCombineer(b.velden.map(besluitStatusVeld));
+      uitkomst=b.velden.map(besluitWaarde).join("; ");
+      if(id==="f"&&state.tax.regime==="advise"){
+        const t=taxCompute();
+        if(t.gate.ok){ status="aanname"; uitkomst="Nog niet gekozen. De tool rekent voorlopig met "+(t.chosen==="micro"?"micro-BIC":"régime réel")+" op grond van de vergelijking van de grondslag; dat is een vergelijking en geen keuze."; }
+        else { status="onbekend"; uitkomst="Nog niet gekozen en niet vastgesteld zolang de fiscale poort dicht staat."; }
+      }
+    }
+    return {id,soort:"hulp",naam:b.naam,tab:b.tab,mount:h.mount,veldId:VELD_ID[b.velden[0]]||VELD_EXTRA_ID[b.velden[0]]||"",status,uitkomst,bronnen:h.bron.map(x=>({t:x.t,d:x.d}))};
+  }
+  // Alle beslissingen met status, uitkomst en bron: de enige bron voor de regels in het dashboard en het rapport.
+  function besluitRegels(){
+    const rijen=Object.keys(HULP).map(besluitRij).filter(Boolean);
+    const loc=hasLocation();
+    rijen.push({id:"locatie",soort:"feit",naam:"Locatie van de woning",tab:"t1",mount:"",veldId:"adres",status:loc?"feit":"onbekend",
+      uitkomst:loc?state.context.commune+" (INSEE "+state.context.insee+")":"Nog niet bevestigd met de adreszoeker",
+      bronnen:[{t:"Adreszoeker data.geopf.fr en mairie-opzoeking (DILA)",d:loc?nowISO():""}]});
+    const kos=opexOnbekend();
+    rijen.push({id:"kosten",soort:"kosten",naam:"Kostenposten",tab:"t3",mount:"",veldId:"opexEnergie",
+      status:kos.length?"onbekend":(hasTab3()?"bevestigd":"aanname"),
+      uitkomst:kos.length?kos.map(k=>OPEX_LABEL[k]).join(", ")+" staan op Dat weet ik nog niet en tellen als € 0 mee":(hasTab3()?"Alle kostenposten zijn ingevuld, nul of niet van toepassing":"Alle kostenposten hebben een status, maar de kosten zijn nog niet bevestigd"),
+      bronnen:[{t:"Eigen invoer in Tab 3",d:""}]});
+    const dg=proratieDagen();
+    if(dg!==null) rijen.push({id:"dagen",soort:"feit",naam:"Exploitatiedagen in het startjaar",tab:"t1",mount:"",veldId:"start",status:"feit",uitkomst:dg+" dagen, afgeleid van de startmaand",bronnen:[{t:"Rekenregel op basis van de startmaand in Tab 1",d:nowISO()}]});
+    return rijen;
+  }
+  const besluitOpen=rijen=>rijen.filter(r=>r.status==="onbekend"||r.status==="voorgenomen");
+  // Eén statusregel: naam en label. Dashboard en rapport gebruiken precies deze functie.
+  function besluitKortHtml(r){ return `<span class="besluit-naam">${escapeHtml(r.naam)}</span> ${statusBadgeCode(r.status)}`; }
+  function besluitBronTekst(r){
+    return r.bronnen.map(b=>b.t+(b.d?" (gelezen "+datumNl(b.d)+")":"")).join("; ");
+  }
+  function besluitVolHtml(r){
+    return `<li data-besluit="${escapeHtml(r.id)}" data-status="${r.status}">${besluitKortHtml(r)}<span class="besluit-uitkomst"><strong>Uitkomst:</strong> ${escapeHtml(r.uitkomst)}.</span><span class="besluit-bron"><strong>Bron:</strong> ${escapeHtml(besluitBronTekst(r))}.</span></li>`;
+  }
+  function besluitDashHtml(rijen){
+    const open=besluitOpen(rijen);
+    if(!open.length) return `<strong>Open beslissingen:</strong> geen onbekende of voorgenomen beslissingen.`;
+    return `<strong>Open beslissingen (${open.length}):</strong><ul class="dash-open">`+open.map(r=>`<li data-besluit="${escapeHtml(r.id)}" data-status="${r.status}"><button type="button" class="chip" data-ga-tab="${r.tab}" data-ga-hulp="${r.soort==="hulp"?escapeHtml(r.id):""}" data-ga-veld="${escapeHtml(r.veldId)}">${besluitKortHtml(r)}</button></li>`).join("")+`</ul>`;
+  }
+  function besluitRapportHtml(rijen){
+    const lijst=rs=>rs.length?`<ul class="besluiten">${rs.map(besluitVolHtml).join("")}</ul>`:`<p class="mini muted">Geen.</p>`;
+    const inBer=rijen.filter(r=>["feit","bevestigd","aanname"].includes(r.status));
+    const vg=rijen.filter(r=>r.status==="voorgenomen"), ob=rijen.filter(r=>r.status==="onbekend"), nvt=rijen.filter(r=>r.status==="nvt");
+    const legenda=Object.keys(STATUS).map(c=>`<li>${statusBadgeCode(c)} ${escapeHtml(STATUS_UITLEG[c])}</li>`).join("");
+    return `<p class="mini">Per beslissing staat de uitkomst, de status en de bron. Alleen wat onder In de berekening staat, werkt door in de bedragen; een aanname is daarbij een waarde die je nog niet hebt bevestigd.</p>`+
+      `<h4>In de berekening</h4>${lijst(inBer)}`+
+      `<h4>Niet in de berekening</h4><p class="mini muted">Hiervoor is nog niets vastgesteld of besloten. Voorgenomen en onbekend tellen niet mee als vaststaand gegeven.</p>`+
+      `<h5>Voorgenomen</h5>${lijst(vg)}<h5>Nog onbekend</h5>${lijst(ob)}`+
+      `<h4>Niet van toepassing</h4>${lijst(nvt)}`+
+      `<h4>Betekenis van de statuslabels</h4><ul class="legenda-status">${legenda}</ul>`;
+  }
+  // Route: standaard open zolang de beslissing nog niet bevestigd is; een eigen keuze van de gebruiker (hulpOpen) gaat altijd voor.
+  function hulpStandaardOpen(id){
+    const r=Object.hasOwn(HULP_ROUTE,state.journey)?HULP_ROUTE[state.journey]:null;
+    if(!r||!r.open.includes(id)) return false;
+    const rij=besluitRij(id);
+    return !rij||!["bevestigd","feit","nvt"].includes(rij.status);
+  }
+  function hulpIsOpen(id){ return Object.hasOwn(hulpOpen,id) ? !!hulpOpen[id] : hulpStandaardOpen(id); }
+  function hulpCompactRegel(id){
+    const r=Object.hasOwn(HULP_ROUTE,state.journey)?HULP_ROUTE[state.journey]:null;
+    if(!r||!r.compact) return "";
+    const rij=besluitRij(id);
+    return rij&&(rij.status==="onbekend"||rij.status==="voorgenomen") ? `<p class="mini hulp-regel" data-hulp-regel="${id}">Nog open: ${besluitKortHtml(rij)}</p>` : "";
+  }
+
   function hulpHtml(id){
     const h=HULP[id];
     if(!h||!hulpZichtbaar(id)) return "";
@@ -2823,7 +2981,7 @@
     const extra=(h.uitleg||[]).map(x=>`<p class="mini"><strong>${escapeHtml(x.kop)}.</strong> ${hulpTekst(x.tekst)}</p>`).join("")+
       (h.buitenRekenmotor?`<p class="mini"><strong>Buiten de rekenmotor van deze tool:</strong></p><ul class="mini">${h.buitenRekenmotor.map(x=>`<li>${hulpTekst(x)}</li>`).join("")}</ul>`:"");
     const bronnen=`<p class="mini muted">Bronnen: ${h.bron.map(b=>escapeHtml(b.t)+" (gelezen "+escapeHtml(datumNl(b.d))+")").join("; ")}. Voorlopige, indicatieve uitleg; geen fiscaal of juridisch advies.</p>`;
-    return `<details class="help hulp" data-hulp="${id}"${hulpOpen[id]?" open":""}><summary>${escapeHtml(h.titel)}</summary><p class="mini muted">${hulpTekst(h.intro)}</p>${vragen}${extra}${bronnen}</details>`;
+    return hulpCompactRegel(id)+`<details class="help hulp" data-hulp="${id}"${hulpIsOpen(id)?" open":""}><summary data-hulp-focus="${id}.summary">${escapeHtml(h.titel)}</summary><p class="mini muted">${hulpTekst(h.intro)}</p>${vragen}${extra}${bronnen}</details>`;
   }
   function hulpUitkomstHtml(id){
     const h=HULP[id];
@@ -2863,7 +3021,7 @@
   function hulpWis(id){
     Object.keys(state.hulp.antw).forEach(k=>{ if(k.startsWith(id+".")) delete state.hulp.antw[k]; });
   }
-  const hulpOpen={}, hulpCache={};
+  const hulpOpen={}, hulpCache={}, hulpGerenderd={};
   let hulpFocusNa=null;
   function hulpChange(e){
     const t=e&&e.target;
@@ -2884,17 +3042,20 @@
   }
   function hulpToggle(e){
     const d=e&&e.target;
-    if(d&&d.dataset&&d.dataset.hulp&&Object.hasOwn(HULP,d.dataset.hulp)&&"open" in d) hulpOpen[d.dataset.hulp]=!!d.open;
+    if(d&&d.dataset&&d.dataset.hulp&&Object.hasOwn(HULP,d.dataset.hulp)&&"open" in d&&hulpGerenderd[d.dataset.hulp]!==!!d.open) hulpOpen[d.dataset.hulp]=!!d.open;
   }
   const VELD_ID = {"tax.status":"verhuurStatus","tax.regime":"regime","context.soort":"soort","context.classificatie":"classificatie","context.residentie":"residentie","context.sociaal":"sociaal","tax.socialMode":"socialMode","tax.householdScope":"householdScope","tax.zfrrVoorwaarden":"zfrrVoorwaarden","tax.zfrrDiensten":"zfrrDiensten","tax.btwBasis":"btwBasis","marketing.prijsBron":"prijsBron","marketing.bezettingBron":"bezettingBron"};
   function renderHulpen(){
     let focusKey=null;
+    try{ if(document.body&&document.body.classList) document.body.classList.toggle("hulp-uit",state.hulp.modus==="uit"); }catch(e){}
     try{ const ae=document.activeElement; if(ae&&ae.getAttribute) focusKey=ae.getAttribute("data-hulp-focus"); }catch(e){}
     Object.keys(HULP).forEach(id=>{
       const h=HULP[id];
       // Open-stand uit de DOM lezen vóór het herschrijven: het toggle-event komt asynchroon en kan na een snel antwoord nog niet binnen zijn (anders klapt het blok dicht en gaat de focus verloren).
-      try{ const dd=$(h.mount).querySelector&&$(h.mount).querySelector("details"); if(dd&&"open" in dd) hulpOpen[id]=!!dd.open; }catch(e){}
-      const html=state.hulp.modus==="uit"?"":hulpHtml(id), uit=hulpUitkomstHtml(id);
+      try{ const dd=$(h.mount).querySelector&&$(h.mount).querySelector("details"); if(dd&&"open" in dd&&hulpGerenderd[id]!==undefined&&hulpGerenderd[id]!==!!dd.open) hulpOpen[id]=!!dd.open; }catch(e){}
+      const uitMod=state.hulp.modus==="uit";
+      const html=uitMod?"":hulpHtml(id), uit=uitMod?"":hulpUitkomstHtml(id);
+      hulpGerenderd[id]=hulpIsOpen(id);
       if(hulpCache[id+".v"]!==html){ $(h.mount).innerHTML=html; hulpCache[id+".v"]=html; }
       if(hulpCache[id+".u"]!==uit){ $(h.uitkomstMount).innerHTML=uit; hulpCache[id+".u"]=uit; }
     });
@@ -2918,6 +3079,23 @@
       el.addEventListener("click",hulpClick);
       el.addEventListener("toggle",hulpToggle,true);
     });
+  });
+  // Schakelaar begeleiding uit: verbergt alleen de keuzehulpen; antwoorden en statussen blijven staan.
+  $("hulpModus").addEventListener("change",()=>{ state.hulp.modus=$("hulpModus").checked?"uit":"auto"; renderAll(); });
+  // Open beslissingen: naar de plek. Met begeleiding aan gaat het blok open en krijgt de samenvatting focus; anders het veld zelf.
+  $("dashOpen").addEventListener("click",e=>{
+    const b=e&&e.target&&e.target.closest?e.target.closest("[data-ga-tab]"):null;
+    if(!b) return;
+    const hulp=b.dataset.gaHulp, veld=b.dataset.gaVeld;
+    setTab(b.dataset.gaTab);
+    if(hulp&&Object.hasOwn(HULP,hulp)&&state.hulp.modus!=="uit"&&!hulpIsOpen(hulp)) hulpOpen[hulp]=true;
+    renderAll();
+    try{
+      let el=null;
+      if(hulp&&Object.hasOwn(HULP,hulp)&&state.hulp.modus!=="uit"){ const m=$(HULP[hulp].mount); el=m.querySelector?m.querySelector("summary"):null; }
+      if(!el&&veld) el=$(veld);
+      if(el){ if(el.scrollIntoView) el.scrollIntoView({block:"center"}); el.focus(); }
+    }catch(err){}
   });
   // Vaste noot bij een voorgenomen classificatie: telt niet mee.
   function voorgenomenNoot(){
@@ -3363,6 +3541,7 @@
       </div>
     `;
     $("reportAssumptions").innerHTML = ass;
+    $("reportBesluit").innerHTML = besluitRapportHtml(besluitRegels());
     $("reportCashflow").innerHTML = cashflowHtml();
 
     // Financials
