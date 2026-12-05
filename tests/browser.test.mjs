@@ -68,6 +68,42 @@ try {
   ok(await page.locator("#startjaarWarn").isVisible(), "waarschuwing bij tegenstrijdige invoer");
   ok((await page.locator("#startjaar").inputValue()) === "nee", "veld niet stilzwijgend gewijzigd");
 
+  // 3b. Btw-keuze, btw-regel in het rapport en niet-resident-regel (GK-002, GK-006).
+  await page.click('[data-tab="t5"]');
+  ok((await page.locator("#btwBasis").inputValue()) === "excl", "btw-keuze staat standaard op excl.");
+  ok((await page.locator("#btwWarn").innerText()).trim() === "", "geen btw-waarschuwing bij excl.");
+  await page.selectOption("#btwBasis", "incl");
+  const btwTekst = await page.locator("#btwWarn").innerText();
+  ok(btwTekst.includes("rekent de btw niet uit") && btwTekst.includes("excl. btw"), "waarschuwing bij incl. btw zichtbaar: " + btwTekst);
+  ok(JSON.parse(await page.evaluate(k => localStorage.getItem(k), KEY)).tax.btwBasis === "incl", "btw-keuze opgeslagen");
+  await page.click('[data-tab="t4"]');
+  ok((await page.locator("#btwBox").innerText()).includes("BOI-TVA-CHAMP-10-10-50-20"), "btw-regel met bron in Tab 4");
+  const tab4 = await page.locator("#t4").innerText();
+  ok(tab4.includes("Je aangifte in je woonstaat is apart nodig") && tab4.includes("art. 3 en 19 A"), "niet-resident-regel in Tab 4");
+  await page.click('[data-tab="t7"]');
+  const rapport = await page.locator("#report").innerText();
+  ok(rapport.includes("para-hôtellerie") && rapport.includes("85.000") && rapport.includes("37.500") && rapport.includes("Service-Public F21746"), "btw-regel in het rapport");
+  ok(rapport.includes("Je aangifte in je woonstaat is apart nodig") && rapport.includes("verdrag Nederland-Frankrijk art. 6 en 24 A"), "niet-resident-regel in het rapport");
+  ok(rapport.includes("Barème inkomsten 2025") && rapport.includes("Schumacker"), "barèmejaar en beperkingen in het rapport");
+  await page.selectOption("#btwBasis", "excl").catch(() => {});
+
+  // 3c. Toetsenbordnavigatie tussen tabs (GK-015).
+  await page.click('[data-tab="t1"]');
+  await page.focus("#tab-t1");
+  await page.keyboard.press("ArrowRight");
+  ok((await page.getAttribute("#tab-t2", "aria-selected")) === "true" && await page.locator("#t2").isVisible(), "pijl rechts opent Tab 2");
+  ok(await page.evaluate(() => document.activeElement.id) === "tab-t2", "focus volgt de selectie");
+  ok((await page.getAttribute("#tab-t2", "tabindex")) === "0" && (await page.getAttribute("#tab-t1", "tabindex")) === "-1", "roving tabindex");
+  await page.keyboard.press("End");
+  ok((await page.getAttribute("#tab-t7", "aria-selected")) === "true" && await page.locator("#t7").isVisible(), "End opent het laatste tab");
+  await page.keyboard.press("ArrowRight");
+  ok((await page.getAttribute("#tab-t1", "aria-selected")) === "true", "pijl rechts na het laatste tab gaat naar het eerste");
+  await page.keyboard.press("ArrowLeft");
+  ok((await page.getAttribute("#tab-t7", "aria-selected")) === "true", "pijl links vanaf het eerste gaat naar het laatste");
+  await page.keyboard.press("Home");
+  ok((await page.getAttribute("#tab-t1", "aria-selected")) === "true" && await page.locator("#t1").isVisible(), "Home opent het eerste tab");
+  ok((await page.getAttribute("#dashMetrics", "aria-live")) === "polite" && (await page.getAttribute("#taxResult", "aria-live")) === "polite", "aria-live op dashboard en resultaat");
+
   // 4. localStorage met XSS-payload en schema ontbreekt (V1).
   const ctx2 = await browser.newContext(); const p2 = await ctx2.newPage(); p2.setDefaultTimeout(5000);
   const errors2 = [];

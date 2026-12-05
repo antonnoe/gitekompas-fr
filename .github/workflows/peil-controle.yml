@@ -24,3 +24,5 @@ jobs:
         run: node tests/ui.test.mjs
       - name: V3 regressiecontroles (startjaar, sociaal, rapport, localStorage)
         run: node tests/v3.test.mjs
+      - name: V4 regressiecontroles (btw, barème, woonstaat, compliance, ARIA, privacy)
+        run: node tests/v4.test.mjs

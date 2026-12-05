@@ -15,6 +15,7 @@ Niet in de repo vastgelegd.
 - tests/peil.test.mjs: vergelijkt peil-config.js met peil/waarden.json
 - tests/rekenregels.test.mjs: rekentest van taxCompute() en marketingCompute()
 - tests/v3.test.mjs: regressietests (startjaar, sociaal Onbekend, rapport zonder invoer, kwaadaardige localStorage, V1-migratie)
+- tests/v4.test.mjs: regressietests (btw-keuze en btw-regel, barèmejaar en beperkingen, woonstaatregel, ZFRR-melding, compliance per activiteit, ARIA, privacytekst)
 - tests/browser.test.mjs: echte-browsertest met Playwright (Chromium); niet in CI, zie Techniek
 - .github/workflows/peil-controle.yml: draait de Node-tests bij elke push, wekelijks (maandag) en handmatig
 - LICENSE
