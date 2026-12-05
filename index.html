@@ -317,6 +317,7 @@
     /* Zijstap: een keuzehulp is een uitstapje; kop, korte regel en terugweg staan in huisstijl, geen modal */
     details.hulp[open]{border-left:4px solid var(--gold)}
     .hulp .hulp-zijstap{margin:8px 0 0;font-size:.8rem;letter-spacing:.04em;text-transform:uppercase;color:var(--maroon);font-family:Poppins,system-ui,sans-serif;font-weight:700}
+    .hulp .hulp-ingevuld{margin:8px 0;padding:8px 12px;border:1px solid var(--maroon);border-radius:8px;background:var(--maroon-15);overflow-wrap:anywhere}
     .hulp .hulp-terug{margin:10px 0 0;padding-top:6px;border-top:1px dashed var(--line)}
     .hulp .hulp-terug a{display:inline-block;padding:12px 2px;min-height:44px;box-sizing:border-box;font-weight:700}
     body.hulp-uit .hulp-intro{display:none}
@@ -1711,7 +1712,9 @@
       const act=activiteitUit(state.context.soort,state.context.classificatie);
       if(act!==state.context.activiteit) applyInput("context","activiteit",act);
     }
+    if(!hulpNeemOverBezig) hulpVolgVeld(pad);
   }
+  let hulpNeemOverBezig=false;
   // Afgeleide activiteit uit soort en classificatie. Alleen "geclassificeerd" geeft meuble_classe; voorgenomen, geen en nog_niet rekenen als niet geclassificeerd.
   // Leeg of onvolledig geeft "" (Tab 1 is dan niet afgerond).
   function activiteitUit(soort,klas){
@@ -1961,6 +1964,7 @@
       laadHulp(s.hulp);
       laadOpexKeuzes(s.financials);
       migreerNaarV3(s.schema);
+      HULP_ZAAD.forEach(z=>hulpVolgVeld(z.pad,true));
       if(s.schema!==SCHEMA){ if(s.schema===2) v2Notice=true; else migratedNotice=true; }
       if(!state.tax.zfrrConfirmedV2) state.tax.zfrrVoorwaarden="unknown";
       if(!state.context.confirmedAddress || state.context.confirmedAddress!==state.context.adres) clearLocation();
@@ -2884,6 +2888,28 @@
     bezetting:{naam:"Bron van de bezettingsaanname",tab:"t5",velden:["marketing.bezettingBron"]},
     afschr:{naam:"Afschrijving",tab:"t4",velden:["tax.depPct"]}
   };
+  // Hulpvragen die 1-op-1 een veld zijn: de huidige veldwaarde is het startantwoord (kaart: veldwaarde naar antwoord). Het veld wint bij een wijziging van het veld; een antwoord in de hulp schrijft nooit naar het veld (alleen Neem over doet dat).
+  const HULP_ZAAD = [
+    {hulp:"b",q:"q1",pad:"context.classificatie",kaart:{geclassificeerd:"besluit",voorgenomen:"aangevraagd",geen:"nee",nog_niet:"nog_niet"}},
+    {hulp:"d2",q:"q1",pad:"tax.householdScope",kaart:{yes:"ja"}},
+    {hulp:"e",q:"q1",pad:"tax.householdScope",kaart:{yes:"ja"}},
+    {hulp:"btw",q:"q1",pad:"tax.btwBasis",kaart:{excl:"excl",incl:"incl"}},
+    {hulp:"prijs",q:"q1",pad:"marketing.prijsBron",kaart:{eigen_historie:"eigen_historie",vergelijking:"vergelijking",platform:"platform",aanname:"aanname"}},
+    {hulp:"bezetting",q:"q1",pad:"marketing.bezettingBron",kaart:{eigen_historie:"eigen_historie",vergelijking:"vergelijking",platform:"platform",aanname:"aanname"}}
+  ];
+  // Een veld is door de gebruiker ingevuld als het een waarde en een opgeslagen status heeft; een standaardwaarde zonder status telt niet.
+  function veldIngevuld(pad){
+    const v=statusPadWaarde(pad);
+    return v!==""&&v!==null&&v!==undefined&&Object.hasOwn(state.hulp.status,pad);
+  }
+  // Veld gewijzigd (niet door Neem over): het veld wint, het startantwoord volgt het veld. Bij het laden alleen waar nog geen antwoord is opgeslagen.
+  function hulpVolgVeld(pad,alleenLeeg){
+    HULP_ZAAD.forEach(z=>{
+      if(z.pad!==pad||!veldIngevuld(pad)) return;
+      const w=Object.hasOwn(z.kaart,statusPadWaarde(pad))?z.kaart[statusPadWaarde(pad)]:undefined, k=z.hulp+"."+z.q;
+      if(w!==undefined&&(!alleenLeeg||state.hulp.antw[k]===undefined)) state.hulp.antw[k]=w;
+    });
+  }
   const STATUS_UITLEG = {
     feit:"De tool heeft dit zelf vastgesteld, met de adreszoeker of een rekenregel.",
     bevestigd:"Jij hebt dit zelf ingevuld of gekozen.",
@@ -2984,6 +3010,12 @@
   }
   // Een keuzehulp staat alleen open na een eigen keuze van de gebruiker (hulpOpen); nooit standaard. Er is er hooguit één tegelijk open.
   function hulpIsOpen(id){ return !!hulpOpen[id]; }
+  // Bovenaan de hulp: wat de gebruiker al in het veld heeft ingevuld (nooit een ruwe waarde), zodat niets opnieuw hoeft.
+  function hulpIngevuldHtml(id){
+    const b=Object.hasOwn(HULP_BESLUIT,id)?HULP_BESLUIT[id]:null, pad=b?b.velden[0]:"";
+    if(!pad||pad==="tax.depPct"||!veldIngevuld(pad)) return "";
+    return `<p class="hulp-ingevuld" data-hulp-ingevuld="${id}"><strong>Je hebt dit al ingevuld:</strong> ${escapeHtml(besluitWaarde(pad))} ${statusBadge(pad)}</p>`;
+  }
   // Id van het veld waar de beslissing van een hulp in staat (eerste veld uit HULP_BESLUIT).
   function hulpVeldId(id){ const b=Object.hasOwn(HULP_BESLUIT,id)?HULP_BESLUIT[id]:null; return b?(VELD_ID[b.velden[0]]||VELD_EXTRA_ID[b.velden[0]]||""):""; }
   // Zet de open-stand in de toestand én in de DOM, zodat het lezen van de DOM bij het renderen dezelfde stand geeft.
@@ -3011,7 +3043,7 @@
       (h.buitenRekenmotor?`<p class="mini"><strong>Buiten de rekenmotor van deze tool:</strong></p><ul class="mini">${h.buitenRekenmotor.map(x=>`<li>${hulpTekst(x)}</li>`).join("")}</ul>`:"");
     const bronnen=`<p class="mini muted">Bronnen: ${h.bron.map(b=>escapeHtml(b.t)+" (gelezen "+escapeHtml(datumNl(b.d))+")").join("; ")}. Voorlopige, indicatieve uitleg; geen fiscaal of juridisch advies.</p>`;
     const vid=hulpVeldId(id), terug=vid?`<p class="hulp-terug"><a href="#${escapeHtml(vid)}" data-hulp-terug="${escapeHtml(vid)}" data-hulp-focus="${id}.terug">Terug naar ${escapeHtml(HULP_BESLUIT[id].naam)}</a></p>`:"";
-    return hulpCompactRegel(id)+`<details class="help hulp" data-hulp="${id}"${hulpIsOpen(id)?" open":""}><summary data-hulp-focus="${id}.summary">${escapeHtml(h.titel)}</summary><h4 class="hulp-zijstap">Zijstap: help mij kiezen</h4><p class="mini muted hulp-zijstap-regel">Wat je hier invult, komt na Neem over in je profiel.</p><p class="mini muted">${hulpTekst(h.intro)}</p>${vragen}${extra}${bronnen}${terug}</details>`;
+    return hulpCompactRegel(id)+`<details class="help hulp" data-hulp="${id}"${hulpIsOpen(id)?" open":""}><summary data-hulp-focus="${id}.summary">${escapeHtml(h.titel)}</summary><h4 class="hulp-zijstap">Zijstap: help mij kiezen</h4><p class="mini muted hulp-zijstap-regel">Wat je hier invult, komt na Neem over in je profiel.</p>${hulpIngevuldHtml(id)}<p class="mini muted">${hulpTekst(h.intro)}</p>${vragen}${extra}${bronnen}${terug}</details>`;
   }
   function hulpUitkomstHtml(id){
     const h=HULP[id];
@@ -3037,7 +3069,8 @@
   function hulpNeemOver(id){
     const u=hulpUitkomst(id);
     if(!u||!u.doorgifte) return false;
-    u.doorgifte.forEach(d=>{
+    hulpNeemOverBezig=true;
+    try{ u.doorgifte.forEach(d=>{
       const [r,k]=d.pad.split(".");
       if(!STATUSVELDEN.includes(d.pad)||!state[r]||!Object.hasOwn(state[r],k)) return;
       applyInput(r,k,d.waarde);
@@ -3045,7 +3078,7 @@
       if(st==="bevestigd"&&(d.onzeker!==undefined?d.onzeker:u.onzeker)) st="aanname";
       if(d.status&&Object.hasOwn(STATUS,d.status)&&d.status!=="feit") st=d.status;
       zetStatus(d.pad,st);
-    });
+    }); }finally{ hulpNeemOverBezig=false; }
     return true;
   }
   function hulpWis(id){
