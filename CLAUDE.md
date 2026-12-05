@@ -16,16 +16,18 @@ Niet in de repo vastgelegd.
 - tests/rekenregels.test.mjs: rekentest van taxCompute() en marketingCompute()
 - tests/v3.test.mjs: regressietests (startjaar, sociaal Onbekend, rapport zonder invoer, kwaadaardige localStorage, V1-migratie)
 - tests/v4.test.mjs: regressietests (btw-keuze en btw-regel, barèmejaar en beperkingen, woonstaatregel, ZFRR-melding, compliance per activiteit, ARIA, privacytekst)
-- tests/browser.test.mjs: echte-browsertest met Playwright (Chromium); niet in CI, zie Techniek
+- tests/v5.test.mjs: regressietests (startjaar-proratie, kosten en leninglast naar rato, rapportbanner, btw bij chambres d'hôtes, compliance met bron en datum)
+- tests/browser.test.mjs: echte-browsertest met Playwright (Chromium); draait in CI na `npm install --no-save playwright` en `npx playwright install --with-deps chromium` (nog niet in CI gedraaid)
+- fonts/: Poppins en Mulish als woff2 (latin en latin-ext) met OFL-licentieteksten; zelf gehost
 - .github/workflows/peil-controle.yml: draait de Node-tests bij elke push, wekelijks (maandag) en handmatig
 - LICENSE
 
 ## Techniek
-Statisch, zonder framework, zonder package.json en zonder bouwstap. Tests zijn Node-scripts zonder afhankelijkheden (Node 22 in de workflow). Alleen tests/browser.test.mjs heeft het pakket playwright en een Chromium nodig; die draait niet in CI (geen npm install in de workflow) maar lokaal met `node tests/browser.test.mjs` (de pagina wordt als bestand geladen, externe verzoeken worden geblokkeerd). Opgeslagen toestand heeft schemaversie 2 (sleutel gitekompas_v1); load() accepteert alleen bekende sleutels en waarden. Toestand staat in localStorage (sleutel gitekompas_v1).
+Statisch, zonder framework, zonder package.json en zonder bouwstap. Tests zijn Node-scripts zonder afhankelijkheden (Node 22 in de workflow). Alleen tests/browser.test.mjs heeft het pakket playwright en een Chromium nodig; de workflow installeert die per run (geen package.json) en lokaal draai je `node tests/browser.test.mjs` (de pagina wordt als bestand geladen, externe verzoeken worden geblokkeerd). Proratie in het startjaar hangt alleen aan het veld startjaar (Tab 4) en de startmaand (Tab 1), niet aan MICRO_JAAR. Opgeslagen toestand heeft schemaversie 2 (sleutel gitekompas_v1); load() accepteert alleen bekende sleutels en waarden. Toestand staat in localStorage (sleutel gitekompas_v1).
 
 ## Externe diensten en namen van omgevingsvariabelen
 - Adreszoeker api-adresse.data.gouv.fr
-- Google Fonts
+- Lettertypen zelf gehost (fonts/), geen Google Fonts
 - Geen omgevingsvariabelen, geen sleutels
 
 ## Hoe het live gaat

@@ -26,3 +26,11 @@ jobs:
         run: node tests/v3.test.mjs
       - name: V4 regressiecontroles (btw, barème, woonstaat, compliance, ARIA, privacy)
         run: node tests/v4.test.mjs
+      - name: V5 regressiecontroles (startjaar-proratie, kosten naar rato, rapportbanner, btw, compliance)
+        run: node tests/v5.test.mjs
+      - name: Playwright installeren (Chromium)
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+      - name: Browsertest (echte Chromium)
+        run: node tests/browser.test.mjs
