@@ -72,11 +72,11 @@ zetJaar(2026);
   // Teksten: geen vaste getallen in tekst (alleen tokens), geen lange streepjes, geen intern label, geen cijfers in I en J.
   const alle=(h)=>{const x=[h.titel,h.intro,...(h.buitenRekenmotor||[]),...(h.uitleg||[]).flatMap(u=>[u.kop,u.tekst])];h.vragen.forEach(q=>x.push(q.tekst,q.waarom,q.controle,...(q.opties||[]).map(o=>o.l)));Object.values(h.uitkomsten).forEach(u=>x.push(u.kop,u.tekst));return x.filter(Boolean);};
   for(const id of ["prijs","bezetting"]){
-    alle(t.HULP[id]).forEach(x=>{ok(!/\d/.test(x.replace(/\{\{[dg]\.[A-Za-z0-9_.]+\}\}/g,"").replace(/Tab \d/g,"Tab")),"hulp "+id+": geen enkel cijfer in de tekst (geen prijzen of bezettingscijfers): "+x.slice(0,50));});
+    alle(t.HULP[id]).forEach(x=>{ok(!/\d/.test(x.replace(/\{\{[dg]\.[A-Za-z0-9_.]+\}\}/g,"").replace(/[Ss]tap \d( tot en met \d| en \d)?/g,"stap")),"hulp "+id+": geen enkel cijfer in de tekst (geen prijzen of bezettingscijfers): "+x.slice(0,50));});
     ok(!/gemiddeld(e)? (prijs|bezetting) (in|van|is)|regio(naal|nale)? (gemiddelde|cijfer)/i.test(JSON.stringify(t.HULP[id].uitkomsten)),"hulp "+id+": geen marktgemiddelde in uitkomsten");
   }
   alle(t.HULP.afschr).forEach(x=>{
-    const kaal=x.replace(/Tab \d/g,"Tab").replace(/art\. 39, 1 CGI/g,"").replace(/15 februari 2025/g,"");
+    const kaal=x.replace(/[Ss]tap \d( tot en met \d| en \d)?/g,"stap").replace(/art\. 39, 1 CGI/g,"").replace(/15 februari 2025/g,"");
     ok(!/\d/.test(kaal)&&!/%/.test(kaal),"hulp afschr: geen percentage, looptijd of ander cijfer: "+x.slice(0,50));
   });
   for(const id of nieuw)alle(t.HULP[id]).forEach(x=>{ok(!/—|–/.test(x),"hulp "+id+": geen lange streepjes");ok(!/ONVERIFIEERD/.test(x),"geen intern label in "+id);});
@@ -172,21 +172,21 @@ zetJaar(2026);
   has(h,"BOI-TVA-CHAMP-10-10-50-20","bron bij para-hôtellerie");has(h,"Service-Public F17452","bron bij franchise");
   const kaal=JSON.stringify(t.HULP.btw.vragen.concat(t.HULP.btw.uitleg||[]).map(x=>x.tekst+(x.waarom||"")+(x.controle||""))).replace(/art\. 293 B CGI/g,"");
   ok(!/\d{2}/.test(kaal.replace(/\{\{[dg]\.[A-Za-z0-9_.]+\}\}/g,"")),"geen vast getal in btw-teksten buiten tokens: "+kaal.replace(/\{\{[dg]\.[A-Za-z0-9_.]+\}\}/g,"").match(/.{20}\d{2}.{10}/));
-  // Het bestaande gedrag (btw-regel in het rapport en Tab 4) blijft.
-  const r=boot();volledig(r.t);r.t.renderAll();has(r.el("btwBox").innerHTML,"BOI-TVA-CHAMP-10-10-50-20","bestaande btw-regel in Tab 4");
+  // Het bestaande gedrag (btw-regel in het rapport en Stap 6) blijft.
+  const r=boot();volledig(r.t);r.t.renderAll();has(r.el("btwBox").innerHTML,"BOI-TVA-CHAMP-10-10-50-20","bestaande btw-regel in Stap 6");
 }
 
 // 4. Prijs- en bezettingsbron: statuslabels, geen cijfers, notitie veilig, bevestiging blijft staan.
 {
   const {t,el}=boot();volledig(t);
   ok(t.statusVan("marketing.prijsBron")==="onbekend"&&t.statusVan("marketing.bezettingBron")==="onbekend","niet gekozen: Nog onbekend");
-  t.renderAll();has(el("statusPrijsBron").innerHTML,"Nog onbekend","statuslabel naast de prijsbron");has(el("mktResult").innerHTML,"Bron van de prijsaanname","bron in Tab 5");has(el("mktResult").innerHTML,"Nog onbekend","Nog onbekend in Tab 5");
+  t.renderAll();has(el("statusPrijsBron").innerHTML,"Nog onbekend","statuslabel naast de prijsbron");has(el("mktResult").innerHTML,"Bron van de prijsaanname","bron in Stap 5");has(el("mktResult").innerHTML,"Nog onbekend","Nog onbekend in Stap 5");
   for(const [bron,st] of [["eigen_historie","bevestigd"],["vergelijking","bevestigd"],["platform","bevestigd"],["aanname","aanname"]]){
     t.applyInput("marketing","prijsBron",bron);t.applyInput("marketing","bezettingBron",bron);
     ok(t.statusVan("marketing.prijsBron")===st&&t.statusVan("marketing.bezettingBron")===st,"bron "+bron+" geeft status "+st);
   }
   t.applyInput("marketing","prijsBron","");ok(t.statusVan("marketing.prijsBron")==="onbekend","terug naar leeg: Nog onbekend");
-  ok(t.state.marketing.confirmed==="yes","de bron kiezen reset de bevestiging van Tab 5 niet");
+  ok(t.state.marketing.confirmed==="yes","de bron kiezen reset de bevestiging van Stap 5 niet");
   t.applyInput("marketing","avgPrice",110);ok(t.state.marketing.confirmed==="no","een prijs wijzigen reset de bevestiging wel (bestaand gedrag)");
   t.state.marketing.confirmed="yes";
   // Hulp: antwoord zonder klik verandert niets; Neem over zet bron en status.
@@ -204,10 +204,10 @@ zetJaar(2026);
   for(const w of ["Hoog- en laagseizoen","Je eigen kalender","Vergelijkbare aanbieders","Kanalen en commissies","Schoonmaak"])has(hp,w,"prijsmethode: "+w);
   for(const w of ["Beschikbare nachten","Eigen gebruik","Minimale verblijfsduur","Drie scenario","Break-evenbezetting"])has(hb,w,"bezettingsmethode: "+w);
   ok(t.hulpHtml("prijs").startsWith('<details class="help hulp"')&&!t.hulpHtml("prijs").includes(" open"),"prijsuitleg inklapbaar en standaard dicht");
-  // Notitie: geëscaped in Tab 5 en rapport.
+  // Notitie: geëscaped in Stap 5 en rapport.
   const x='<img src=x onerror=alert(1)>';
   t.state.hulp.notitie["marketing.prijsBron"]=x;t.state.marketing.prijsBron="eigen_historie";t.renderAll();
-  hasNot(el("mktResult").innerHTML,"<img","notitie geëscaped in Tab 5");hasNot(el("reportMkt").innerHTML,"<img","notitie geëscaped in het rapport");has(el("reportMkt").innerHTML,"Bron van de prijsaanname","bron in het rapport");
+  hasNot(el("mktResult").innerHTML,"<img","notitie geëscaped in Stap 5");hasNot(el("reportMkt").innerHTML,"<img","notitie geëscaped in het rapport");has(el("reportMkt").innerHTML,"Bron van de prijsaanname","bron in het rapport");
   // Opslag: whitelist.
   const basis=(m,h)=>({schema:3,context:{residentie:"fr",sociaal:"fr",activiteit:"meuble_classe",soort:"meuble",classificatie:"geclassificeerd",start:"2024-12"},project:{},financials:{},tax:{},marketing:m,hulp:h});
   const g=boot(basis({prijsBron:"platform",bezettingBron:"zomaar"},{antw:{"prijs.q1":"platform","prijs.q9":"x","zfrr.z1":"ja","zfrr.z1b":"ja","btw.q1":x,"afschr.q1":"ja"},notitie:{"marketing.prijsBron":"x".repeat(301),"marketing.bezettingBron":"kort","tax.omzet":"nee"},status:{"tax.btwBasis":"bevestigd","tax.zfrrDiensten":"onbekend"}})).t;

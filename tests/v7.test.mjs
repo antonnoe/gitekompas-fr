@@ -51,7 +51,7 @@ zetJaar(2026);
   ok(t.exploitatiePeriode().jaar===2026&&t.exploitatiePeriode().dagen===365,"'nee': huidig kalenderjaar, 365 dagen");
   near(t.taxCompute().chosenBase,7300,"micro-basis 7.300");
   near(t.socialCompute().amount,1357.8,"sociale lasten 18,6% van 7.300");
-  has(el("taxResult").innerHTML,"7.300","Tab 4 toont de basis");
+  has(el("taxResult").innerHTML,"7.300","Stap 6 toont de basis");
   has(strip(el("reportKPIs").innerHTML),"€ 7.300","rapport toont de basis");
   hasNot(el("taxResult").innerHTML,"Niet vastgesteld:","geen blokkademelding");
 }
@@ -85,9 +85,9 @@ zetJaar(2026);
   const reden=t.fiscalGate().reasons[0].text;
   ok(reden==="Prognose voor 2027; de fiscale parameters in deze tool gelden voor inkomsten 2026","tekst van de prognosemelding");
   ok(t.socialCompute().amount===null&&t.lmpCheck()===null,"sociale lasten en LMP-toets niet vastgesteld");
-  has(el("taxResult").innerHTML,"Niet vastgesteld","Tab 4: Niet vastgesteld");
-  has(strip(el("taxResult").innerHTML),"Prognose voor 2027; de fiscale parameters in deze tool gelden voor inkomsten 2026","Tab 4: melding met jaren");
-  hasNot(el("taxResult").innerHTML,"6.975","Tab 4: geen belastbare basis als bedrag");
+  has(el("taxResult").innerHTML,"Niet vastgesteld","Stap 6: Niet vastgesteld");
+  has(strip(el("taxResult").innerHTML),"Prognose voor 2027; de fiscale parameters in deze tool gelden voor inkomsten 2026","Stap 6: melding met jaren");
+  hasNot(el("taxResult").innerHTML,"6.975","Stap 6: geen belastbare basis als bedrag");
   has(strip(el("reportKPIs").innerHTML),"Belastbare basis (gekozen)Niet vastgesteld","rapport: basis Niet vastgesteld");
   has(strip(el("reportTax").innerHTML),"Niet vastgesteld","rapport belasting: Niet vastgesteld");
   has(strip(el("reportDraft").innerHTML),"Prognose voor 2027","rapport: reden bovenaan");
@@ -107,11 +107,11 @@ zetJaar(2026);
     ok(t.startjaarConflict()!==null,`${start} met '${v}' bij klok 2026 is tegenstrijdig`);
     ok(codes(t).includes("startjaar"),`${start}/${v}: reden startjaar`);
     ok(t.socialCompute().amount===null,`${start}/${v}: sociale lasten niet vastgesteld`);
-    has(strip(el("taxResult").innerHTML),"Tegenstrijdige startjaarinstelling: los dit op in Tab 4",`${start}/${v}: rode melding in Tab 4`);
+    has(strip(el("taxResult").innerHTML),"Tegenstrijdige startjaarinstelling: los dit op in stap 2",`${start}/${v}: rode melding in Stap 2`);
     has(el("taxResult").innerHTML,'class="alert danger"',`${start}/${v}: melding is rood`);
     has(el("taxResult").innerHTML,"Niet vastgesteld",`${start}/${v}: Niet vastgesteld`);
     has(strip(el("reportKPIs").innerHTML),"Belastbare basis (gekozen)Niet vastgesteld",`${start}/${v}: rapport`);
-    has(strip(el("reportDraft").innerHTML),"Tegenstrijdige startjaarinstelling: los dit op in Tab 4",`${start}/${v}: melding in rapport`);
+    has(strip(el("reportDraft").innerHTML),"Tegenstrijdige startjaarinstelling: los dit op in stap 2",`${start}/${v}: melding in rapport`);
     ok(t.state.tax.startjaar===v&&t.state.context.start===start,`${start}/${v}: veld niet stilzwijgend aangepast`);
     ok(t.revenueCompute().gross>0,`${start}/${v}: omzetprognose blijft`);
   }
@@ -143,7 +143,7 @@ zetJaar(2026);
   ok(codes(t).join()==="btw","incl. btw: enige reden is btw");
   ok(t.fiscalGate().reasons[0].text===BTW,"tekst van de btw-melding");
   ok(t.socialCompute().amount===null&&t.lmpCheck()===null,"incl. btw: sociaal en LMP-toets niet vastgesteld");
-  has(strip(el("taxResult").innerHTML),BTW,"Tab 4: melding");
+  has(strip(el("taxResult").innerHTML),BTW,"Stap 6: melding");
   has(strip(el("taxResult").innerHTML),"Niet-resident, minimumheffing (art. 197 A CGI): Niet vastgesteld","minimumheffing Niet vastgesteld");
   has(strip(el("reportTax").innerHTML),"Niet-resident, minimumheffing (art. 197 A CGI): Niet vastgesteld","rapport: minimumheffing Niet vastgesteld");
   hasNot(el("taxResult").innerHTML,"7.300","geen micro-basis als bedrag");
@@ -158,10 +158,10 @@ zetJaar(2026);
 // 3. Elke ontbrekende voorwaarde blokkeert afzonderlijk.
 {
   const gevallen=[
-    ["tab1","Tab 1 ontbreekt",t=>{t.state.context.residentie=""}],
+    ["tab1","Stap 1 en 2 ontbreekt",t=>{t.state.context.residentie=""}],
     ["locatie","locatie niet bevestigd",t=>{t.state.context.confirmedAddress="ander adres"}],
-    ["tab2","Tab 2 niet bevestigd",t=>{t.state.project.confirmed="no"}],
-    ["tab3","Tab 3 niet bevestigd",t=>{t.state.financials.confirmed="no"}],
+    ["tab2","Stap 3 niet bevestigd",t=>{t.state.project.confirmed="no"}],
+    ["tab3","Stap 4 niet bevestigd",t=>{t.state.financials.confirmed="no"}],
     ["omzet","omzetbron niet bevestigd",t=>{t.state.tax.omzetBron=""}]
   ];
   for(const [code,naam,breek] of gevallen){
@@ -171,7 +171,7 @@ zetJaar(2026);
     ok(codes(t).includes(code),naam+": reden "+code);
     ok(t.socialCompute().amount===null,naam+": sociale lasten niet vastgesteld");
     ok(t.lmpCheck()===null,naam+": LMP-toets niet vastgesteld");
-    has(el("taxResult").innerHTML,"Niet vastgesteld",naam+": Tab 4");
+    has(el("taxResult").innerHTML,"Niet vastgesteld",naam+": Stap 6");
     has(strip(el("reportKPIs").innerHTML),"Belastbare basis (gekozen)Niet vastgesteld",naam+": rapport");
     hasNot(strip(el("reportTax").innerHTML),"€ 7.300",naam+": geen basis in rapport");
     has(el("dashNote").textContent,"Niet vastgesteld",naam+": dashboard");
@@ -188,7 +188,7 @@ zetJaar(2026);
     ok(t.taxCompute().microAccess.uncertain,regime+": toegang onzeker");
     ok(codes(t).join()==="micro",regime+": enige reden is micro-toegang");
     ok(t.socialCompute().amount===null,regime+": sociale lasten niet vastgesteld");
-    has(strip(el("taxResult").innerHTML),"Niet vastgesteld: micro-toegang niet bepaald",regime+": melding in Tab 4");
+    has(strip(el("taxResult").innerHTML),"Niet vastgesteld: micro-toegang niet bepaald",regime+": melding in Stap 6");
     has(strip(el("taxResult").innerHTML),"Indicatief scenario régime réel (geen fiscaal resultaat)",regime+": réel heet indicatief scenario");
     has(el("taxResult").innerHTML,'<b>Niet vastgesteld</b></td></tr>',regime+": belastbare basis Niet vastgesteld");
     has(strip(el("reportKPIs").innerHTML),"Belastbare basis (gekozen)Niet vastgesteld",regime+": rapport");

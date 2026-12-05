@@ -1,4 +1,4 @@
-// Regressietests V9 (WP2): keuzehulp C (fiscale residentie), D (sociaal stelsel, Tab 1) en D2 (sociaal regime, Tab 4); residentie Niet vastgesteld,
+// Regressietests V9 (WP2): keuzehulp C (fiscale residentie), D (sociaal stelsel, Stap 1 en 2) en D2 (sociaal regime, Stap 6); residentie Niet vastgesteld,
 // poortreden residentie, doorgifte alleen op klik, nooit een gunstige aanname bij Weet ik niet, EU-regels alleen als tekst met label nog te verifiëren.
 // Draaien: node tests/v9.test.mjs (geen netwerk, geen afhankelijkheden). Verwachtingen zijn met de hand berekend.
 import fs from "node:fs";
@@ -124,11 +124,11 @@ zetJaar(2026);
   t.applyInput("context","residentie","unknown");t.state.tax.socialMode="patrimoine";t.renderAll();
   ok(t.hasTab1(),"hasTab1: Niet vastgesteld is een afgerond antwoord");
   ok(!t.fiscalGate().ok&&codes(t).includes("residentie"),"poortreden residentie");
-  ok(t.fiscalGate().reasons.find(r=>r.code==="residentie").text==="fiscale residentie is niet vastgesteld (Tab 1)","tekst van de poortreden");
+  ok(t.fiscalGate().reasons.find(r=>r.code==="residentie").text==="fiscale residentie is niet vastgesteld (stap 1)","tekst van de poortreden");
   ok(t.socialCompute().amount===null,"geen sociale lasten bij residentie Niet vastgesteld");
   ok(t.lmpCheck()===null,"geen LMP-uitkomst");
-  has(strip(el("taxResult").innerHTML),"Niet vastgesteld","Tab 4: Niet vastgesteld");has(strip(el("taxResult").innerHTML),"fiscale residentie is niet vastgesteld","reden zichtbaar in Tab 4");
-  hasNot(strip(el("taxResult").innerHTML),"€ 7.300","geen bedrag in Tab 4");hasNot(strip(el("taxResult").innerHTML),"minimumheffing (art. 197 A CGI):","geen minimumheffing (€ 1.460 is hier alleen de kanaalkosten)");
+  has(strip(el("taxResult").innerHTML),"Niet vastgesteld","Stap 6: Niet vastgesteld");has(strip(el("taxResult").innerHTML),"fiscale residentie is niet vastgesteld","reden zichtbaar in Stap 6");
+  hasNot(strip(el("taxResult").innerHTML),"€ 7.300","geen bedrag in Stap 5");hasNot(strip(el("taxResult").innerHTML),"minimumheffing (art. 197 A CGI):","geen minimumheffing (€ 1.460 is hier alleen de kanaalkosten)");
   const cc=strip(el("contextCard").innerHTML);
   has(cc,"Residentie: Niet vastgesteld","contextkaart: Niet vastgesteld");has(cc,"Nog onbekend","contextkaart: statuslabel Nog onbekend");has(cc,"geen belasting- of sociale bedragen","contextkaart: waarschuwing");
   hasNot(cc,"Niet-resident","contextkaart noemt niet ten onrechte Niet-resident");
@@ -137,7 +137,7 @@ zetJaar(2026);
   has(strip(el("reportKV").innerHTML),"Niet vastgesteld","rapport: Niet vastgesteld");hasNot(strip(el("reportKV").innerHTML),"€ 7.300","rapport: geen bedrag");
   ok(el("residentie").value==="unknown","select volgt de toestand");
   // Leeg blijft onafgerond.
-  t.applyInput("context","residentie","");ok(!t.hasTab1()&&codes(t).includes("tab1")&&!codes(t).includes("residentie"),"leeg: Tab 1 onafgerond, geen residentie-reden");
+  t.applyInput("context","residentie","");ok(!t.hasTab1()&&codes(t).includes("tab1")&&!codes(t).includes("residentie"),"leeg: Stap 1 en 2 onafgerond, geen residentie-reden");
   // Doorgifte alleen op klik.
   const b=boot();volledig(b.t,"fr");b.t.state.context.residentie="";b.t.state.context.residentie="fr";
   antwoord(b.t,"c",{q1:"weet_niet"});b.t.renderAll();

@@ -86,7 +86,7 @@ zetJaar(2026);
   // Statuslabels komen uit STATUS en staan als tekst, niet alleen als kleur.
   for(const [c,l] of Object.entries(t.STATUS))ok(strip(t.statusBadgeCode(c))===l&&t.statusBadgeCode(c).includes('class="status s-'+c+'"'),"statusbadge "+c);
   ok(t.statusBadgeCode("onzin")===""&&t.statusBadgeCode("__proto__")==="","onbekende statuscode geeft geen badge");
-  // Hulpgebieden staan in Tab 1 en het script gebruikt geen eval of new Function.
+  // Hulpgebieden staan in Stap 1 en 2 en het script gebruikt geen eval of new Function.
   ok(!/\beval\(|new Function\(/.test(script),"geen eval of new Function in de tool");
 }
 
@@ -105,7 +105,7 @@ zetJaar(2026);
 {
   const {t,el}=boot();
   volledig(t,"meuble","geclassificeerd");t.renderAll();
-  ok(t.state.context.activiteit==="meuble_classe"&&t.hasTab1(),"meuble + geclassificeerd: meuble_classe, Tab 1 afgerond");
+  ok(t.state.context.activiteit==="meuble_classe"&&t.hasTab1(),"meuble + geclassificeerd: meuble_classe, Stap 1 en 2 afgerond");
   ok(t.fiscalGate().ok,"poort open");
   near(t.taxCompute().chosenBase,7300,"geclassificeerd: micro-basis 7.300");
   near(t.socialCompute().amount,1357.8,"geclassificeerd: sociale lasten 1.357,80");
@@ -123,24 +123,24 @@ zetJaar(2026);
   const voor=JSON.stringify({tc:t.taxCompute(),sc:t.socialCompute(),g:t.fiscalGate(),lmp:t.lmpCheck()});
   ok(voor===geen,"voorgenomen geeft exact dezelfde uitkomst als geen (belasting, sociaal, poort, LMP)");
   ok(t.fiscalGate().ok&&!codes(t).includes("classificatie"),"voorgenomen geeft geen poortreden");
-  has(el("taxResult").innerHTML,"Voorgenomen:","Tab 4 toont de vaste noot bij voorgenomen");
+  has(el("taxResult").innerHTML,"Voorgenomen:","Stap 6 toont de vaste noot bij voorgenomen");
   has(el("taxResult").innerHTML,"telt niet mee","noot zegt dat het niet meetelt");
-  has(strip(el("taxResult").innerHTML),"€ 10.220","bedrag in Tab 4 volgt niet-geclassificeerd");
+  has(strip(el("taxResult").innerHTML),"€ 10.220","bedrag in Stap 6 volgt niet-geclassificeerd");
   has(el("contextCard").innerHTML,"Voorgenomen","contextkaart toont Voorgenomen als statuslabel");
   has(el("reportKV").innerHTML,"telt niet mee","rapport bevat de noot");
   ok(t.statusVan("context.classificatie")==="voorgenomen","status voorgenomen na keuze in het veld");
   // nog_niet: niet vastgesteld.
   t.applyInput("context","classificatie","nog_niet");t.renderAll();
-  ok(t.state.context.activiteit==="meuble_non"&&t.hasTab1(),"nog_niet rekent niet gunstig (meuble_non) en laat Tab 1 afgerond");
+  ok(t.state.context.activiteit==="meuble_non"&&t.hasTab1(),"nog_niet rekent niet gunstig (meuble_non) en laat Stap 1 en 2 afgerond");
   ok(codes(t).includes("classificatie")&&!t.fiscalGate().ok,"nog_niet: poortreden classificatie");
-  has(el("taxResult").innerHTML,"Niet vastgesteld","Tab 4: Niet vastgesteld bij nog_niet");
+  has(el("taxResult").innerHTML,"Niet vastgesteld","Stap 6: Niet vastgesteld bij nog_niet");
   has(el("taxResult").innerHTML,"classificatie van het meublé is nog niet besloten","reden zichtbaar");
   hasNot(strip(el("taxResult").innerHTML),"€ 10.220","geen bedrag bij nog_niet");
   ok(t.socialCompute().amount===null,"geen sociale lasten bij nog_niet");
   ok(t.statusVan("context.classificatie")==="onbekend","status onbekend bij nog_niet");
   // classificatie leeg bij meublé: onvolledig.
   t.applyInput("context","classificatie","");
-  ok(t.state.context.activiteit===""&&!t.hasTab1()&&t.statusVan("context.classificatie")==="onbekend","meuble zonder classificatie: Tab 1 onvolledig, Nog onbekend");
+  ok(t.state.context.activiteit===""&&!t.hasTab1()&&t.statusVan("context.classificatie")==="onbekend","meuble zonder classificatie: Stap 1 en 2 onvolledig, Nog onbekend");
   // cdh en own_home: classificatie speelt niet mee, ook niet in de poort.
   t.applyInput("context","classificatie","nog_niet");t.applyInput("context","soort","cdh");t.renderAll();
   ok(t.state.context.activiteit==="cdh"&&!codes(t).includes("classificatie"),"cdh: activiteit cdh, classificatie nog_niet geeft geen poortreden");
@@ -281,7 +281,7 @@ zetJaar(2026);
     ok(t.state.context.activiteit===act,"migratie laat de activiteit ongewijzigd: "+act);
     ok(t.state.context.soort===soort&&t.state.context.classificatie===klas,"migratie: soort en classificatie voor "+act);
     ok(t.statusVan("context.soort")==="bevestigd"&&(klas===""?t.statusVan("context.classificatie")==="onbekend":t.statusVan("context.classificatie")==="aanname"),"migratie: classificatie is een aanname voor "+act);
-    ok(t.hasTab1(),"Tab 1 blijft afgerond na migratie");
+    ok(t.hasTab1(),"Stap 1 en 2 blijft afgerond na migratie");
     // Identiek aan een vers geladen profiel met dezelfde activiteit, direct in de state gezet.
     const r=boot();Object.assign(r.t.state.context,prof(act).context);["project","financials","tax","marketing"].forEach(k=>Object.assign(r.t.state[k],prof(act)[k]));
     ok(JSON.stringify(t.taxCompute())===JSON.stringify(r.t.taxCompute())&&JSON.stringify(t.socialCompute())===JSON.stringify(r.t.socialCompute())&&JSON.stringify(t.fiscalGate())===JSON.stringify(r.t.fiscalGate()),"identieke belasting, sociaal en poort na migratie: "+act);

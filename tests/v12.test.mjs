@@ -46,7 +46,7 @@ zetJaar(2026);
   const {t}=boot();
   ok(JSON.stringify(Object.keys(t.HULP_BESLUIT).sort())===JSON.stringify(Object.keys(t.HULP).sort()),"HULP_BESLUIT heeft precies de ids van HULP");
   for(const [id,b] of Object.entries(t.HULP_BESLUIT)){
-    ok(b.naam&&/^t[1-7]$/.test(b.tab)&&b.velden.length>0,"besluit "+id+" compleet");
+    ok(b.naam&&Number.isInteger(b.stap)&&b.stap>=1&&b.stap<=7&&b.stap===t.HULP_STAP[id]&&b.velden.length>0,"besluit "+id+" compleet");
     ok(b.velden.every(v=>t.HULP_ROUTE&&true),"velden aanwezig");
   }
   ok(Object.keys(t.HULP_ROUTE).sort().join()==="explore,operate,start","HULP_ROUTE voor de drie bestaande routes");
@@ -150,14 +150,14 @@ zetJaar(2026);
 // 6. Dashboard: links, geen aria-live in het nieuwe vlak, schakelaar in de HTML.
 {
   const {el}=boot();
-  ok(/data-ga-tab="t1"/.test(el("dashOpen").innerHTML)&&/class="chip"/.test(el("dashOpen").innerHTML),"links naar de plek");
+  ok(/data-ga-stap="1"/.test(el("dashOpen").innerHTML)&&/class="chip"/.test(el("dashOpen").innerHTML),"links naar de plek");
   ok(!/id="dashOpen"[^>]*aria-live/.test(html),"dashOpen is geen aria-live gebied (geen dubbele aankondiging)");
   ok(/<input type="checkbox" id="hulpModus">/.test(html)&&/<label class="schakelaar" for="hulpModus">/.test(html),"schakelaar met label");
 }
 
 // 7. Herstelronde: btw-poort, tabverwijzingen, bron ZFRR, notatie, afgeleide dagen, rapportlabel.
 {
-  // 7a. Elke hulp en het veld waar de beslissing in staat, staan in de stapsectie die STAPPEN (HULP_STAP) noemt (DOM). Vanaf pakket 1 zijn de tabs stappen; HULP_BESLUIT.tab blijft tot pakket 2 het oude tab-label.
+  // 7a. Elke hulp en het veld waar de beslissing in staat, staan in de stapsectie die STAPPEN (HULP_STAP) noemt (DOM). HULP_BESLUIT.stap is het stapnummer en volgt HULP_STAP.
   const panes=[...html.matchAll(/<section id="stap-(\d)" class="stap"/g)].map(m=>[m.index,Number(m[1])]);
   const paneOf=id=>{const i=html.indexOf('id="'+id+'"');ok(i>=0,"element "+id+" bestaat");let p=null;for(const [x,nm] of panes)if(x<i)p=nm;return p};
   const {t}=boot();
@@ -167,14 +167,14 @@ zetJaar(2026);
     ok(paneOf(t.HULP[id].mount)===t.HULP_STAP[id],"HULP_BESLUIT."+id+": mount staat in stap "+t.HULP_STAP[id]);
     ok(paneOf(VELD[b.velden[0]])===t.VELD_STAP[VELD[b.velden[0]]],"HULP_BESLUIT."+id+": veld staat in de stap van VELD_STAP");
   }
-  ok(t.HULP_BESLUIT.btw.tab==="t5","btw verwijst naar Tab 5");
+  ok(t.HULP_BESLUIT.btw.stap===6,"btw verwijst naar stap 6 (de btw-hulp staat bij Belasting)");
   // 7b. btw-poort: hulp Weet ik niet sluit de poort, het veld zelf opent hem; incl blijft blokkeren.
   const b=boot();volledig(b.t);b.t.state.hulp.modus="uit";
   ok(b.t.fiscalGate().ok,"basis: poort open");
   b.t.state.hulp.antw["btw.q1"]="weet_niet";b.t.renderAll();
   ok(b.t.fiscalGate().reasons.some(r=>r.code==="btwbasis"),"hulp Weet ik niet: poort dicht");
   const bt=b.t.besluitRegels().find(x=>x.id==="btw");
-  ok(bt.status==="onbekend"&&bt.tab==="t5"&&bt.veldId==="btwBasis","Open beslissingen: btw onbekend, met link naar Tab 5 en het veld");
+  ok(bt.status==="onbekend"&&bt.stap===6&&bt.veldId==="btwBasis","Open beslissingen: btw onbekend, met link naar stap 6 en het veld");
   ok(b.el("dashOpen").innerHTML.includes('data-besluit="btw"')&&b.el("dashOpen").innerHTML.includes('data-ga-veld="btwBasis"'),"dashboard toont de btw-regel bij begeleiding uit");
   ok(b.el("btwPoort").innerHTML.includes("btwBevestig"),"melding met bevestigknop bij het veld");
   b.t.applyInput("tax","btwBasis","incl");

@@ -28,13 +28,13 @@ const hasNot=(s,x,m)=>ok(!String(s).includes(x),m+" (staat er ten onrechte in: "
 {
   const {t,el,store}=boot({});
   ok(t.state.tax.btwBasis==="excl","standaard excl. btw");
-  has(html,'<select id="btwBasis"><option value="excl">excl. btw (standaard)</option><option value="incl">incl. btw</option></select>',"keuzeveld excl/incl in Tab 5");
+  has(html,'<select id="btwBasis"><option value="excl">excl. btw (standaard)</option><option value="incl">incl. btw</option></select>',"keuzeveld excl/incl in Stap 5");
   has(html,'<label for="btwBasis">Prijzen en omzet zijn</label>',"label bij de keuze");
   ok(el("btwWarn").innerHTML==="","geen btw-waarschuwing bij excl. en kleine omzet");
   t.state.tax.btwBasis="incl";t.renderAll();
-  has(el("btwWarn").innerHTML,"De tool rekent de btw niet uit","waarschuwing bij incl. btw in Tab 5");
+  has(el("btwWarn").innerHTML,"De tool rekent de btw niet uit","waarschuwing bij incl. btw in Stap 5");
   has(el("btwWarn").innerHTML,"micro-BIC en réel rekenen met omzet excl. btw","waarschuwing noemt micro-BIC en réel");
-  has(el("btwBox").innerHTML,"De tool rekent de btw niet uit","waarschuwing ook in Tab 4");
+  has(el("btwBox").innerHTML,"De tool rekent de btw niet uit","waarschuwing ook in Stap 6");
   ok(JSON.parse(store.gitekompas_v1).tax.btwBasis==="incl","keuze wordt opgeslagen");
   const again=boot({gitekompas_v1:store.gitekompas_v1});
   ok(again.t.state.tax.btwBasis==="incl","keuze komt terug na laden");
@@ -44,7 +44,7 @@ const hasNot=(s,x,m)=>ok(!String(s).includes(x),m+" (staat er ten onrechte in: "
   ok(bad2.t.state.tax.btwBasis==="excl","getal als waarde valt terug op excl.");
 }
 
-// 2. Vaste btw-regel in Tab 4 en rapport; extra waarschuwing bij zfrrDiensten of omzet vanaf 80.000.
+// 2. Vaste btw-regel in Stap 6 en rapport; extra waarschuwing bij zfrrDiensten of omzet vanaf 80.000.
 {
   const {t,el}=boot({});
   for(const id of ["btwBox","reportTax"]){
@@ -55,8 +55,8 @@ const hasNot=(s,x,m)=>ok(!String(s).includes(x),m+" (staat er ten onrechte in: "
   Object.assign(t.state.tax,{omzetBron:"manual",omzet:79999,kanaalKosten:0});t.renderAll();
   ok(!el("btwBox").innerHTML.includes("alert danger"),"79.999: geen opvallende waarschuwing");
   t.state.tax.omzet=80000;t.renderAll();
-  has(el("btwBox").innerHTML,"alert danger","80.000: opvallende waarschuwing in Tab 4");
-  has(el("btwWarn").innerHTML,"alert danger","80.000: opvallende waarschuwing in Tab 5");
+  has(el("btwBox").innerHTML,"alert danger","80.000: opvallende waarschuwing in Stap 6");
+  has(el("btwWarn").innerHTML,"alert danger","80.000: opvallende waarschuwing in Stap 5");
   has(el("reportTax").innerHTML,"alert danger","80.000: opvallende waarschuwing in rapport");
   t.state.tax.omzet=20000;t.renderAll();
   ok(!el("btwBox").innerHTML.includes("alert danger"),"terug naar 20.000: waarschuwing weg");
@@ -135,7 +135,7 @@ const hasNot=(s,x,m)=>ok(!String(s).includes(x),m+" (staat er ten onrechte in: "
 {
   const {el}=boot({});
   const p=el("privacyLine").textContent;
-  for(const w of ["blijven in je browser","data.geopf.fr","zelf geladen"])has(p,w,"privacytekst Tab 1");
+  for(const w of ["blijven in je browser","data.geopf.fr","zelf geladen"])has(p,w,"privacytekst Stap 1 en 2");
   const resetBlock=html.slice(html.indexOf('$("btnReset")'),html.indexOf('$("btnReset")')+400);
   has(resetBlock,"PRIVACY_TEKST","privacytekst bij Reset");
   hasNot(html,"fonts.googleapis.com","geen link naar Google Fonts meer");hasNot(html,"fonts.gstatic.com","geen link naar fonts.gstatic.com meer");has(html,"fonts/poppins-700-latin.woff2","Poppins zelf gehost");has(html,"fonts/mulish-variabel-latin.woff2","Mulish zelf gehost");ok(fs.existsSync(new URL("../fonts/OFL-poppins.txt",import.meta.url))&&fs.existsSync(new URL("../fonts/OFL-mulish.txt",import.meta.url)),"OFL-licentieteksten aanwezig");

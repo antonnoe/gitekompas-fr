@@ -53,7 +53,7 @@ const volledig=(t,sociaal="fr")=>{
   ok(t.marketingCompute().availableDays===365,"bij nee geen proratie, ook niet stilzwijgend");
   ok(t.startjaarConflict()&&/waarschijnlijk: Ja, dit is het startjaar/.test(t.startjaarConflict()),"waarschuwing bij tegenstrijdige invoer (tekst van de hulpregel)");
   ok(t.state.tax.startjaar==="nee","het veld startjaar is niet aangepast");
-  t.renderAll();ok(el("startjaarWarn").innerHTML.includes("waarschijnlijk"),"waarschuwing zichtbaar in tab 4");
+  t.renderAll();ok(el("startjaarWarn").innerHTML.includes("waarschijnlijk"),"waarschuwing zichtbaar in stap 2");
   t.state.tax.startjaar="start";ok(t.startjaarConflict()===null,"geen waarschuwing als de invoer klopt");
   // Start in een eerder jaar: volledig jaar, 365 nachten.
   t.state.context.start=`${cur-1}-01`;t.state.tax.startjaar="na";
@@ -63,12 +63,12 @@ const volledig=(t,sociaal="fr")=>{
   ok(Math.abs(t.taxCompute().microAccess.omgerekend-21470.59)<0.01,"werkelijke deelomzet wel omgerekend");
 }
 
-// 2. Sociaal stelsel "Onbekend" (GK-004): Tab 1 telt als afgerond (30 punten), sociale lasten blijven "niet vastgesteld".
+// 2. Sociaal stelsel "Onbekend" (GK-004): Stap 1 en 2 telt als afgerond (30 punten), sociale lasten blijven "niet vastgesteld".
 {
   const {t}=boot({});
   ok(t.qualityScore()===0,"lege sessie 0 punten");
   Object.assign(t.state.context,{residentie:"non",sociaal:"unknown",activiteit:"meuble_classe",start:"2026-07"});
-  ok(t.hasTab1()&&t.qualityScore()===30,"Tab 1 met Onbekend is 30 punten");
+  ok(t.hasTab1()&&t.qualityScore()===30,"Stap 1 en 2 met Onbekend is 30 punten");
   const b=boot({});volledig(b.t,"unknown");
   ok(b.t.qualityScore()===100,"alle tabs bevestigd met Onbekend geeft 100");
   ok(b.t.socialCompute().amount===null&&b.t.socialCompute().kind==="unknown","sociale lasten niet vastgesteld bij Onbekend");
@@ -116,7 +116,7 @@ const volledig=(t,sociaal="fr")=>{
   ok(t.state.context.sociaal===""&&t.state.project.jaarrond==="mixed","onbekende keuzewaarden genegeerd");
   ok(t.state.project.pax===4&&t.state.tax.omzet===20000&&t.state.financials.purchase===0,"getallen moeten een eindig getal zijn");
   ok(t.state.marketing.avgPrice===120,"Infinity genegeerd");
-  t.state.context.sociaal="fr";t.renderAll(); // sociaal is een keuzeveld; de kaart bestaat zodra Tab 1 compleet is
+  t.state.context.sociaal="fr";t.renderAll(); // sociaal is een keuzeveld; de kaart bestaat zodra Stap 1 en 2 compleet is
   const cc=el("contextCard").innerHTML,sc=el("strategieCard").innerHTML;
   ok(cc.includes("&lt;img")&&!/<img|<script/.test(cc),"contextkaart escapet alle velden");
   ok(sc.includes("&lt;img")&&!/<img|<script/.test(sc),"strategiekaart escapet de notitie");

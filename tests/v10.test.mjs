@@ -136,7 +136,7 @@ zetJaar(2026);
   const nr=boot().t;volledig(nr,{res:"non",klas:"geen"});omzetZet(nr,30000);nr.state.tax.otherIncome=10000;antwoord(nr,"e",{q1:"ja",q2:"ingevuld"});
   has(strip(nr.hulpUitkomstHtml("e")),"niet-resident","niet-resident: opmerking over inkomen uit de woonstaat");
   has(strip(nr.hulpHtml("e")),"RCS","uitleg over RCS-inschrijving");has(strip(nr.hulpHtml("e")),"geen voorwaarde","RCS is geen voorwaarde van de toets");
-  // De toets in Tab 4 blijft gelijk: socialHtml gebruikt dezelfde afleiding.
+  // De toets in Stap 6 blijft gelijk: socialHtml gebruikt dezelfde afleiding.
   ok(nr.lmpCheck()==="lmp","de bestaande lmpCheck geeft dezelfde uitkomst als de hulp");
 }
 
@@ -163,15 +163,15 @@ zetJaar(2026);
 }
 {
   const {t}=boot();volledig(t);t.renderAll();
-  ok(t.opexOnbekend().length===0&&t.opexOnvolledigTekst()==="","na bevestiging van Tab 3 zijn niet gekozen nullen Werkelijk nul: geen onvolledig-melding (gedrag gelijk aan voorheen)");
+  ok(t.opexOnbekend().length===0&&t.opexOnvolledigTekst()==="","na bevestiging van Stap 4 zijn niet gekozen nullen Werkelijk nul: geen onvolledig-melding (gedrag gelijk aan voorheen)");
   ok(t.opexStatusVan("opexEnergie")==="ingevuld"&&t.opexStatusVan("opexAdmin")==="nul","status volgt het bedrag; een 0 na bevestiging is nul");
   t.zetOpexStatus("opexAdmin","onbekend");t.renderAll();
-  ok(t.opexOnbekend().includes("opexAdmin")&&t.state.financials.confirmed==="no","Dat weet ik nog niet: onbekend, Tab 3 moet opnieuw bevestigd");
+  ok(t.opexOnbekend().includes("opexAdmin")&&t.state.financials.confirmed==="no","Dat weet ik nog niet: onbekend, Stap 4 moet opnieuw bevestigd");
   t.state.financials.confirmed="yes";ok(t.opexOnbekend().join()==="opexAdmin","na opnieuw bevestigen is alleen de bewust onbekende post onbekend");
   has(t.opexOnvolledigTekst(),"Accountant/administratie","onvolledig-tekst noemt de post");has(t.opexOnvolledigTekst(),"ondergrens","en zegt dat het een ondergrens is");
-  has(strip(t.el("opexSummary").innerHTML),"onvolledig","Tab 3 toont onvolledig");
+  has(strip(t.el("opexSummary").innerHTML),"onvolledig","Stap 4 toont onvolledig");
   t.state.financials.confirmed="yes";t.renderAll();
-  has(strip(t.el("taxResult").innerHTML),"Onvolledig","Tab 4 toont onvolledig bij een onbekende post");
+  has(strip(t.el("taxResult").innerHTML),"Onvolledig","Stap 6 toont onvolledig bij een onbekende post");
   has(strip(t.el("reportFin").innerHTML),"onvolledig","rapport toont onvolledig");
   // Onbekend telt als 0, maar is niet stil: bedragen gelijk aan nvt en nul.
   const som=()=>JSON.stringify([t.taxCompute().chosenBase,t.taxCompute().opex,t.sumOpexJaar()]);
@@ -232,8 +232,8 @@ zetJaar(2026);
   // Kosten onvolledig: réel-grondslag gemarkeerd.
   const ko=boot().t;volledig(ko);ko.zetOpexStatus("opexAdmin","onbekend");ko.state.financials.confirmed="yes";ko.renderAll();
   has(strip(ko.regimeVergelijkingHtml()),"(onvolledig)","onbekende kostenpost: réel-grondslag gemarkeerd onvolledig");
-  // De hele pagina: tabel in Tab 4.
-  has(ko.el("taxResult").innerHTML,'id="regimeVergelijking"',"de vergelijking staat in Tab 4");
+  // De hele pagina: tabel in Stap 6.
+  has(ko.el("taxResult").innerHTML,'id="regimeVergelijking"',"de vergelijking staat in Stap 6");
 }
 
 // 6. Hulp F: kiest nooit op grondslag alleen.

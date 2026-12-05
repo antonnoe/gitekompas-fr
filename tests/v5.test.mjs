@@ -106,10 +106,10 @@ const scenario=(startjaar,start=`${cur+1}-07`)=>{
   has(t.proratieTekst(),tekst,"proratietekst");
   t.renderAll();
   has(el("dashNote").textContent,tekst,"tekst bij dashboard");
-  has(el("taxResult").innerHTML,tekst,"tekst bij Tab 4");
+  has(el("taxResult").innerHTML,tekst,"tekst bij Stap 6");
   has(el("reportCashflow").innerHTML,tekst,"tekst bij cashflow in het rapport");
   has(el("reportTax").innerHTML,tekst,"tekst bij belasting in het rapport");
-  has(el("opexSummary").innerHTML,"OPEX startjaar (naar rato)","Tab 3 toont de proratie");
+  has(el("opexSummary").innerHTML,"OPEX startjaar (naar rato)","Stap 2 toont de proratie");
   // Dashboardwaarden: kosten 3.024,66 + kanaalkosten 825 = 3.849,66 (3.850); financieringslast 5.041; cashflow -3.391.
   has(el("dashMetrics").innerHTML,"3.850","dashboard: kosten naar rato incl. kanaalkosten");
   has(el("dashMetrics").innerHTML,"5.041","dashboard: leninglast naar rato");
@@ -126,7 +126,7 @@ const scenario=(startjaar,start=`${cur+1}-07`)=>{
   has(t.startjaarHint(),"184 dagen","hulpregel noemt de dagen");
   ok(t.startjaarConflict()&&t.state.tax.startjaar==="nee","dit jaar met 'nee': waarschuwing, veld niet gewijzigd");
   t.renderAll();
-  has(el("startjaarHint").textContent,"waarschijnlijk: Ja, dit is het startjaar","hulpregel zichtbaar in Tab 4");
+  has(el("startjaarHint").textContent,"waarschijnlijk: Ja, dit is het startjaar","hulpregel zichtbaar in Stap 2");
   ok(el("startjaarHint").style.display==="block","hulpregel getoond");
   t.state.tax.startjaar="start";ok(t.startjaarConflict()===null,"dit jaar met 'start': geen waarschuwing");
   t.state.context.start=`${cur-1}-03`;has(t.startjaarHint(),"waarschijnlijk: Nee, het jaar na het startjaar","hulpregel: vorig jaar");
@@ -151,28 +151,28 @@ const scenario=(startjaar,start=`${cur+1}-07`)=>{
   ok(!b.el("reportDraft").innerHTML.includes("alert danger"),"neutrale regel is niet opvallend rood");
 }
 
-// 5. Btw: extra waarschuwing ook bij chambres d'hôtes; omzetlabel volgt de btw-keuze; keuze genoemd bij Tab 4.
+// 5. Btw: extra waarschuwing ook bij chambres d'hôtes; omzetlabel volgt de btw-keuze; keuze genoemd bij Stap 6.
 {
   const m=boot({});Object.assign(m.t.state.context,{activiteit:"meuble_non"});m.t.renderAll();
   ok(!m.el("btwBox").innerHTML.includes("alert danger"),"meublé: geen opvallende btw-waarschuwing bij standaardinvoer");
   const c=boot({});Object.assign(c.t.state.context,{activiteit:"cdh"});c.t.renderAll();
-  has(c.el("btwBox").innerHTML,"alert danger","cdh: opvallende btw-waarschuwing in Tab 4");
-  has(c.el("btwWarn").innerHTML,"alert danger","cdh: opvallende btw-waarschuwing in Tab 5");
+  has(c.el("btwBox").innerHTML,"alert danger","cdh: opvallende btw-waarschuwing in Stap 6");
+  has(c.el("btwWarn").innerHTML,"alert danger","cdh: opvallende btw-waarschuwing in Stap 5");
   has(c.el("reportTax").innerHTML,"alert danger","cdh: opvallende btw-waarschuwing in rapport");
   has(c.el("btwBox").innerHTML,"ontbijt en linnen","cdh: waarschuwing noemt ontbijt en linnen");
   has(c.el("omzetLabel").textContent,"Eigen brutojaaromzet","omzetlabel behoudt de kern");
   has(c.el("omzetLabel").textContent,"excl. btw","omzetlabel: excl. btw");
-  has(c.el("btwBox").innerHTML,"prijzen en omzet zijn excl. btw","keuze genoemd bij Tab 4");
+  has(c.el("btwBox").innerHTML,"prijzen en omzet zijn excl. btw","keuze genoemd bij Stap 6");
   c.t.state.tax.btwBasis="incl";c.t.renderAll();
   has(c.el("omzetLabel").textContent,"incl. btw, zie waarschuwing","omzetlabel: incl. btw, zie waarschuwing");
-  has(c.el("btwBox").innerHTML,"prijzen en omzet zijn incl. btw","keuze incl. genoemd bij Tab 4");
+  has(c.el("btwBox").innerHTML,"prijzen en omzet zijn incl. btw","keuze incl. genoemd bij Stap 6");
 }
 
 // 6, 7, 8. Woonstaatregel, compliance met bron en datum, teksten.
 {
   const {t,el}=boot({});Object.assign(t.state.context,{residentie:"non",activiteit:"meuble_classe"});t.state.project.zwembad="yes";t.state.project.unitCount=2;t.renderAll();
   has(el("reportTax").innerHTML,"Woon je niet in Nederland of België, raadpleeg dan het verdrag van jouw woonstaat of een adviseur","woonstaatregel in rapport");
-  has(el("taxResult").innerHTML,"Woon je niet in Nederland of België, raadpleeg dan het verdrag van jouw woonstaat of een adviseur","woonstaatregel in Tab 4");
+  has(el("taxResult").innerHTML,"Woon je niet in Nederland of België, raadpleeg dan het verdrag van jouw woonstaat of een adviseur","woonstaatregel in Stap 6");
   const rapport=el("reportFin").innerHTML;
   has(rapport,"Nog te financieren (min = financiering boven budget)","nieuw label financieringspost");
   ok(!rapport.includes("Financieringstekort"),"oud label weg");

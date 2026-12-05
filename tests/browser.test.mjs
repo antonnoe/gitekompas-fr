@@ -46,7 +46,7 @@ try {
   ok((report.match(/V2-ontwikkeling/g) || []).length === 1, "één versievermelding");
   await page.emulateMedia({ media: "screen" });
 
-  // 3. Invullen: Tab 1 met sociaal Onbekend telt als afgerond.
+  // 3. Invullen: Stap 1 en 2 met sociaal Onbekend telt als afgerond.
   await gaNaarStap(page, 1);
   await page.selectOption("#residentie", "non");
   await page.selectOption("#sociaal", "unknown");
@@ -54,7 +54,7 @@ try {
   await page.selectOption("#soort", "meuble");
   await page.selectOption("#classificatie", "geclassificeerd");
   await page.fill("#start", `${YR}-07`);
-  ok((await page.locator("#qualityLabel").innerText()).trim() === "30/100", "Tab 1 met Onbekend geeft 30/100");
+  ok((await page.locator("#qualityLabel").innerText()).trim() === "30/100", "Stap 1 en 2 met Onbekend geeft 30/100");
 
   // Project, kosten, marketing en omzetbron; startjaar juli van het huidige jaar: 184 dagen, 30% van 184 = 55 nachten x 100 = 5.500.
   await gaNaarStap(page, 3);
@@ -92,9 +92,9 @@ try {
   ok(btwTekst.includes("rekent de btw niet uit") && btwTekst.includes("excl. btw"), "waarschuwing bij incl. btw zichtbaar: " + btwTekst);
   ok(JSON.parse(await page.evaluate(k => localStorage.getItem(k), KEY)).tax.btwBasis === "incl", "btw-keuze opgeslagen");
   await gaNaarStap(page, 6);
-  ok((await page.locator("#btwBox").innerText()).includes("BOI-TVA-CHAMP-10-10-50-20"), "btw-regel met bron in Tab 4");
+  ok((await page.locator("#btwBox").innerText()).includes("BOI-TVA-CHAMP-10-10-50-20"), "btw-regel met bron in Stap 6");
   const tab4 = await page.locator("#stap-6").innerText();
-  ok(tab4.includes("Je aangifte in je woonstaat is apart nodig") && tab4.includes("art. 3 en 19 A"), "niet-resident-regel in Tab 4");
+  ok(tab4.includes("Je aangifte in je woonstaat is apart nodig") && tab4.includes("art. 3 en 19 A"), "niet-resident-regel in Stap 6");
   await gaNaarStap(page, 7);
   const rapport = await page.locator("#report").innerText();
   ok(rapport.includes("para-hôtellerie") && rapport.includes("85.000") && rapport.includes("37.500") && rapport.includes("Service-Public F21746"), "btw-regel in het rapport");
@@ -118,7 +118,7 @@ try {
   // 3d. Klik op een route-knop gaat meteen naar de aanbevolen volgende stap (V5).
   await gaNaarStap(page, 0);
   await page.click('[data-journey="operate"]');
-  // Het profiel (stap 1) is hier ingevuld maar er is geen locatie: dat is nu stap 2 (voorheen hoorde de locatie bij Tab 1).
+  // Het profiel (stap 1) is hier ingevuld maar er is geen locatie: dat is nu stap 2 (voorheen hoorde de locatie bij Stap 1 en 2).
   await gaNaarStap(page, 2);
   ok(await page.locator("#stap-2").isVisible() && (await page.getAttribute('#nav [data-stap="2"]', "aria-current")) === "step", "route-knop zonder locatie gaat naar stap 2");
   const ctx3 = await browser.newContext({ viewport: { width: 1100, height: 900 }, locale: "nl-NL" }); const p3 = await ctx3.newPage(); p3.setDefaultTimeout(5000);
@@ -162,7 +162,7 @@ try {
     await p7.selectOption("#startjaar", "na");
     await gaNaarStap(p7, 6);
     tx = await p7.locator("#taxResult").innerText();
-    ok(tx.includes("Niet vastgesteld") && tx.includes("Tegenstrijdige startjaarinstelling: los dit op in Tab 4"), "tegenstrijdig startjaar: Niet vastgesteld met melding");
+    ok(tx.includes("Niet vastgesteld") && tx.includes("Tegenstrijdige startjaarinstelling: los dit op in stap 2"), "tegenstrijdig startjaar: Niet vastgesteld met melding");
     ok(await p7.locator("#taxResult .alert.danger").first().isVisible() && (await p7.locator("#startjaar").inputValue()) === "na", "melding is rood zichtbaar en het veld is niet gewijzigd");
     await laad({ context: { start: "2027-03" }, tax: { startjaar: "start" } });
     tx = await p7.locator("#taxResult").innerText();
@@ -338,7 +338,7 @@ try {
     await geenScroll("hulp D");
     await px.click('#hulp-d-uitkomst [data-hulp-act="neem"]');
     ok((await px.locator("#sociaal").inputValue()) === "fr" && (await px.locator("#statusSociaal").innerText()).includes("Aanname"), "na klik: sociaal stelsel Frans met label Aanname" + tag);
-    // Niet vastgesteld in de rest van de tool: contextkaart en Tab 4.
+    // Niet vastgesteld in de rest van de tool: contextkaart en Stap 6.
     await px.selectOption("#residentie", "unknown");
     await gaNaarStap(px, 2);
     await px.selectOption("#soort", "cdh"); await px.fill("#start", "2025-03");
@@ -346,9 +346,9 @@ try {
     ok(kaart.includes("Residentie: Niet vastgesteld") && kaart.includes("geen belasting- of sociale bedragen"), "contextkaart: residentie Niet vastgesteld met waarschuwing" + tag);
     await gaNaarStap(px, 6);
     const t4 = await px.locator("#taxResult").innerText();
-    ok(t4.includes("Niet vastgesteld") && t4.includes("fiscale residentie is niet vastgesteld"), "Tab 4: Niet vastgesteld met reden residentie" + tag);
-    // D2 in Tab 4.
-    ok(await px.locator("#hulp-d2 details").count() === 1, "hulp D2 staat in Tab 4" + tag);
+    ok(t4.includes("Niet vastgesteld") && t4.includes("fiscale residentie is niet vastgesteld"), "Stap 6: Niet vastgesteld met reden residentie" + tag);
+    // D2 in Stap 6.
+    ok(await px.locator("#hulp-d2 details").count() === 1, "hulp D2 staat in Stap 6" + tag);
     await px.focus("#hulp-d2 summary"); await px.keyboard.press("Enter"); await px.keyboard.press("Tab");
     ok((await focusKey()) === "d2.q1.ja", "Tab naar het eerste keuzerondje van D2" + tag);
     await px.keyboard.press("Space");
@@ -369,7 +369,7 @@ try {
     const tag = " (" + w + " px)";
     const focusKey = () => px.evaluate(() => document.activeElement && document.activeElement.getAttribute("data-hulp-focus"));
     const geenScroll = async m => ok(await px.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), "geen horizontale scroll: " + m + tag);
-    // Kostenchecklist in Tab 3.
+    // Kostenchecklist in Stap 4.
     await gaNaarStap(px, 3); await px.fill("#unitCount", "3");
     await gaNaarStap(px, 4);
     ok(await px.locator("#opexSt-opexEnergie option").count() === 4 && await px.locator("#opexSt-opexAdmin").isVisible(), "elke kostenpost heeft een status met vier keuzes" + tag);
@@ -387,8 +387,8 @@ try {
     await px.selectOption("#opexSt-opexAdmin", "onbekend");
     ok((await px.locator("#opexSummary").innerText()).toLowerCase().includes("onvolledig"), "Dat weet ik nog niet maakt het totaal weer onvolledig" + tag);
     ok(await px.locator("#opexHint-opexAdmin").innerText() !== "", "contextafhankelijke aanwijzing bij de post accountant" + tag);
-    await geenScroll("Tab 3");
-    // Hulp E in Tab 4 met het toetsenbord.
+    await geenScroll("Stap 4");
+    // Hulp E in Stap 6 met het toetsenbord.
     await gaNaarStap(px, 6);
     ok(await px.locator("#hulp-e details").count() === 1 && !(await px.locator("#hulp-e details").evaluate(d => d.open)), "hulp E is native details en standaard dicht" + tag);
     ok((await px.locator("#hulp-e-uitkomst").getAttribute("role")) === "status" && (await px.locator("#hulp-e-uitkomst").getAttribute("aria-live")) === "polite", "uitkomst van E is een role=status met aria-live" + tag);
@@ -407,7 +407,7 @@ try {
     await geenScroll("hulp E");
     // Regimevergelijking.
     await gaNaarStap(px, 7);
-    ok(await px.locator("#regimeVergelijking table").count() === 1, "regimevergelijking staat in Tab 4" + tag);
+    ok(await px.locator("#regimeVergelijking table").count() === 1, "regimevergelijking staat in Stap 6" + tag);
     const rv = await px.locator("#regimeVergelijking").innerText();
     ok(rv.includes("Kanttekeningen") && rv.includes("geen advies") && !rv.toLowerCase().includes("lager is beter"), "vergelijking met kanttekeningen, zonder oordeel" + tag);
     await gaNaarStap(px, 6);
@@ -427,7 +427,7 @@ try {
     const focusKey = () => px.evaluate(() => document.activeElement && document.activeElement.getAttribute("data-hulp-focus"));
     const geenScroll = async m => ok(await px.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), "geen horizontale scroll: " + m + tag);
     const uit = async id => (await px.locator("#" + id).innerText()).replace(/\n/g, " ");
-    // ZFRR-controlelijst in Tab 4.
+    // ZFRR-controlelijst in Stap 6.
     await gaNaarStap(px, 6);
     ok(await px.locator("#hulp-zfrr details").count() === 1 && !(await px.locator("#hulp-zfrr details").evaluate(d => d.open)), "ZFRR-lijst is native details en standaard dicht" + tag);
     ok((await px.locator("#hulp-zfrr-uitkomst").getAttribute("role")) === "status" && (await px.locator("#hulp-zfrr-uitkomst").getAttribute("aria-live")) === "polite", "uitkomst van de ZFRR-lijst is role=status met aria-live" + tag);
@@ -452,7 +452,7 @@ try {
     const zmaat = await px.evaluate(() => document.querySelector("#hulp-zfrr .opt").getBoundingClientRect().height);
     ok(zmaat >= 44, "keuzerondjes van de ZFRR-lijst minstens 44 px hoog" + tag);
     await geenScroll("ZFRR-lijst");
-    // Afschrijving en financiering (Tab 4).
+    // Afschrijving en financiering (Stap 4).
     ok((await px.locator("label[for=depPct]").innerText()).includes("Nog onbekend"), "afschrijvingsveld is Nog onbekend zolang niets is ingevuld" + tag);
     await gaNaarStap(px, 4);
     ok(await px.locator("#hulp-afschr details").count() === 1 && !(await px.locator("#hulp-afschr details").evaluate(d => d.open)), "afschrijvinguitleg is native details en standaard dicht" + tag);
@@ -463,7 +463,7 @@ try {
     ok((await uit("hulp-afschr-uitkomst")).includes("geen percentage in") || (await uit("hulp-afschr-uitkomst")).includes("vult geen percentage in"), "ontbrekend plan: de tool vult geen percentage in" + tag);
     ok(!(await px.locator('#hulp-afschr-uitkomst [data-hulp-act="neem"]').count()) && (await px.locator("#depPct").inputValue()) === "0", "geen Neem over en depPct blijft 0" + tag);
     await geenScroll("afschrijving");
-    // Tab 5: btw, bron van prijs en bezetting.
+    // Stap 5: btw, bron van prijs en bezetting.
     await gaNaarStap(px, 6);
     await px.click("#hulp-btw summary");
     ok(await px.locator("#hulp-btw fieldset").count() >= 1, "btw-lijst heeft een vraag" + tag);
@@ -492,7 +492,7 @@ try {
     ok(mt.includes("Boekingen 2025 <b>x</b>") && await px.locator("#mktResult b", { hasText: "x" }).count() === 0, "notitie wordt als tekst getoond, niet als html" + tag);
     const prijsTxt = await px.locator("#hulp-prijs").innerText() + await px.locator("#hulp-bezetting").innerText();
     ok(!/\d/.test(prijsTxt.replace(/Tab \d/g, "").replace(/gelezen \d+ \w+ \d{4}/g, "").replace(/F\d{5}|vérifié \d+-\d+-\d{4}|\d{4}/g, "")), "geen enkel cijfer in de uitleg over prijs en bezetting" + tag);
-    await geenScroll("Tab 5");
+    await geenScroll("Stap 5");
     await px.reload();
     const saved = await px.evaluate(k => JSON.parse(localStorage.getItem(k)), KEY);
     ok(saved.marketing.prijsBron === "eigen_historie" && saved.marketing.bezettingBron === "vergelijking" && saved.hulp.notitie["marketing.prijsBron"] === "Boekingen 2025 <b>x</b>" && saved.hulp.antw["bezetting.q1"] === "vergelijking", "bronnen, notitie en antwoord opgeslagen" + tag);
@@ -662,7 +662,7 @@ try {
     ok((await stand("c")).open, "toetsenbord: heropend" + tag);
     await px.keyboard.press("Tab");
     await px.keyboard.press("Tab");
-    // Tab 1 (zijstapkop is geen focusdoel); de focus staat nu op de eerste radio van C of daarvoor.
+    // Stap 1 en 2 (zijstapkop is geen focusdoel); de focus staat nu op de eerste radio van C of daarvoor.
     await px.locator("#hulp-c input[type=radio]").first().focus();
     await px.keyboard.press("Space");
     await px.waitForTimeout(150);
@@ -697,22 +697,22 @@ try {
     // Startjaar: tegenstrijdigheid met knop, alleen op klik.
     await gaNaarStap(px, 2);
     const sj = px.locator("#startConflict");
-    ok(await sj.isVisible() && (await px.inputValue("#startjaar")) === "nee", "startjaar: melding in Tab 1 en het veld is niet stil gewijzigd" + tag);
+    ok(await sj.isVisible() && (await px.inputValue("#startjaar")) === "nee", "startjaar: melding in Stap 2 en het veld is niet stil gewijzigd" + tag);
     await sj.locator("button").click();
     ok((await px.inputValue("#startjaar")) === "start" && !(await sj.isVisible()) && await px.evaluate(() => document.activeElement.id) === "start", "startjaar: knop zet het startjaar en laat de melding verdwijnen" + tag);
     await gaNaarStap(px, 2);
     await px.fill("#start", `${YR - 1}-03`);
     await gaNaarStap(px, 2);
     const sw = px.locator("#startjaarWarn");
-    ok(await sw.isVisible() && (await sw.locator("button").innerText()).includes("Zet startjaar op"), "startjaar: knop ook in Tab 4" + tag);
+    ok(await sw.isVisible() && (await sw.locator("button").innerText()).includes("Zet startjaar op"), "startjaar: knop ook in Stap 2" + tag);
     await sw.locator("button").click();
-    ok((await px.inputValue("#startjaar")) === "na" && !(await sw.isVisible()), "startjaar: Tab 4 zet het jaar na het startjaar" + tag);
-    // Open beslissingen: lijst in tabvolgorde met tabkoppen, geen tabvorm, geen overloop.
-    const chips = await px.evaluate(() => [...document.querySelectorAll("#dashOpen button.chip")].map(b => ({ tab: b.dataset.gaTab, tekst: b.innerText, radius: getComputedStyle(b).borderRadius, br: b.getBoundingClientRect().right, ww: document.documentElement.clientWidth })));
-    ok(chips.length >= 3 && chips.every((c, i) => i === 0 || c.tab >= chips[i - 1].tab), "chips in tabvolgorde" + tag);
-    ok(chips.every(c => /Tab \d: /.test(c.tekst)) && chips.every(c => c.radius === "0px") && chips.every(c => c.br <= c.ww), "chips noemen de tab, zijn geen tabvorm en lopen niet over" + tag);
+    ok((await px.inputValue("#startjaar")) === "na" && !(await sw.isVisible()), "startjaar: Stap 2 zet het jaar na het startjaar" + tag);
+    // Open beslissingen: lijst in stapvolgorde met stapkoppen, geen tabvorm, geen overloop.
+    const chips = await px.evaluate(() => [...document.querySelectorAll("#dashOpen button.chip")].map(b => ({ tab: Number(b.dataset.gaStap), tekst: b.innerText, radius: getComputedStyle(b).borderRadius, br: b.getBoundingClientRect().right, ww: document.documentElement.clientWidth })));
+    ok(chips.length >= 3 && chips.every((c, i) => i === 0 || c.tab >= chips[i - 1].tab), "chips in stapvolgorde" + tag);
+    ok(chips.every(c => /Stap \d/.test(c.tekst)) && chips.every(c => c.radius === "0px") && chips.every(c => c.br <= c.ww), "chips noemen de stap, zijn geen tabvorm en lopen niet over" + tag);
     await gaNaarStap(px, 0);
-    ok((await px.locator("#dashOpen h3.dash-tabkop").count()) >= 2, "kleine tabkoppen" + tag);
+    ok((await px.locator("#dashOpen h3.dash-stapkop").count()) >= 2, "kleine stapkoppen" + tag);
     await geenOverloop(" op het dashboard" + tag);
     ok(err14.length === 0, "geen scriptfouten" + tag + ": " + err14.join("; "));
     await cx.close();

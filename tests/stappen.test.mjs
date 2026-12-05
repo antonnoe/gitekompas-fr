@@ -89,9 +89,23 @@ function uitkomst(t){
   };
 }
 const sha=x=>crypto.createHash("sha256").update(x).digest("hex");
+// Sinds pakket 2 verwijzen zichtbare meldingen naar "stap N" in plaats van "Tab N" (mechanische ronde, alleen tekst). De momentopname bij 38ea2a0 bevat de oude zinnen:
+// vóór het hashen gaan precies deze zinnen terug naar hun oude vorm, zodat elk bedrag, elke code en elke status byte-identiek blijft aan de momentopname. Er komt geen ander verschil door.
+const TEKST_TERUG=[
+  ["los dit op in stap 2","los dit op in Tab 4"],
+  ["nog niet besloten (stap 2)","nog niet besloten (Tab 1)"],
+  ["niet vastgesteld (stap 1)","niet vastgesteld (Tab 1)"],
+  ["De kosten zijn je eigen invoer (stap 4).","De kosten zijn je eigen invoer (Tab 3 en Tab 4)."],
+  ["Afschrijving is niet ingevuld (stap 4)","Afschrijving is niet ingevuld (Tab 4)"],
+  ["profiel (stap 1 en 2) is niet afgerond","profiel (Tab 1) is niet afgerond"],
+  ["project (stap 3) is niet bevestigd","project (Tab 2) is niet bevestigd"],
+  ["financiering (stap 4) zijn niet bevestigd","financiering (Tab 3) zijn niet bevestigd"],
+  ["omzetbron is niet bevestigd (stap 5)","omzetbron is niet bevestigd (Tab 4)"]
+];
+const terug=x=>TEKST_TERUG.reduce((t,[nieuw,oud])=>t.split(nieuw).join(oud),x);
 function vingerafdruk(i,t){
   const u=uitkomst(t),tx=u.tax;
-  const hash={};Object.keys(u).forEach(k=>{hash[k]=sha(JSON.stringify(u[k]));});
+  const hash={};Object.keys(u).forEach(k=>{hash[k]=sha(terug(JSON.stringify(u[k])));});
   return {n:i,kern:{omzet:tx.omzet,microBase:tx.microBase,realBase:tx.realBase,chosen:tx.chosen,chosenBase:tx.chosenBase,social:u.social.amount===undefined?null:u.social.amount,cash:u.cashflow.cash,poort:u.gate.codes.join("+")||"open"},hash};
 }
 function momentopname(){

@@ -36,13 +36,13 @@ for(const [re,naam] of [[/(?<![\d.#])(?:85\.000|85000)(?![\d])/g,"85.000"],[/(?<
 ok(!/\b10 ?%|\b10 procent/.test(html.replace(/\{\{d\.btwTarief\}\}/g,"")),"het btw-tarief staat niet als vast getal in teksten");
 ok((html.match(/btwTarief:\{waarde:10,/g)||[]).length===1,"btwTarief eenmalig gedefinieerd");
 
-// 3. Prélèvements sociaux: één uitleg in Tab 4 en keuzehulp D, 2 tot 5 zinnen, zonder getallen, met label nog te verifiëren.
+// 3. Prélèvements sociaux: één uitleg in Stap 6 en keuzehulp D, 2 tot 5 zinnen, zonder getallen, met label nog te verifiëren.
 const ps=t.PS_UITLEG;
 ok(ps.kop==="Wat zijn prélèvements sociaux?","kop van de uitleg");
 ok(!/\d/.test(ps.tekst.replace(/\b[SA]1\b/g,""))&&!/%|€/.test(ps.tekst),"geen percentage of bedrag in de uitleg");
 ok(/CSG/.test(ps.tekst)&&/CRDS/.test(ps.tekst)&&/S1/.test(ps.tekst)&&/A1/.test(ps.tekst)&&/[Mm]icro-social/.test(ps.tekst),"CSG, CRDS, S1/A1 en micro-social genoemd");
 ok(/nog te verifiëren/.test(ps.tekst)&&!/vérifié|gelezen op/.test(ps.tekst),"bron met label nog te verifiëren");
 ok(t.HULP.d.uitleg[0]===ps,"keuzehulp D gebruikt dezelfde uitleg");
-ok(/<details class="help"><summary>Wat zijn prélèvements sociaux\?<\/summary>/.test(t.psUitlegHtml()),"inklapbare details in Tab 4");
-ok((html.match(/id="ps-uitleg"/g)||[]).length===1,"één mount in Tab 4");
+ok(/<details class="help"><summary>Wat zijn prélèvements sociaux\?<\/summary>/.test(t.psUitlegHtml()),"inklapbare details in Stap 6");
+ok((html.match(/id="ps-uitleg"/g)||[]).length===1,"één mount in Stap 6");
 console.log("GîteKompas V13: "+n+" controles geslaagd.");

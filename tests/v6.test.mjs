@@ -48,7 +48,7 @@ try{
   zetJaar(2026);
   {const {t,el}=boot();t.state.context.start="2027-07";t.state.tax.startjaar="nee";
     ok(/Ja, dit is het startjaar/.test(t.startjaarConflict()),"2026: start 2027-07 met 'nee' geeft nu wel een waarschuwing");
-    t.renderAll();has(el("startjaarWarn").innerHTML,"waarschijnlijk: Ja, dit is het startjaar","waarschuwing zichtbaar in tab 4");
+    t.renderAll();has(el("startjaarWarn").innerHTML,"waarschijnlijk: Ja, dit is het startjaar","waarschuwing zichtbaar in stap 2");
     ok(t.state.tax.startjaar==="nee","veld niet gewijzigd");}
   zetJaar(2027);
   {const {t}=boot();t.state.context.start="2026-07";t.state.tax.startjaar="na";

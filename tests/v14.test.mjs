@@ -9,7 +9,7 @@ const script=html.match(/<script>\s*([\s\S]*?)<\/script>/)[1];
 const ids=new Set([...html.matchAll(/\bid="([^"]+)"/g)].map(x=>x[1]));
 const init='  load();\n  setTab("t1");\n  renderAll();';
 if(!script.includes(init))throw Error("test hook missing");
-const expose=script.replace(init,init+'\n  window.test={TAB_NAAR_STAP,HULP,HULP_ROUTE,HULP_BESLUIT,HULP_ZAAD,TAB_NAMEN,state,renderAll,applyInput,taxCompute,socialCompute,marketingCompute,cashflowCompute,fiscalGate,besluitRegels,besluitOpen,besluitDashHtml,hulpHtml,hulpUitkomstHtml,hulpOpenen,hulpIsOpen,hulpSync,hulpIngevuldHtml,hulpVeldId,hulpUitkomst,hulpNeemOver,startjaarConflict,startjaarConflictHtml,startjaarSuggestie,resetMeldingen,clearLocation,GK};');
+const expose=script.replace(init,init+'\n  window.test={TAB_NAAR_STAP,STAPPEN,HULP,HULP_ROUTE,HULP_BESLUIT,HULP_ZAAD,state,renderAll,applyInput,taxCompute,socialCompute,marketingCompute,cashflowCompute,fiscalGate,besluitRegels,besluitOpen,besluitDashHtml,hulpHtml,hulpUitkomstHtml,hulpOpenen,hulpIsOpen,hulpSync,hulpIngevuldHtml,hulpVeldId,hulpUitkomst,hulpNeemOver,startjaarConflict,startjaarConflictHtml,startjaarSuggestie,resetMeldingen,clearLocation,GK};');
 
 const RealDate=Date;
 const zetJaar=y=>{globalThis.Date=class extends RealDate{constructor(...a){a.length?super(...a):super(RealDate.UTC(y,5,1))}static now(){return RealDate.UTC(y,5,1)}}};
@@ -186,24 +186,24 @@ zetJaar(2026);
   Object.assign(t.state.context,{start:""});t.renderAll();ok(el("startConflict").style.display==="none","zonder startmaand geen melding");
 }
 
-// 6. Open beslissingen: tabvolgorde, kleine tabkoppen, tabnaam per rij.
+// 6. Open beslissingen: stapvolgorde, kleine stapkoppen, stapnummer per rij.
 {
   const {t,el}=boot();
-  // De tabbalk is een stappennavigatie geworden; TAB_NAMEN (de oude tabnamen in de open beslissingen) blijft tot pakket 2 ongewijzigd.
-  ok(Object.keys(t.TAB_NAMEN).length===7&&Object.keys(t.TAB_NAAR_STAP).join()===Object.keys(t.TAB_NAMEN).join(),"elke oude tab heeft een stap (TAB_NAAR_STAP)");
+  // De open beslissingen groeperen per stap (STAPPEN); de oude tabnamen bestaan niet meer.
+  ok(t.STAPPEN.length===8&&!/TAB_NAMEN/.test(html),"de open beslissingen lezen STAPPEN, geen oude tabnamen meer");
   const d=el("dashOpen").innerHTML;
-  const tabsInDash=[...d.matchAll(/data-ga-tab="(t\d)"/g)].map(m=>m[1]);
-  ok(tabsInDash.length>=5&&JSON.stringify(tabsInDash)===JSON.stringify([...tabsInDash].sort()),"chips staan in tabvolgorde (Tab 1 eerst): "+tabsInDash);
-  ok(tabsInDash[0]==="t1","Tab 1 eerst");
-  const koppen=[...d.matchAll(/<h3 class="dash-tabkop">([^<]+)<\/h3>/g)].map(m=>m[1]);
-  ok(koppen.length>=2&&koppen[0]==="Tab 1: Profiel"&&new Set(koppen).size===koppen.length,"kleine tabkop per tab: "+koppen);
+  const tabsInDash=[...d.matchAll(/data-ga-stap="(\d)"/g)].map(m=>m[1]);
+  ok(tabsInDash.length>=5&&JSON.stringify(tabsInDash)===JSON.stringify([...tabsInDash].sort()),"chips staan in stapvolgorde (stap 1 eerst): "+tabsInDash);
+  ok(tabsInDash[0]==="1","stap 1 eerst");
+  const koppen=[...d.matchAll(/<h3 class="dash-stapkop">([^<]+)<\/h3>/g)].map(m=>m[1]);
+  ok(koppen.length>=2&&koppen[0]==="Stap 1: Situatie"&&new Set(koppen).size===koppen.length,"kleine stapkop per stap: "+koppen);
   const knoppen=[...d.matchAll(/<button type="button" class="chip"[\s\S]*?<\/button>/g)].map(m=>m[0]);
-  ok(knoppen.length===tabsInDash.length&&knoppen.every(b=>/<span class="chip-tab">Tab \d: [^<]+<\/span>/.test(b)),"elke chip noemt de tabnaam");
-  ok((d.match(/<ul class="dash-open">/g)||[]).length===koppen.length,"één lijst per tabkop");
+  ok(knoppen.length===tabsInDash.length&&knoppen.every(b=>/<span class="chip-stap">Stap \d<\/span>/.test(b)),"elke chip noemt de stap");
+  ok((d.match(/<ul class="dash-open">/g)||[]).length===koppen.length,"één lijst per stapkop");
   // Open beslissingen zijn dezelfde als voorheen (alleen gegroepeerd).
   const open=t.besluitOpen(t.besluitRegels()).map(r=>r.id).sort().join();
-  ok([...d.matchAll(/data-besluit="([^"]+)"/g)].map(m=>m[1]).sort().join()===open,"zelfde open beslissingen, alleen in tabvolgorde");
-  ok(!/\.dash-open\{[^}]*display:flex/.test(html)&&!/\.dash-open \.chip\{[^}]*border-radius:(10|999)/.test(html),"opmaak: geen pillen of tabvorm");
+  ok([...d.matchAll(/data-besluit="([^"]+)"/g)].map(m=>m[1]).sort().join()===open,"zelfde open beslissingen, alleen in stapvolgorde");
+  ok(!/\.dash-open\{[^}]*display:flex/.test(html)&&!/\.dash-open \.chip\{[^}]*border-radius:(10|999)/.test(html),"opmaak: geen pillen");
 }
 
 // 7. Geen lange streepjes in nieuwe teksten.
