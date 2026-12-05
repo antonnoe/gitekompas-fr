@@ -483,7 +483,7 @@
     .dossier .alert ul{margin:6px 0 0;padding-left:20px}
     .dos-tabel{margin:10px 0}
     .dos-tabel caption{caption-side:top;text-align:left;padding:0 0 6px;font-size:.9rem;color:var(--muted)}
-    .dos-tabel th[scope="row"]{background:#fff;font-weight:600;color:var(--text)}
+    .dos-tabel th[scope="row"]{background:#fff;font-weight:600;color:var(--text);overflow-wrap:normal;word-break:normal;hyphens:auto;min-width:8.5em}
     .dos-tabel th.r,.dos-tabel td.r{text-align:right}
     .dossier .besluiten{padding-left:0;list-style:none}
     .dossier .besluiten li{margin:6px 0;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel)}
@@ -4373,9 +4373,9 @@
           !cijfers ? P("Niet vastgesteld: bedragen voor belasting en sociale lasten volgen zodra de eerdere stappen zijn ingevuld en bevestigd.") : null,
           cijfers&&!taxOk ? P("Niet vastgesteld zolang: "+gateTekst(gate)+".") : null,
           cijfers ? {t:"lijst",items:[{tekst:soc.check},{tekst:soc.bedrag},{tekst:soc.reden}]} : null,
-          cijfers ? {t:"kv",rijen:[
-            {l:"Vergelijking belastbare grondslag (geen definitief advies)",w:(taxOk?(tax.advice.recommended==="micro"?"Micro-BIC":"Régime réel"):NV)+" · "+(taxOk?tax.advice.reason:"Niet vastgesteld: "+gateTekst(gate)+".")},
-            {l:"Gekozen regime",w:taxOk?(tax.chosen==="micro"?"Micro-BIC":"Régime réel"):NV}]} : null,
+          cijfers ? {t:"lijst",items:[
+            {l:"Vergelijking belastbare grondslag (geen definitief advies)",tekst:(taxOk?(tax.advice.recommended==="micro"?"Micro-BIC":"Régime réel"):NV)+" · "+(taxOk?tax.advice.reason:"Niet vastgesteld: "+gateTekst(gate)+".")},
+            {l:"Gekozen regime",tekst:taxOk?(tax.chosen==="micro"?"Micro-BIC":"Régime réel"):NV}]} : null,
           cijfers ? {t:"lijst",items:[{tekst:microLine},{tekst:zLine}]} : null,
           cijfers ? {t:"tabel",caption:"Belastbare basis, indicatief",kop:["Basis","Bedrag"],rechts:[false,true],rijen:[
             ["Micro-BIC belastbare basis",fx(tax.microBase)],["Régime réel basis vóór ZFRR",fx(tax.realBaseRaw)],["Régime réel basis na ZFRR",fx(tax.realBase)],{cellen:["Belastbare basis (gekozen)",fx(tax.chosenBase)],vet:true}]} : null,

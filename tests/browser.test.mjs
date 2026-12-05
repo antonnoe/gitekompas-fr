@@ -903,6 +903,49 @@ try {
     ok(erk.length === 0, "geen scriptfouten" + tag + ": " + erk.join("; "));
     await cx.close();
   }
+  // Pakket 5: het dossier (stap 7) op 1280 en 390 px met schermafdruk, Kopieer als tekst (met en zonder klembord) en de printweergave.
+  {
+    const VOL = {"schema":4,"journey":"","context":{"residentie":"fr","sociaal":"fr","activiteit":"meuble_classe","soort":"meuble","classificatie":"geclassificeerd","start":"2024-12","groep8":"no","adres":"test","commune":"Sarlat","insee":"24520","dep":"","confirmedAddress":"test"},"project":{"unitCount":1,"pax":4,"kamers":2,"badkamers":1,"jaarrond":"mixed","eigenGebruik":0,"zwembad":"no","ev":"no","toeg":"no","huisdieren":"no","strategieNote":"Mooie gîte","confirmed":"yes"},"financials":{"purchase":200000,"purchaseCosts":0,"reserve":0,"capexRenov":20000,"capexMeubilair":0,"capexApp":0,"capexZwembad":0,"opexEnergie":1000,"opexInternet":0,"opexVerz":0,"opexSchoon":0,"opexOnderhoud":0,"opexAdmin":0,"opexCFE":0,"opexOverig":0,"finEigen":0,"finLening":100000,"finRente":3,"finJaren":20,"confirmed":"yes","opexStatus":{},"opexBasis":{}},"tax":{"omzet":20000,"regime":"reel","omzetBron":"mid","kanaalKosten":0,"socialMode":"patrimoine","householdScope":"yes","otherIncome":null,"omzetVorig":10000,"omzetVorig2":null,"zfrrOk":"no","zfrrDiensten":"no","zfrrVoorwaarden":"unknown","zfrrYear":1,"zfrrConfirmedV2":false,"startjaar":"nee","status":"lmnp","huurwaardeNacht":null,"btwBasis":"excl","depPct":0,"worldIncome":0},"marketing":{"shareAirbnb":100,"feeAirbnb":10,"shareBooking":0,"feeBooking":15,"shareDirect":0,"feeDirect":2,"avgPrice":100,"cleaningPerStay":0,"occLow":20,"occMid":40,"occHigh":60,"avgStayNights":5,"blockDays":0,"prijsBron":"","bezettingBron":"","confirmed":"yes"},"hulp":{"antw":{},"status":{"context.soort":"bevestigd","context.classificatie":"bevestigd"},"notitie":{},"eerder":{},"modus":"auto"},"stappen":{"bevestigd":{"1":"","2":"","6":""}}};
+    for (const [w, h] of [[1280, 900], [390, 800]]) {
+      const cx = await browser.newContext({ viewport: { width: w, height: h }, locale: "nl-NL", permissions: ["clipboard-read", "clipboard-write"] });
+      await cx.addInitScript(([k, v]) => { try { if (!localStorage.getItem(k)) localStorage.setItem(k, v); } catch (e) {} }, [KEY, JSON.stringify(VOL)]);
+      const px = await cx.newPage();
+      const erk = []; px.on("pageerror", e => erk.push(String(e)));
+      await px.route(/^(?!file:)/, r => r.abort());
+      await px.goto(url.href + "#stap-7");
+      const tag = ` (dossier, ${w}px)`;
+      ok(await px.locator("#stap-7").isVisible() && await px.locator("#report h2").first().isVisible(), "dossier zichtbaar" + tag);
+      ok(!(await px.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth)), "geen horizontale scroll" + tag);
+      ok((await px.locator("#report").innerText()).includes("€ 14.600"), "bedrag uit de invoer staat in het dossier" + tag);
+      const kn = await px.evaluate(() => ["btnPrint", "btnKopieer"].map(i => { const r = document.getElementById(i).getBoundingClientRect(); return [r.width, r.height]; }));
+      ok(kn.every(([bw, bh]) => bw >= 44 && bh >= 44), "Print en Kopieer zijn minstens 44 px" + tag);
+      if (process.env.DOSSIER_SCHERMAFDRUK) await px.screenshot({ path: `${process.env.DOSSIER_SCHERMAFDRUK}/dossier-${w}.png`, fullPage: true });
+      // Open beslissing in het dossier springt naar de stap van het veld.
+      const chip = px.locator("#report .dos-open .chip").first();
+      if (await chip.count()) { await chip.click(); ok(!(await px.locator("#stap-7").isVisible()), "chip in Waar sta je gaat naar de stap van de beslissing" + tag); await gaNaarStap(px, 7); }
+      // Kopieer met klembord.
+      await px.click("#btnKopieer");
+      await px.waitForFunction(() => document.getElementById("kopieerMelding").textContent.includes("Gekopieerd"));
+      const kb = await px.evaluate(() => navigator.clipboard.readText());
+      ok(kb.startsWith("# GîteKompas – Van eerste idee tot succesvolle exploitatie") && kb.includes("€ 14.600") && !(await px.locator("#kopieerVal").isVisible()), "Kopieer als tekst zet de markdown op het klembord en meldt Gekopieerd" + tag);
+      // Klembord geweigerd: tekstvak met de tekst.
+      await px.evaluate(() => { Object.defineProperty(navigator, "clipboard", { value: { writeText: () => Promise.reject(new Error("geweigerd")) }, configurable: true }); });
+      await px.click("#btnKopieer");
+      await px.waitForFunction(() => !document.getElementById("kopieerVal").hidden);
+      ok((await px.inputValue("#kopieerTekst")).includes("# GîteKompas") && (await px.locator("#kopieerMelding").innerText()).includes("Kopieer de tekst hieronder"), "geweigerd klembord: tekstvak met de markdown" + tag);
+      // Printweergave: alleen het dossier.
+      await px.emulateMedia({ media: "print" });
+      const vis = await px.evaluate(() => ["nav", "bar", "btnPrint", "btnKopieer", "stap-7-kop", "kopieerVal"].map(i => { const e = document.getElementById(i); return e ? getComputedStyle(e).display !== "none" && e.offsetParent !== null : false; }));
+      ok(vis.every(v => !v), "print verbergt navigatie, balk, knoppen en kop" + tag + ": " + vis);
+      ok(await px.locator("#report").isVisible() && !(await px.locator("#stap-0").isVisible()), "print toont alleen het dossier" + tag);
+      const pdf = await px.pdf({ format: "A4", printBackground: true });
+      ok(pdf.length > 5000 && pdf.slice(0, 4).toString() === "%PDF", "pdf van het dossier" + tag);
+      if (process.env.DOSSIER_SCHERMAFDRUK) await px.screenshot({ path: `${process.env.DOSSIER_SCHERMAFDRUK}/dossier-print-${w}.png`, fullPage: true });
+      await px.emulateMedia({ media: "screen" });
+      ok(erk.length === 0, "geen scriptfouten" + tag + ": " + erk.join("; "));
+      await cx.close();
+    }
+  }
 } finally {
   await browser.close();
 }

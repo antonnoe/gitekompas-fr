@@ -48,6 +48,8 @@ jobs:
         run: node tests/v15.test.mjs
       - name: V16 regressiecontroles (controlelijsten als invoer, afleiding ZFRR, migratie, links)
         run: node tests/v16.test.mjs
+      - name: V17 regressiecontroles (dossier: scherm en tekst uit één model, poort dicht, XSS, lege state, Kopieer, print-CSS)
+        run: node tests/v17.test.mjs
       - name: Stappen (bedragen byte-identiek aan de momentopname, schil en navigatie)
         run: node tests/stappen.test.mjs
       - name: Stapkaders (vier vaste delen, stapbevestiging, terugzetten, schema 4 met migratie)
