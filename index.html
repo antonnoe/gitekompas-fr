@@ -309,10 +309,15 @@
     .schakelaar input{width:24px;height:24px;flex:0 0 24px;margin:0;padding:0}
     .schakelaar:focus-within{outline:3px solid var(--gold);outline-offset:2px}
     .dash-open-wrap{margin:8px 0}
-    .dash-open{list-style:none;margin:6px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
-    .dash-open .chip{min-height:44px;max-width:100%;text-align:left;white-space:normal;border:1px solid var(--line);border-radius:10px;background:var(--panel);padding:6px 12px;cursor:pointer;color:var(--text);font:inherit;font-weight:600;line-height:1.5}
+    /* Open beslissingen: een lijst per tab met kleine tabkoppen, rij voor rij; bewust geen tabvorm en geen pillen */
+    .dash-tabkop{margin:12px 0 4px;font-size:.78rem;letter-spacing:.04em;text-transform:uppercase;color:var(--maroon);font-family:Poppins,system-ui,sans-serif;font-weight:700}
+    .dash-open{list-style:none;margin:0;padding:0;border:1px solid var(--line);border-left:4px solid var(--gold);border-radius:6px;background:#fff}
+    .dash-open li{margin:0;border-bottom:1px solid var(--line)}
+    .dash-open li:last-child{border-bottom:0}
+    .dash-open .chip{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;width:100%;box-sizing:border-box;min-height:44px;text-align:left;white-space:normal;border:0;border-radius:0;background:#fff;padding:8px 12px;cursor:pointer;color:var(--text);font:inherit;font-weight:600;line-height:1.5;overflow-wrap:anywhere}
+    .dash-open .chip .chip-tab{margin-left:auto;font-size:.78rem;font-weight:400;color:#555}
     .dash-open .chip:hover{background:var(--maroon-15)}
-    .dash-open .chip:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+    .dash-open .chip:focus-visible{outline:3px solid var(--gold);outline-offset:-3px}
     .hulp-regel{margin:8px 0 2px}
     /* Zijstap: een keuzehulp is een uitstapje; kop, korte regel en terugweg staan in huisstijl, geen modal */
     details.hulp[open]{border-left:4px solid var(--gold)}
@@ -3027,10 +3032,14 @@
   function besluitVolHtml(r){
     return `<li data-besluit="${escapeHtml(r.id)}" data-status="${r.status}">${besluitKortHtml(r)}<span class="besluit-uitkomst"><strong>Uitkomst:</strong> ${escapeHtml(r.uitkomst.replace(/\.$/,""))}.</span><span class="besluit-bron"><strong>Bron:</strong> ${escapeHtml(besluitBronTekst(r))}.</span></li>`;
   }
+  // Tabnamen zoals op de tabbalk; de open beslissingen staan in tabvolgorde (Tab 1 eerst), per tab onder een kleine kop, en elke rij noemt de tab.
+  const TAB_NAMEN = {t1:"Profiel",t2:"Strategie",t3:"Financiën",t4:"Fiscaal",t5:"Marketing",t6:"Compliance",t7:"Rapport"};
+  const tabLabel = t=>"Tab "+t.slice(1)+": "+TAB_NAMEN[t];
   function besluitDashHtml(rijen){
     const open=besluitOpen(rijen);
     if(!open.length) return `<strong>Open beslissingen:</strong> geen onbekende of voorgenomen beslissingen.`;
-    return `<strong>Open beslissingen (${open.length}):</strong><ul class="dash-open">`+open.map(r=>`<li data-besluit="${escapeHtml(r.id)}" data-status="${r.status}"><button type="button" class="chip" data-ga-tab="${r.tab}" data-ga-hulp="${r.soort==="hulp"?escapeHtml(r.id):""}" data-ga-veld="${escapeHtml(r.veldId)}">${besluitKortHtml(r)}</button></li>`).join("")+`</ul>`;
+    const groepen=Object.keys(TAB_NAMEN).map(t=>[t,open.filter(r=>r.tab===t)]).filter(g=>g[1].length);
+    return `<strong>Open beslissingen (${open.length}):</strong>`+groepen.map(([t,rs])=>`<h3 class="dash-tabkop">${escapeHtml(tabLabel(t))}</h3><ul class="dash-open">`+rs.map(r=>`<li data-besluit="${escapeHtml(r.id)}" data-status="${r.status}"><button type="button" class="chip" data-ga-tab="${r.tab}" data-ga-hulp="${r.soort==="hulp"?escapeHtml(r.id):""}" data-ga-veld="${escapeHtml(r.veldId)}">${besluitKortHtml(r)}<span class="chip-tab">${escapeHtml(tabLabel(r.tab))}</span></button></li>`).join("")+`</ul>`).join("");
   }
   function besluitRapportHtml(rijen){
     const lijst=rs=>rs.length?`<ul class="besluiten">${rs.map(besluitVolHtml).join("")}</ul>`:`<p class="mini muted">Geen.</p>`;

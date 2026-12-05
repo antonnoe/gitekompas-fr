@@ -112,7 +112,9 @@ zetJaar(2026);
     const rijen=t.besluitRegels();
     const open=t.besluitOpen(rijen).map(r=>r.id+"="+r.status);
     const dd=idsIn(dash), nb=idsIn(sectie(rap,"<h4>Niet in de berekening</h4>","<h4>Niet van toepassing</h4>"));
-    ok(JSON.stringify(dd)===JSON.stringify(open)&&JSON.stringify(nb)===JSON.stringify(open),"profiel "+i+": dashboard, rapport en functie noemen dezelfde open beslissingen met dezelfde status");
+    // V14: het dashboard staat in tabvolgorde, dus de open beslissingen worden als verzameling vergeleken.
+    const srt=x=>JSON.stringify([...x].sort());
+    ok(srt(dd)===srt(open)&&srt(nb)===srt(open),"profiel "+i+": dashboard, rapport en functie noemen dezelfde open beslissingen met dezelfde status");
     const alleRap=idsIn(rap);
     ok(alleRap.length===rijen.length&&new Set(alleRap.map(x=>x.split("=")[0])).size===rijen.length,"profiel "+i+": elke beslissing staat precies één keer in het rapport");
     rijen.forEach(r=>{ok(alleRap.includes(r.id+"="+r.status),"profiel "+i+": status van "+r.id+" gelijk");zien.add(r.status);
