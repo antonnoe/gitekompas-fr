@@ -131,6 +131,59 @@ try {
   ok(await p3.locator("#t2").isVisible(), "route-knop Ik overweeg gaat ook naar de volgende stap (Tab 2)");
   await ctx3.close();
 
+  // 3e. V7: fiscale poort in de echte browser; klok vastgezet op 15 juni 2026 (parameterjaar 2026), volledig bevestigd profiel met régime réel en omzet 20.000.
+  {
+    const c7 = await browser.newContext({ viewport: { width: 1100, height: 900 }, locale: "nl-NL" }); const p7 = await c7.newPage(); p7.setDefaultTimeout(5000);
+    await p7.clock.install({ time: new Date("2026-06-15T10:00:00Z") });
+    await p7.route(/^(?!file:)/, r => r.abort());
+    await p7.goto(url.href);
+    const seed = (over = {}) => ({ schema: 2,
+      context: Object.assign({ residentie: "fr", sociaal: "fr", activiteit: "meuble_classe", start: "2024-12", adres: "1 rue X", confirmedAddress: "1 rue X", commune: "Y", insee: "75056", dep: "75" }, over.context),
+      project: { confirmed: "yes", unitCount: 1, pax: 4, eigenGebruik: 0 },
+      financials: { confirmed: "yes" },
+      tax: Object.assign({ omzetBron: "manual", omzet: 20000, kanaalKosten: 0, regime: "reel", startjaar: "nee", btwBasis: "excl" }, over.tax),
+      marketing: {} });
+    const laad = async (over) => { await p7.evaluate(([k, v]) => localStorage.setItem(k, JSON.stringify(v)), [KEY, seed(over)]); await p7.reload(); await p7.click('[data-tab="t4"]'); };
+    // Uitgangspunt: bedrag zichtbaar.
+    await laad();
+    let tx = await p7.locator("#taxResult").innerText();
+    ok(tx.includes("20.000") && !tx.includes("Niet vastgesteld"), "uitgangspunt: belastbare basis als bedrag: " + tx.replace(/\n/g, " ").slice(-200));
+    // Scenario 1: tegenstrijdige startjaarinstelling (start 2024-12 met 'na') en prognosejaar (start 2027-03 met 'start').
+    await p7.selectOption("#startjaar", "na");
+    tx = await p7.locator("#taxResult").innerText();
+    ok(tx.includes("Niet vastgesteld") && tx.includes("Tegenstrijdige startjaarinstelling: los dit op in Tab 4"), "tegenstrijdig startjaar: Niet vastgesteld met melding");
+    ok(await p7.locator("#taxResult .alert.danger").first().isVisible() && (await p7.locator("#startjaar").inputValue()) === "na", "melding is rood zichtbaar en het veld is niet gewijzigd");
+    await laad({ context: { start: "2027-03" }, tax: { startjaar: "start" } });
+    tx = await p7.locator("#taxResult").innerText();
+    ok(tx.includes("Prognose voor 2027; de fiscale parameters in deze tool gelden voor inkomsten 2026") && tx.includes("Niet vastgesteld"), "exploitatiejaar 2027: fiscaal Niet vastgesteld");
+    await p7.click('[data-tab="t7"]');
+    ok((await p7.locator("#reportKPIs").innerText()).includes("Niet vastgesteld"), "rapport: belastbare basis Niet vastgesteld bij prognosejaar");
+    // Scenario 2: btw incl.
+    await laad();
+    await p7.click('[data-tab="t5"]');
+    await p7.selectOption("#btwBasis", "incl");
+    await p7.click('[data-tab="t4"]');
+    tx = await p7.locator("#taxResult").innerText();
+    ok(tx.includes("Niet vastgesteld") && tx.includes("Omzet incl. btw is niet omgerekend naar omzet excl. btw: voer prijzen excl. btw in en kies excl. btw"), "btw incl.: Niet vastgesteld met melding");
+    ok((await p7.locator("#taxResult tr", { hasText: "Belastbare basis (gekozen)" }).innerText()).includes("Niet vastgesteld"), "belastbare basis: Niet vastgesteld, geen bedrag");
+    await p7.click('[data-tab="t5"]');
+    await p7.selectOption("#btwBasis", "excl");
+    await p7.click('[data-tab="t4"]');
+    ok(!(await p7.locator("#taxResult").innerText()).includes("Niet vastgesteld"), "btw excl.: weer een bedrag");
+    // Scenario 3: ontbrekende locatie, en onzekere micro-toegang.
+    await laad({ context: { confirmedAddress: "" } });
+    tx = await p7.locator("#taxResult").innerText();
+    ok(tx.includes("Niet vastgesteld") && tx.includes("locatie"), "locatie ontbreekt: Niet vastgesteld");
+    await p7.click('[data-tab="t7"]');
+    ok((await p7.locator("#reportKPIs").innerText()).includes("Niet vastgesteld"), "rapport: Niet vastgesteld zonder locatie");
+    await laad({ tax: { regime: "micro" } });
+    tx = await p7.locator("#taxResult").innerText();
+    ok(tx.includes("Niet vastgesteld: micro-toegang niet bepaald"), "micro-toegang onzeker: Niet vastgesteld: micro-toegang niet bepaald");
+    await laad({ tax: { regime: "reel" } });
+    ok(!(await p7.locator("#taxResult").innerText()).includes("Niet vastgesteld"), "expliciet réel zonder micro-toegang: bedrag");
+    await c7.close();
+  }
+
   // 4. localStorage met XSS-payload en schema ontbreekt (V1).
   const ctx2 = await browser.newContext(); const p2 = await ctx2.newPage(); p2.setDefaultTimeout(5000);
   const errors2 = [];

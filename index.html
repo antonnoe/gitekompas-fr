@@ -1542,12 +1542,24 @@
   }
   // Proratie in het startjaar: alleen als het veld "startjaar" (tab 4) op "start" staat, op basis van de startmaand in tab 1
   // (startmaand t/m 31 december van het jaar van die startmaand, ongeacht welk jaar dat is). Bij "nee" of "na" nooit.
-  function proratieDagen(){
-    if(state.tax.startjaar!=="start") return null;
-    const d = startjaarDagen();
-    return (d!==null && d<365) ? d : null;
+  // Eén exploitatieperiode voor omzet, kosten, financiering, afschrijving en eigen gebruik.
+  // Exploitatiejaar: bij 'start' het jaar van de startmaand (Tab 1), bij 'na' dat jaar plus 1, bij 'nee' het huidige kalenderjaar (null als de startmaand ontbreekt bij 'start' of 'na').
+  // Exploitatiedagen: alleen bij 'start' een deel van het jaar (startmaand t/m 31 december), anders 365.
+  function exploitatiePeriode(){
+    const v = state.tax.startjaar;
+    const m = /^(\d{4})-(\d{2})$/.exec(String(state.context.start||""));
+    let jaar = new Date().getFullYear(), dagen = 365;
+    if(v==="start"){
+      jaar = m ? Number(m[1]) : null;
+      const d = startjaarDagen();
+      if(d!==null) dagen = Math.min(365, d);
+    } else if(v==="na"){
+      jaar = m ? Number(m[1])+1 : null;
+    }
+    return { jaar, dagen, deel: dagen<365, factor: dagen/365 };
   }
-  function proratieFactor(){ const d = proratieDagen(); return d===null ? 1 : d/365; }
+  function proratieDagen(){ const p = exploitatiePeriode(); return p.deel ? p.dagen : null; }
+  function proratieFactor(){ return exploitatiePeriode().factor; }
   function proratieTekst(){
     const d = proratieDagen();
     return d===null ? "" : `Kosten en leninglast zijn voor het startjaar naar rato van ${d} dagen gerekend; pas aan als dat niet klopt.`;
@@ -1621,7 +1633,7 @@
   // Eigen gebruik, § 59: bij LMNP "inclure dans les produits [...] la valeur locative réelle des locaux réservés à cet usage", dus de
   // huurwaarde van die periode telt als opbrengst en de kosten blijven volledig aftrekbaar; bij LMP "extourner les charges [...]
   // correspondant à la période d'usage à titre privé", dus de kosten van die periode gaan eruit. Huurwaarde = dagen eigen gebruik
-  // (365 x percentage) x huurwaarde per nacht, standaard de gemiddelde nachtprijs van de tool.
+  // (exploitatiedagen x percentage, per eenheid) x huurwaarde per nacht, standaard de gemiddelde nachtprijs van de tool.
   function huurwaardePerNacht(){
     const v = state.tax.huurwaardeNacht;
     return (v===null || v===undefined || v==="") ? Math.max(0, Number(state.marketing.avgPrice||0)) : Math.max(0, Number(v)||0);
@@ -1630,9 +1642,10 @@
     const f = state.financials;
     const u = clamp(Number(state.project.eigenGebruik||0),0,100)/100;
     const interest = loanInterestYear1(f.finLening, f.finRente, f.finJaren)*proratieFactor();
-    const dep = sumCapex() * (Number(state.tax.depPct||0)/100);
+    // Afschrijving naar rato van de exploitatiedagen (in het startjaar een deel van het jaar).
+    const dep = sumCapex() * (Number(state.tax.depPct||0)/100) * proratieFactor();
     const lmnp = state.tax.status !== "lmp";
-    const eigenDagen = 365*unitCount()*u;
+    const eigenDagen = exploitatiePeriode().dagen*unitCount()*u;
     const valeurLocative = lmnp ? eigenDagen * huurwaardePerNacht() : 0;
     const biz = lmnp ? 1 : 1-u;
     const beforeDep = omzet + valeurLocative - (opex+interest)*biz;
@@ -1661,7 +1674,7 @@
     const realBase = realCompute(omzet, opexTotal).real;
     const acc = microAccess(omzet, mp);
     if(!acc.allowed) return { recommended:"reel", reason:acc.note };
-    if(acc.uncertain) return { recommended:"reel", reason:"Micro-toegang niet vastgesteld; réel wordt uitsluitend als voorlopig vergelijkingsscenario getoond." };
+    if(acc.uncertain) return { recommended:"reel", reason:"Micro-toegang niet bepaald; régime réel is hier een indicatief scenario, geen fiscaal resultaat." };
     // Choose lower taxable base
     if(realBase < microBase) return { recommended:"reel", reason:"Régime réel geeft (met jouw kosteninput) een lagere belastbare basis." };
     return { recommended:"micro", reason:"Micro-BIC geeft (met huidige aannames) een lagere of vergelijkbare belastbare basis en is administratief eenvoudiger." };
@@ -1693,6 +1706,34 @@
     }
     return { amount: Math.max(baremaFr, afterTM), minimum, baremaFr, tauxMoyen, viaTauxMoyen, worldUsed: tauxMoyen!==null };
   }
+
+  // Fiscale poort: één plek die bepaalt of fiscale en sociale uitkomsten als bedrag getoond mogen worden.
+  // Geeft de redenen terug waarom ze 'Niet vastgesteld' zijn (lege lijst = vastgesteld). Prognoses (omzet, kosten, financiering, cashflow) vallen hier buiten.
+  const GATE_BTW = "Omzet incl. btw is niet omgerekend naar omzet excl. btw: voer prijzen excl. btw in en kies excl. btw";
+  const GATE_STARTJAAR = "Tegenstrijdige startjaarinstelling: los dit op in Tab 4";
+  function fiscalGate(){
+    const reasons = [];
+    const add = (code,text)=>reasons.push({code,text});
+    if(!hasTab1()) add("tab1","profiel (Tab 1) is niet afgerond");
+    if(!hasLocation()) add("locatie","locatie (gemeente en INSEE) is niet bevestigd");
+    if(!hasTab2()) add("tab2","project (Tab 2) is niet bevestigd");
+    if(!hasTab3()) add("tab3","kosten en financiering (Tab 3) zijn niet bevestigd");
+    if(!revenueReady()) add("omzet","omzetbron is niet bevestigd (Tab 4)");
+    if(startjaarConflict()) add("startjaar",GATE_STARTJAAR);
+    if(state.tax.btwBasis==="incl") add("btw",GATE_BTW);
+    const pj = inkomstenjaar(), ej = exploitatiePeriode().jaar;
+    if(pj!==null && ej!==null && ej!==pj) add("jaar",`Prognose voor ${ej}; de fiscale parameters in deze tool gelden voor inkomsten ${pj}`);
+    // Micro-toegang: alleen als micro gekozen is of geadviseerd zou worden; een expliciet gekozen régime réel hoeft geen micro-toegang.
+    const mp = microParams();
+    if(mp && state.tax.regime!=="reel" && microAccess(revenueCompute().gross, mp).uncertain) add("micro","micro-toegang niet bepaald");
+    return { ok: reasons.length===0, reasons };
+  }
+  // Rode melding met de redenen; één regel per reden.
+  function gateHtml(g){
+    if(g.ok) return "";
+    return `<div class="alert danger" id="gateMelding">${g.reasons.map(r=>`<div><strong>Niet vastgesteld:</strong> ${escapeHtml(r.text)}</div>`).join("")}</div>`;
+  }
+  function gateTekst(g){ return g.reasons.map(r=>r.text).join("; "); }
 
   function taxCompute(){
     const rev = revenueCompute();
@@ -1731,7 +1772,7 @@
       realBaseRaw, realBase, rc,
       zP, zExemptAmt,
       advice, chosen, chosenBase,
-      minTax
+      minTax, gate: fiscalGate()
     };
   }
 
@@ -1797,6 +1838,7 @@
   }
   function lmpCheck(t=taxCompute()){
     const x=state.tax,p=GK.SOCIAL;
+    if(!t.gate.ok)return null;
     if(!["meuble_non","meuble_classe"].includes(state.context.activiteit)||x.householdScope!=="yes"||x.startjaar==="start")return null;
     if(t.omzet<=p.lmpThreshold)return "lmnp";
     if(x.otherIncome===null||!Number.isFinite(x.otherIncome)||x.otherIncome<0)return null;
@@ -1805,7 +1847,8 @@
   function socialCompute(t=taxCompute()){
     const a=state.context.activiteit,s=state.context.sociaal,x=state.tax,p=GK.SOCIAL;
     const unknown=reason=>({amount:null,reason,kind:"unknown"});
-    if(!hasTab1()||!hasTab2()||!hasTab3()||!revenueReady()||x.householdScope!=="yes")return unknown("Bevestig profiel, project, kosten, omzet en de totale ontvangsten van het fiscale huishouden.");
+    if(!t.gate.ok)return unknown("Niet vastgesteld: "+gateTekst(t.gate)+".");
+    if(x.householdScope!=="yes")return unknown("Bevestig de totale ontvangsten van het fiscale huishouden.");
     if(!["meuble_non","meuble_classe","cdh"].includes(a))return unknown("Eigenwoningverhuur en gemengde activiteiten vereisen aparte toetsing.");
     if(x.startjaar==="start")return unknown("Startjaar: laat tijdsevenredigheid en sociale aansluiting eerst beoordelen.");
     if(t.zP>0)return unknown("ZFRR en sociale grondslag vereisen afzonderlijke toetsing.");
@@ -1860,6 +1903,8 @@
     if(sc.amount!==null)n.push("Na berekende sociale heffing, vóór inkomstenbelasting en overige heffingen: "+fmtEUR(cf.cash-sc.amount)+".");
     if(be)n.push("Indicatieve break-evenbezetting vóór heffingen: "+be.occ.toFixed(1).replace(".",",")+"%"+(be.possible?".":" — niet haalbaar binnen de beschikbare nachten."));
     if(proratieTekst())n.push(proratieTekst());
+    const gate=fiscalGate();
+    if(!gate.ok)n.push("Fiscale en sociale uitkomsten: Niet vastgesteld ("+gateTekst(gate)+").");
     n.push("Netto na alle heffingen is niet vastgesteld.");
     $("dashNote").textContent=n.join(" ");
     const needs={t1:!hasTab1()||!hasLocation(),t2:!hasTab2(),t3:!hasTab3(),t4:!revenueReady()||state.tax.socialMode==="",t5:!marketingReady(),t6:true};
@@ -1996,8 +2041,12 @@
         ? ` Uw wereldinkomen geeft een gemiddeld tarief van ${(m.tauxMoyen*100).toFixed(2)}%, lager dan het minimum; dat lagere tarief is toegepast, op voorwaarde dat u het kunt aantonen.`
         : ` Uw wereldinkomen geeft een gemiddeld tarief van ${(m.tauxMoyen*100).toFixed(2)}%, niet lager dan het minimum, dus het minimum blijft gelden.`;
     }
-    txt += " " + baremaJaarTekst() + " Beperkingen: één part, alleen deze activiteit, geen andere Franse inkomsten, niet voor Schumacker-niet-residenten; het taux moyen is een optie die je zelf aanvinkt en moet kunnen onderbouwen.";
+    txt += " " + minTaxBeperkingen();
     return escapeHtml(txt);
+  }
+  // Barème en beperkingen zonder bedragen; ook zichtbaar als de minimumheffing 'Niet vastgesteld' is.
+  function minTaxBeperkingen(){
+    return baremaJaarTekst() + " Beperkingen: één part, alleen deze activiteit, geen andere Franse inkomsten, niet voor Schumacker-niet-residenten; het taux moyen is een optie die je zelf aanvinkt en moet kunnen onderbouwen.";
   }
   // Het barème hoort bij het jaar vóór het micro-jaar (GK.MICRO_JAAR, bijvoorbeeld "inkomsten 2026"): barème inkomsten 2025, nog niet vastgesteld voor 2026.
   function baremaJaarTekst(){
@@ -2035,48 +2084,55 @@
     const actLabel = mp ? mp.label : (c.activiteit||"—");
     const microLine = mp ? `Abattement: ${(mp.abatt*100).toFixed(0)}% · Omzetgrens (indicatief): ${fmtEUR(mp.limit)} (${GK.MICRO_JAAR})${mp.aanname ? ". Aanname: verhuur van de eigen woning rekent met het tarief voor een niet-geclassificeerd meublé" : ""}` : "Micro-parameters ontbreken.";
 
+    const gate = t.gate, fo = gate.ok;
     const inputReady = revenueReady() && hasTab3() && hasTab1() && hasTab2();
-    const adviceBox = `<div class="alert warn">
-      <strong>${inputReady?"Vergelijking belastbare grondslag":"Onbevestigd rekenvoorbeeld"}:</strong> ${t.advice.recommended==="micro"?"Micro-BIC":"Régime réel"}<br>
+    const adviceBox = fo ? `<div class="alert warn">
+      <strong>Vergelijking belastbare grondslag:</strong> ${t.advice.recommended==="micro"?"Micro-BIC":"Régime réel"}<br>
       <span class="mini">${escapeHtml(t.advice.reason)}</span>
-    </div>`;
+    </div>` : `<div class="alert warn"><strong>Vergelijking belastbare grondslag:</strong> Niet vastgesteld</div>`;
+    const NV = "Niet vastgesteld";
+    const fx = (v)=> fo ? fmtEUR(v) : NV;
+    // Alleen micro-toegang ontbreekt: de réel-berekening blijft bestaan als indicatief scenario, nadrukkelijk geen fiscaal resultaat.
+    const scenarioRij = (!fo && gate.reasons.length===1 && gate.reasons[0].code==="micro")
+      ? `<tr><td>Indicatief scenario régime réel (geen fiscaal resultaat)</td><td class="r">${fmtEUR(t.realBase)}</td></tr>` : "";
 
     const microAllowedTxt = t.microAccess.startjaar ? "Micro is toegestaan: startjaar of jaar na het startjaar." : !t.microAllowed ? "Micro is niet toegestaan: régime réel nodig." : (t.microAccess.uncertain ? "Micro is onzeker, zie de melding." : "Micro lijkt toegestaan (omzet vorig jaar of twee jaar geleden binnen de grens).");
-    const zTxt = (t.zP>0) ? `ZFRR vrijstelling: ${(t.zP*100).toFixed(0)}% (bedrag ${fmtEUR(t.zExemptAmt)} op real-basis vóór vrijstelling).` : (state.tax.zfrrOk==="yes" ? ({voorwaarden:"ZFRR niet toegepast: niet opgericht of overgenomen tussen 1 juli 2024 en 31 december 2029, of 11 werknemers of meer.", periode:"ZFRR niet toegepast: startmaand buiten de oprichtingsperiode 1 juli 2024 tot en met 31 december 2029.", diensten:"ZFRR niet toegepast: geen hotelachtige diensten."}[zfrrBlokkade()] || "ZFRR niet toegepast.") : "ZFRR niet toegepast.");
+    const zTxt = (t.zP>0) ? `ZFRR vrijstelling: ${(t.zP*100).toFixed(0)}% (bedrag ${fo?fmtEUR(t.zExemptAmt):NV} op real-basis vóór vrijstelling).` : (state.tax.zfrrOk==="yes" ? ({voorwaarden:"ZFRR niet toegepast: niet opgericht of overgenomen tussen 1 juli 2024 en 31 december 2029, of 11 werknemers of meer.", periode:"ZFRR niet toegepast: startmaand buiten de oprichtingsperiode 1 juli 2024 tot en met 31 december 2029.", diensten:"ZFRR niet toegepast: geen hotelachtige diensten."}[zfrrBlokkade()] || "ZFRR niet toegepast.") : "ZFRR niet toegepast.");
 
     const nonResTxt = (c.residentie==="non")
-      ? `<div class="alert warn"><strong>Niet-resident, minimumheffing (art. 197 A CGI):</strong> <b>${fmtEUR(t.minTax.amount)}</b> inkomstenbelasting over de belastbare basis. ${minTaxUitleg(t.minTax)}</div><div class="alert warn"><strong>Woonstaat:</strong> ${escapeHtml(NIETRES_REGEL)}</div>`
+      ? `<div class="alert warn"><strong>Niet-resident, minimumheffing (art. 197 A CGI):</strong> ${fo ? `<b>${fmtEUR(t.minTax.amount)}</b> inkomstenbelasting over de belastbare basis. ${minTaxUitleg(t.minTax)}` : `<b>${NV}</b>. ${escapeHtml(minTaxBeperkingen())}`}</div><div class="alert warn"><strong>Woonstaat:</strong> ${escapeHtml(NIETRES_REGEL)}</div>`
       : "";
     const rc = t.rc;
-    const verliesTxt = rc.verlies>0
+    const verliesTxt = (fo && rc.verlies>0)
       ? (rc.lmnp
         ? `<div class="alert warn"><strong>Verlies dat doorschuift:</strong> de kosten zijn ${fmtEUR(rc.verlies)} hoger dan de omzet. Bij niet-beroepsmatige verhuur (LMNP) mag u dat verlies niet verrekenen met uw overige inkomen. Het is alleen verrekenbaar met winst uit niet-beroepsmatige gemeubileerde verhuur, in dit jaar en de tien volgende jaren (art. 156, I, 1° ter CGI). De tool rekent dit jaar met 0 en toont het verlies als doorschuivend.</div>`
         : `<div class="alert"><strong>Verlies:</strong> de kosten zijn ${fmtEUR(rc.verlies)} hoger dan de omzet. De tool rekent dit jaar met 0; hoe dit verlies bij beroepsmatige verhuur (LMP) met uw overige inkomen verrekend wordt, beoordeelt uw comptable.</div>`)
       : "";
-    const eigenTxt = (rc.valeurLocative>0 && rc.lmnp && t.chosen!=="micro")
+    const eigenTxt = (fo && rc.valeurLocative>0 && rc.lmnp && t.chosen!=="micro")
       ? `<div class="alert"><strong>Eigen gebruik bij LMNP:</strong> BOFiP (BOI-BIC-CHAMP-40-20 § 59) schrijft bij niet-beroepsmatige verhuur voor de werkelijke huurwaarde van de periode van eigen gebruik bij de opbrengst te tellen; de kosten blijven dan volledig aftrekbaar. De tool rekent ${String(Math.round(rc.eigenDagen*10)/10).replace('.', ',')} dagen maal ${fmtEUR(rc.huurwaardeNacht)} per nacht = ${fmtEUR(rc.valeurLocative)}. Wijkt de werkelijke huurwaarde af, pas dan de huurwaarde per nacht aan (Tab 2).</div>`
       : "";
-    const carryTxt = rc.depCarry>0 ? `<div class="alert"><strong>Afschrijving die doorschuift:</strong> ${fmtEUR(rc.depCarry)} aan afschrijving zou het resultaat onder nul brengen. Die gaat niet verloren, maar schuift door naar volgende jaren en is dan aftrekbaar tegen latere winst uit verhuur (art. 39 C, II, 3 CGI).</div>` : "";
+    const carryTxt = (fo && rc.depCarry>0) ? `<div class="alert"><strong>Afschrijving die doorschuift:</strong> ${fmtEUR(rc.depCarry)} aan afschrijving zou het resultaat onder nul brengen. Die gaat niet verloren, maar schuift door naar volgende jaren en is dan aftrekbaar tegen latere winst uit verhuur (art. 39 C, II, 3 CGI).</div>` : "";
 
     const baseTable = `
       <table>
         <thead><tr><th>Component</th><th class="r">Waarde</th></tr></thead>
         <tbody>
           <tr><td>Omzet</td><td class="r">${fmtEUR(t.omzet)}</td></tr>
-          ${rc.valeurLocative>0 ? `<tr><td>Huurwaarde eigen gebruik (LMNP, BOFiP § 59)</td><td class="r">+ ${fmtEUR(rc.valeurLocative)}</td></tr>` : ""}
+          ${fo && rc.valeurLocative>0 ? `<tr><td>Huurwaarde eigen gebruik (LMNP, BOFiP § 59)</td><td class="r">+ ${fmtEUR(rc.valeurLocative)}</td></tr>` : ""}
           <tr><td>OPEX (Tab 3${proratieDagen()!==null?", startjaar naar rato":""})</td><td class="r">- ${fmtEUR(sumOpex())}</td></tr>
           <tr><td>Kanaalkosten</td><td class="r">- ${fmtEUR(t.rev.fees)}</td></tr>
           ${rc.interest>0 ? `<tr><td>Leningrente ${proratieDagen()!==null?"startjaar (naar rato)":"eerste jaar"} (Tab 3)</td><td class="r">- ${fmtEUR(rc.interest)}</td></tr>` : ""}
           <tr><td>Indicatieve afschrijving (Tab 4)</td><td class="r">- ${fmtEUR(t.dep)}</td></tr>
-          ${rc.ownUseNotDeductible>0 ? `<tr><td>Niet aftrekbaar deel kosten (eigen gebruik)</td><td class="r">+ ${fmtEUR(rc.ownUseNotDeductible)}</td></tr>` : ""}
-          ${rc.depCarry>0 ? `<tr><td>Afschrijving die doorschuift naar volgende jaren</td><td class="r">+ ${fmtEUR(rc.depCarry)}</td></tr>` : ""}
-          ${rc.verliesCarry>0 ? `<tr><td>Verlies dat doorschuift (LMNP, tien jaar)</td><td class="r">+ ${fmtEUR(rc.verliesCarry)}</td></tr>` : ""}
-          <tr><td><b>Régime réel basis vóór ZFRR</b></td><td class="r">${fmtEUR(t.realBaseRaw)}</td></tr>
-          <tr><td>ZFRR-vrijstelling</td><td class="r">- ${fmtEUR(t.zExemptAmt)}</td></tr>
-          <tr><td><b>Régime réel basis (na ZFRR)</b></td><td class="r">${fmtEUR(t.realBase)}</td></tr>
-          <tr><td>Micro-BIC basis</td><td class="r">${fmtEUR(t.microBase)}</td></tr>
-          <tr><td style="border-top:2px solid rgba(128,0,0,.25)"><b>Gekozen regime</b></td><td class="r" style="border-top:2px solid rgba(128,0,0,.25)">${t.chosen==="micro"?"Micro-BIC":"Régime réel"}</td></tr>
-          <tr><td><b>Belastbare basis (gekozen)</b></td><td class="r"><b>${fmtEUR(t.chosenBase)}</b></td></tr>
+          ${fo && rc.ownUseNotDeductible>0 ? `<tr><td>Niet aftrekbaar deel kosten (eigen gebruik)</td><td class="r">+ ${fmtEUR(rc.ownUseNotDeductible)}</td></tr>` : ""}
+          ${fo && rc.depCarry>0 ? `<tr><td>Afschrijving die doorschuift naar volgende jaren</td><td class="r">+ ${fmtEUR(rc.depCarry)}</td></tr>` : ""}
+          ${fo && rc.verliesCarry>0 ? `<tr><td>Verlies dat doorschuift (LMNP, tien jaar)</td><td class="r">+ ${fmtEUR(rc.verliesCarry)}</td></tr>` : ""}
+          <tr><td><b>Régime réel basis vóór ZFRR</b></td><td class="r">${fx(t.realBaseRaw)}</td></tr>
+          <tr><td>ZFRR-vrijstelling</td><td class="r">${fo?"- "+fmtEUR(t.zExemptAmt):NV}</td></tr>
+          <tr><td><b>Régime réel basis (na ZFRR)</b></td><td class="r">${fx(t.realBase)}</td></tr>
+          <tr><td>Micro-BIC basis</td><td class="r">${fx(t.microBase)}</td></tr>
+          ${scenarioRij}
+          <tr><td style="border-top:2px solid rgba(128,0,0,.25)"><b>Gekozen regime</b></td><td class="r" style="border-top:2px solid rgba(128,0,0,.25)">${fo?(t.chosen==="micro"?"Micro-BIC":"Régime réel"):NV}</td></tr>
+          <tr><td><b>Belastbare basis (gekozen)</b></td><td class="r"><b>${fx(t.chosenBase)}</b></td></tr>
         </tbody>
       </table>
     `;
@@ -2106,6 +2162,7 @@
     $("socialResult").innerHTML=socialHtml(t);
     $("taxResult").innerHTML = `
       <div class="mini"><b>Activiteit:</b> ${escapeHtml(actLabel)}<br>${escapeHtml(microLine)}<br><b>Micro status:</b> ${escapeHtml(microAllowedTxt)}<br><b>${escapeHtml(zTxt)}</b></div>
+      ${gateHtml(gate)}
       ${adviceBox}
       ${warnHtml}
       ${baseTable}
@@ -2247,11 +2304,15 @@
     $("reportMeta").textContent = `Datum: ${nowISO()}`;
     $("ver").textContent = VERSION;
     // Bedragen alleen tonen als de invoer erachter bevestigd is; anders "Nog open" (zelfde logica als het dashboard).
-    const revOk = revenueReady(), costOk = hasTab3(), mktOk = marketingReady() && hasTab2(), taxOk = revOk && costOk;
+    const revOk = revenueReady(), costOk = hasTab3(), mktOk = marketingReady() && hasTab2();
+    // Fiscale en sociale uitkomsten: alleen als de fiscale poort open is, anders 'Niet vastgesteld' met de redenen.
+    const gate = tax.gate, taxOk = gate.ok;
     const eur = (ok,v)=> ok ? fmtEUR(v) : "Nog open";
+    const fx = (v)=> taxOk ? fmtEUR(v) : "Niet vastgesteld";
     $("reportDraft").innerHTML = qualityScore()<100
       ? `<div class="alert danger"><strong>Voorlopig, onbevestigd.</strong> Dit rapport bevat nog niet alle bevestigde invoer (invoervoortgang ${qualityScore()}/100). Bedragen die nog open staan zijn niet ingevuld; gebruik dit document niet als besluit of als aangifte-onderbouwing.</div>`
       : `<div class="alert"><strong>Alle invoer bevestigd; de uitkomst blijft indicatief:</strong> sociale lasten, inkomstenbelasting en btw zijn niet (volledig) vastgesteld.</div>`;
+    if(!gate.ok) $("reportDraft").innerHTML += gateHtml(gate);
 
     const actLabel = MICRO[c.activiteit]?.label || (c.activiteit||"—");
     const loc = (c.commune && c.insee) ? `${c.commune} (INSEE ${c.insee}, dep ${c.dep||"-"})` : "—";
@@ -2267,7 +2328,7 @@
 
     // KPIs
     const k1 = eur(revOk,tax.omzet);
-    const k2 = eur(taxOk,tax.chosenBase);
+    const k2 = fx(tax.chosenBase);
     const k3 = costOk ? `${fmtEUR(opex)} OPEX · ${fmtEUR(capex)} CAPEX` : "Nog open";
     $("reportKPIs").innerHTML = `
       <div class="kv">
@@ -2317,27 +2378,27 @@
 
     // Tax
     const microLine = tax.mp ? `Micro: abattement ${(tax.mp.abatt*100).toFixed(0)}% · grens ${fmtEUR(tax.mp.limit)} (${GK.MICRO_JAAR})${tax.mp.aanname ? ". Aanname: verhuur van de eigen woning rekent met het tarief voor een niet-geclassificeerd meublé" : ""}` : "Micro parameters: —";
-    const zLine = !taxOk ? "ZFRR: Nog open." : tax.zP>0 ? `ZFRR toegepast: ${(tax.zP*100).toFixed(0)}% vrijstelling (bedrag ${fmtEUR(tax.zExemptAmt)} op real-basis vóór vrijstelling).${(tax.zP>0 && tax.zP<1) ? " Afbouw 75, 50 en 25 procent volgens art. 44 quindecies A, I E CGI." : ""}` : "ZFRR: niet toegepast.";
+    const zLine = !taxOk ? "ZFRR: Niet vastgesteld." : tax.zP>0 ? `ZFRR toegepast: ${(tax.zP*100).toFixed(0)}% vrijstelling (bedrag ${fmtEUR(tax.zExemptAmt)} op real-basis vóór vrijstelling).${(tax.zP>0 && tax.zP<1) ? " Afbouw 75, 50 en 25 procent volgens art. 44 quindecies A, I E CGI." : ""}` : "ZFRR: niet toegepast.";
     $("reportTax").innerHTML = `
       <div class="alert warn">${socialHtml(tax)}</div>
       <div class="mini">
-        <b>Vergelijking belastbare grondslag (geen definitief advies):</b> ${taxOk?(tax.advice.recommended==="micro"?"Micro-BIC":"Régime réel"):"Nog open"} · <span class="muted">${escapeHtml(taxOk?tax.advice.reason:"Nog open: bevestig eerst kosten en omzetbron.")}</span><br>
-        <b>Gekozen regime:</b> ${taxOk?(tax.chosen==="micro"?"Micro-BIC":"Régime réel"):"Nog open"}<br>
+        <b>Vergelijking belastbare grondslag (geen definitief advies):</b> ${taxOk?(tax.advice.recommended==="micro"?"Micro-BIC":"Régime réel"):"Niet vastgesteld"} · <span class="muted">${escapeHtml(taxOk?tax.advice.reason:"Niet vastgesteld: "+gateTekst(gate)+".")}</span><br>
+        <b>Gekozen regime:</b> ${taxOk?(tax.chosen==="micro"?"Micro-BIC":"Régime réel"):"Niet vastgesteld"}<br>
         ${escapeHtml(microLine)}<br>
         ${escapeHtml(zLine)}
       </div>
       <table style="margin-top:10px">
         <thead><tr><th>Basis</th><th class="r">Bedrag</th></tr></thead>
         <tbody>
-          <tr><td>Micro-BIC belastbare basis</td><td class="r">${eur(revOk,tax.microBase)}</td></tr>
-          <tr><td>Régime réel basis vóór ZFRR</td><td class="r">${eur(taxOk,tax.realBaseRaw)}</td></tr>
-          <tr><td>Régime réel basis na ZFRR</td><td class="r">${eur(taxOk,tax.realBase)}</td></tr>
-          <tr><td><b>Belastbare basis (gekozen)</b></td><td class="r"><b>${eur(taxOk,tax.chosenBase)}</b></td></tr>
+          <tr><td>Micro-BIC belastbare basis</td><td class="r">${fx(tax.microBase)}</td></tr>
+          <tr><td>Régime réel basis vóór ZFRR</td><td class="r">${fx(tax.realBaseRaw)}</td></tr>
+          <tr><td>Régime réel basis na ZFRR</td><td class="r">${fx(tax.realBase)}</td></tr>
+          <tr><td><b>Belastbare basis (gekozen)</b></td><td class="r"><b>${fx(tax.chosenBase)}</b></td></tr>
         </tbody>
       </table>
       ${taxOk && tax.rc.depCarry>0 ? `<div class="mini" style="margin-top:8px"><b>Afschrijving die doorschuift:</b> ${fmtEUR(tax.rc.depCarry)} gaat niet verloren, maar schuift door naar volgende jaren (art. 39 C, II, 3 CGI).</div>` : ""}
       ${tax.microAccess.note ? `<div class="mini" style="margin-top:8px"><b>Micro-grens:</b> ${escapeHtml(tax.microAccess.note)}</div>` : ""}
-      ${(c.residentie==="non") ? `<div class="mini" style="margin-top:8px"><b>Niet-resident, minimumheffing (art. 197 A CGI):</b> ${eur(taxOk,tax.minTax.amount)}. ${minTaxUitleg(tax.minTax)}</div><div class="mini" style="margin-top:8px"><b>Woonstaat:</b> ${escapeHtml(NIETRES_REGEL)}</div>` : ""}
+      ${(c.residentie==="non") ? `<div class="mini" style="margin-top:8px"><b>Niet-resident, minimumheffing (art. 197 A CGI):</b> ${fx(tax.minTax.amount)}. ${taxOk?minTaxUitleg(tax.minTax):escapeHtml(minTaxBeperkingen())}</div><div class="mini" style="margin-top:8px"><b>Woonstaat:</b> ${escapeHtml(NIETRES_REGEL)}</div>` : ""}
       ${proratieTekst() ? `<div class="mini" style="margin-top:8px"><b>Startjaar:</b> ${escapeHtml(proratieTekst())}</div>` : ""}
       ${btwWaarschuwingenHtml(tax)}
       <div class="mini" style="margin-top:8px">${escapeHtml(BTW_REGEL)}</div>

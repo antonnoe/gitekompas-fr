@@ -67,7 +67,7 @@ const hasNot=(s,x,m)=>ok(!String(s).includes(x),m+" (staat er ten onrechte in: "
 // 3. Minimumheffing: barèmejaar, voorlopigheid, beperkingen (GK-005) en woonstaatregel (GK-006).
 {
   const {t,el}=boot({});
-  Object.assign(t.state.context,{residentie:"non",sociaal:"eea",activiteit:"meuble_classe",start:"2025-01"});
+  Object.assign(t.state.context,{residentie:"non",sociaal:"eea",activiteit:"meuble_classe",start:"2024-12"});
   Object.assign(t.state.tax,{omzetBron:"manual",omzet:14600,worldIncome:90000});t.renderAll();
   for(const id of ["taxResult","reportTax"]){
     const x=el(id).innerHTML;

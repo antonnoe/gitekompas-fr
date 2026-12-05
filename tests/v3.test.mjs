@@ -23,7 +23,7 @@ function boot(stored,{failSave=false}={}){
 const cur=new Date().getFullYear();
 let n=0;const ok=(v,m)=>{n++;if(!v)throw Error("FOUT: "+m)};
 const volledig=(t,sociaal="fr")=>{
-  Object.assign(t.state.context,{residentie:"fr",sociaal,activiteit:"meuble_classe",start:"2025-01",adres:"test",confirmedAddress:"test",commune:"test",insee:"12345"});
+  Object.assign(t.state.context,{residentie:"fr",sociaal,activiteit:"meuble_classe",start:"2024-12",adres:"test",confirmedAddress:"test",commune:"test",insee:"12345"});
   Object.assign(t.state.project,{confirmed:"yes",eigenGebruik:0,unitCount:1});
   Object.assign(t.state.financials,{confirmed:"yes",opexEnergie:1000});
   Object.assign(t.state.marketing,{confirmed:"yes",avgPrice:100,occMid:40,occLow:20,occHigh:60,shareAirbnb:100,shareBooking:0,shareDirect:0,feeAirbnb:10,blockDays:0});
@@ -92,7 +92,7 @@ const volledig=(t,sociaal="fr")=>{
   ok(!/Tab 7 —/.test(html),"geen kop Tab 7 in het rapport");
   ok(/<h2 class="no-print">Rapport/.test(html),"kop boven het rapport valt weg bij printen");
   // Enumwaarden leesbaar: gemengd profiel, EU/EER-stelsel.
-  Object.assign(t.state.context,{residentie:"fr",sociaal:"eea",activiteit:"meuble_classe",start:"2025-01"});t.renderAll();
+  Object.assign(t.state.context,{residentie:"fr",sociaal:"eea",activiteit:"meuble_classe",start:"2024-12"});t.renderAll();
   const kv=el("reportKV").innerHTML;
   ok(!/\b(mixed|seasonal|yearround|eea)\b/.test(kv),"geen ruwe enumwaarden in het rapport");
   ok(kv.includes("Ander EU/EER-stelsel")&&kv.includes("Gemengd"),"leesbare Nederlandse waarden");

@@ -30,6 +30,8 @@ jobs:
         run: node tests/v5.test.mjs
       - name: V6 regressiecontroles (startjaarsuggestie, compliance, dashboardlabels)
         run: node tests/v6.test.mjs
+      - name: V7 regressiecontroles (exploitatieperiode, btw, fiscale poort)
+        run: node tests/v7.test.mjs
       - name: Playwright installeren (Chromium)
         run: |
           npm install --no-save playwright@1.63.0

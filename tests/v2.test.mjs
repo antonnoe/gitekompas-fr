@@ -9,7 +9,7 @@ if(!script.includes(init))throw Error("test hook missing");
 new Function("window","document",script.replace(init,'  window.test={state,applyInput,qualityScore,hasLocation,revenueReady,revenueCompute,cashflowCompute,taxCompute,zfrrPercent,socialCompute,lmpCheck};'))(win,doc);
 const t=win.test;let checks=0;const ok=(v,m)=>{checks++;if(!v)throw Error(m)};
 ok(t.qualityScore()===0,"default score");ok(t.socialCompute().amount===null,"default social unknown");
-Object.assign(t.state.context,{residentie:"fr",sociaal:"fr",activiteit:"meuble_classe",start:"2025-01",adres:"test",confirmedAddress:"test",commune:"test",insee:"12345"});
+Object.assign(t.state.context,{residentie:"fr",sociaal:"fr",activiteit:"meuble_classe",start:"2024-12",adres:"test",confirmedAddress:"test",commune:"test",insee:"12345"});
 Object.assign(t.state.project,{confirmed:"yes",eigenGebruik:0});
 Object.assign(t.state.financials,{confirmed:"yes",opexEnergie:1000,finLening:12000,finRente:0,finJaren:2});
 Object.assign(t.state.marketing,{confirmed:"yes",avgPrice:100,occMid:40,occLow:20,occHigh:60,shareAirbnb:100,shareBooking:0,shareDirect:0,feeAirbnb:10});

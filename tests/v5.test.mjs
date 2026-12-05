@@ -26,7 +26,7 @@ const near=(a,b,m,tol=0.01)=>ok(Math.abs(a-b)<=tol,m+" (kreeg "+a+", verwacht "+
 const has=(s,x,m)=>ok(String(s).includes(x),m+" (mist: "+x+")");
 const strip=s=>String(s).replace(/<[^>]*>/g,"");
 const volledig=(t,sociaal="fr")=>{
-  Object.assign(t.state.context,{residentie:"fr",sociaal,activiteit:"meuble_classe",start:"2025-01",adres:"test",confirmedAddress:"test",commune:"test",insee:"12345"});
+  Object.assign(t.state.context,{residentie:"fr",sociaal,activiteit:"meuble_classe",start:"2024-12",adres:"test",confirmedAddress:"test",commune:"test",insee:"12345"});
   Object.assign(t.state.project,{confirmed:"yes",eigenGebruik:0,unitCount:1});
   Object.assign(t.state.financials,{confirmed:"yes",opexEnergie:1000});
   Object.assign(t.state.marketing,{confirmed:"yes",avgPrice:100,occMid:40,occLow:20,occHigh:60,shareAirbnb:100,shareBooking:0,shareDirect:0,feeAirbnb:10,blockDays:0});

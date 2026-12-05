@@ -18,6 +18,7 @@ Niet in de repo vastgelegd.
 - tests/v4.test.mjs: regressietests (btw-keuze en btw-regel, barèmejaar en beperkingen, woonstaatregel, ZFRR-melding, compliance per activiteit, ARIA, privacytekst)
 - tests/v5.test.mjs: regressietests (startjaar-proratie, kosten en leninglast naar rato, rapportbanner, btw bij chambres d'hôtes, compliance met bron en datum)
 - tests/v6.test.mjs: regressietests (startjaarsuggestie met geïnjecteerde klok, compliance met bron en datum, dashboardlabels in het startjaar)
+- tests/v7.test.mjs: regressietests (exploitatiePeriode, blokkade bij tegenstrijdig startjaar, prognose versus fiscaal parameterjaar, btw incl., fiscalGate per voorwaarde, micro-toegang)
 - tests/browser.test.mjs: echte-browsertest met Playwright (Chromium); draait in CI na `npm install --no-save playwright@1.63.0` (vastgezet op de lokale versie) en `npx playwright install --with-deps chromium`
 - fonts/: Poppins en Mulish als woff2 (latin en latin-ext) met OFL-licentieteksten; zelf gehost
 - .github/workflows/peil-controle.yml: draait de Node-tests bij elke push, wekelijks (maandag) en handmatig
