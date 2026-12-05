@@ -588,6 +588,97 @@ try {
   }
 
 
+  // 10. V14 (noodverband): hulp blijft open en houdt focus bij het eerste antwoord (muis en toetsenbord, ook na sluiten en heropenen), zijstap, startantwoord, melding bij reset, startjaarknop, open beslissingen als lijst.
+  for (const [w, h] of [[1280, 900], [390, 844]]) {
+    const cx = await browser.newContext({ viewport: { width: w, height: h }, locale: "nl-NL" });
+    const px = await cx.newPage(); px.setDefaultTimeout(5000);
+    const err14 = []; px.on("pageerror", e => err14.push(String(e)));
+    await px.route(/^(?!file:)/, r => r.abort());
+    await px.goto(url.href);
+    const tag = ` (V14, ${w}px)`;
+    const stand = id => px.evaluate(i => ({ open: document.querySelector(`#hulp-${i} details`).open, inHulp: !!document.activeElement.closest(`#hulp-${i} details`), tag: document.activeElement.tagName }), id);
+    const geenOverloop = async l => ok(await px.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), "geen horizontale scroll" + l);
+    await px.click('[data-journey="explore"]');
+    await px.click('[data-tab="t1"]');
+    // Alle hulpen dicht; compacte regel met knop; knop opent en sluit de andere (één tegelijk).
+    ok(await px.locator("details.hulp[open]").count() === 0, "alle hulpen standaard dicht" + tag);
+    await px.locator('#hulp-a [data-hulp-regel="a"] button').click();
+    await px.locator('#hulp-c [data-hulp-regel="c"] button').click();
+    ok(await px.locator("details.hulp[open]").count() === 1 && (await stand("c")).open, "één hulp tegelijk open" + tag);
+    // Muis: native samenvatting openen en sluiten (a), dan eerste antwoord.
+    await px.click("#hulp-c summary"); // sluit
+    ok(!(await stand("c")).open, "samenvatting sluit" + tag);
+    await px.click("#hulp-a summary"); await px.waitForTimeout(100); // opent a, sluit andere
+    ok((await stand("a")).open && !(await stand("c")).open, "samenvatting opent a en sluit de rest" + tag);
+    await px.click("#hulp-a summary"); await px.click("#hulp-a summary"); // sluiten en heropenen: de kern van de fout
+    ok((await stand("a")).open, "heropend" + tag);
+    await px.locator("#hulp-a label.opt").first().click();
+    await px.waitForTimeout(150);
+    let st = await stand("a");
+    ok(st.open && st.inHulp && st.tag === "INPUT", "muis: na sluiten en heropenen blijft het eerste antwoord open met focus in de hulp" + tag);
+    await px.locator("#hulp-a label.opt").nth(2).click();
+    await px.waitForTimeout(100);
+    st = await stand("a"); ok(st.open && st.inHulp, "muis: ook het volgende antwoord houdt de hulp open" + tag);
+    // Toetsenbord: Enter op de samenvatting, Tab naar de eerste radio, Spatie.
+    await px.focus("#hulp-c summary"); await px.keyboard.press("Enter"); await px.waitForTimeout(100);
+    ok((await stand("c")).open && !(await stand("a")).open, "toetsenbord: Enter opent C en sluit A" + tag);
+    await px.keyboard.press("Enter"); await px.waitForTimeout(50); await px.keyboard.press("Enter"); await px.waitForTimeout(50); // sluiten en heropenen
+    ok((await stand("c")).open, "toetsenbord: heropend" + tag);
+    await px.keyboard.press("Tab");
+    await px.keyboard.press("Tab");
+    // Tab 1 (zijstapkop is geen focusdoel); de focus staat nu op de eerste radio van C of daarvoor.
+    await px.locator("#hulp-c input[type=radio]").first().focus();
+    await px.keyboard.press("Space");
+    await px.waitForTimeout(150);
+    st = await stand("c");
+    ok(st.open && st.inHulp && st.tag === "INPUT", "toetsenbord: eerste antwoord laat de hulp open met focus in de hulp" + tag);
+    // Zijstap: kop, regel en Terug naar het veld.
+    const ct = await px.locator("#hulp-c details").textContent();
+    ok(ct.includes("Zijstap: help mij kiezen") && ct.includes("Wat je hier invult, komt na Neem over in je profiel.") && ct.includes("Terug naar Fiscale residentie"), "zijstap: kop, korte regel en terugweg" + tag);
+    await px.click("#hulp-c .hulp-terug a");
+    ok(await px.evaluate(() => document.activeElement.id) === "residentie", "Terug naar het veld geeft het veld focus" + tag);
+    await geenOverloop(" met open hulp" + tag);
+    // Startantwoord: ingevuld veld wordt ingelezen en getoond.
+    await px.selectOption("#sociaal", "eea");
+    await px.locator('#hulp-d [data-hulp-regel="d"] button, #hulp-d summary').first().click();
+    if (!(await stand("d")).open) await px.click("#hulp-d summary");
+    ok((await px.locator("#hulp-d").innerText()).includes("Je hebt dit al ingevuld: Ander EU/EER-stelsel"), "hulp D toont wat al is ingevuld" + tag);
+    await px.click('[data-tab="t5"]');
+    await px.selectOption("#btwBasis", "incl");
+    await px.click("#hulp-btw summary"); await px.waitForTimeout(150);
+    ok(await px.locator('[data-hulp-focus="btw.q1.incl"]').isChecked(), "btw-hulp leest de gekozen prijsbasis in" + tag);
+    // Reset met melding: sociaal regime kiezen, startmaand wijzigen.
+    await px.click('[data-tab="t4"]');
+    await px.selectOption("#socialMode", "micro");
+    await px.click('[data-tab="t1"]');
+    await px.fill("#start", `${YR}-02`);
+    await px.click('[data-tab="t4"]');
+    const rm = px.locator("#resetSocialMode");
+    ok(await rm.isVisible() && (await rm.innerText()).includes("teruggezet omdat je de startmaand wijzigde; kies opnieuw") && !/micro\b(?!-)|patrimoine|unknown/.test(await rm.innerText()), "melding bij teruggevallen sociaal regime, zonder ruwe waarde" + tag);
+    await rm.locator("button").click();
+    ok((await stand("d2")).open && await px.evaluate(() => document.activeElement.getAttribute("data-hulp-focus")) === "d2.summary", "knop in de melding opent de hulp en geeft de samenvatting focus" + tag);
+    // Startjaar: tegenstrijdigheid met knop, alleen op klik.
+    await px.click('[data-tab="t1"]');
+    const sj = px.locator("#startConflict");
+    ok(await sj.isVisible() && (await px.inputValue("#startjaar")) === "nee", "startjaar: melding in Tab 1 en het veld is niet stil gewijzigd" + tag);
+    await sj.locator("button").click();
+    ok((await px.inputValue("#startjaar")) === "start" && !(await sj.isVisible()) && await px.evaluate(() => document.activeElement.id) === "start", "startjaar: knop zet het startjaar en laat de melding verdwijnen" + tag);
+    await px.fill("#start", `${YR - 1}-03`);
+    await px.click('[data-tab="t4"]');
+    const sw = px.locator("#startjaarWarn");
+    ok(await sw.isVisible() && (await sw.locator("button").innerText()).includes("Zet startjaar op"), "startjaar: knop ook in Tab 4" + tag);
+    await sw.locator("button").click();
+    ok((await px.inputValue("#startjaar")) === "na" && !(await sw.isVisible()), "startjaar: Tab 4 zet het jaar na het startjaar" + tag);
+    // Open beslissingen: lijst in tabvolgorde met tabkoppen, geen tabvorm, geen overloop.
+    const chips = await px.evaluate(() => [...document.querySelectorAll("#dashOpen button.chip")].map(b => ({ tab: b.dataset.gaTab, tekst: b.innerText, radius: getComputedStyle(b).borderRadius, br: b.getBoundingClientRect().right, ww: document.documentElement.clientWidth })));
+    ok(chips.length >= 3 && chips.every((c, i) => i === 0 || c.tab >= chips[i - 1].tab), "chips in tabvolgorde" + tag);
+    ok(chips.every(c => /Tab \d: /.test(c.tekst)) && chips.every(c => c.radius === "0px") && chips.every(c => c.br <= c.ww), "chips noemen de tab, zijn geen tabvorm en lopen niet over" + tag);
+    ok((await px.locator("#dashOpen h3.dash-tabkop").count()) >= 2, "kleine tabkoppen" + tag);
+    await geenOverloop(" op het dashboard" + tag);
+    ok(err14.length === 0, "geen scriptfouten" + tag + ": " + err14.join("; "));
+    await cx.close();
+  }
+
   // 9. Keurder-scenario btw: hulp Weet ik niet, begeleiding uit, daarna het veld zelf zetten.
   {
     const cx = await browser.newContext({ viewport: { width: 1100, height: 900 }, locale: "nl-NL" });
