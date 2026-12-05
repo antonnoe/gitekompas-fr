@@ -7,6 +7,7 @@ const require = createRequire(import.meta.url);
 const { chromium } = require("playwright");
 const url = new URL("../index.html", import.meta.url);
 const KEY = "gitekompas_v1";
+const YR = new Date().getFullYear();
 let n = 0;
 const ok = (v, m) => { n++; if (!v) throw new Error("FOUT: " + m); };
 
@@ -43,10 +44,10 @@ try {
   await page.selectOption("#residentie", "non");
   await page.selectOption("#sociaal", "unknown");
   await page.selectOption("#activiteit", "meuble_classe");
-  await page.fill("#start", "2026-07");
+  await page.fill("#start", `${YR}-07`);
   ok((await page.locator("#qualityLabel").innerText()).trim() === "30/100", "Tab 1 met Onbekend geeft 30/100");
 
-  // Project, kosten, marketing en omzetbron; startjaar 2026-07: 184 dagen, 30% van 184 = 55 nachten x 100 = 5.500.
+  // Project, kosten, marketing en omzetbron; startjaar juli van het huidige jaar: 184 dagen, 30% van 184 = 55 nachten x 100 = 5.500.
   await page.click('[data-tab="t2"]');
   await page.fill("#eigenGebruik", "0");
   await page.selectOption("#projectConfirmed", "yes");
@@ -60,6 +61,9 @@ try {
   await page.selectOption("#marketingConfirmed", "yes");
   await page.click('[data-tab="t4"]');
   await page.selectOption("#omzetBron", "mid");
+  ok((await page.locator("#startjaar").inputValue()) === "nee", "standaard Nee blijft staan tot de gebruiker kiest");
+  const hint = await page.locator("#startjaarHint").innerText();
+  ok(await page.locator("#startjaarHint").isVisible() && hint.includes(`Je startmaand is ${YR}-07, dus waarschijnlijk: Ja, dit is het startjaar`), "hulpregel met suggestie bij het startjaarveld: " + hint);
   await page.selectOption("#startjaar", "start");
   const dash = await page.locator("#dashMetrics").innerText();
   ok(dash.includes("5.500"), "startjaar-omzet 5.500 in het dashboard: " + dash.replace(/\n/g, " "));
@@ -103,6 +107,27 @@ try {
   await page.keyboard.press("Home");
   ok((await page.getAttribute("#tab-t1", "aria-selected")) === "true" && await page.locator("#t1").isVisible(), "Home opent het eerste tab");
   ok((await page.getAttribute("#dashMetrics", "aria-live")) === "polite" && (await page.getAttribute("#taxResult", "aria-live")) === "polite", "aria-live op dashboard en resultaat");
+
+  // 3d. Klik op een route-knop gaat meteen naar de aanbevolen volgende stap (V5).
+  await page.click('[data-tab="t4"]');
+  await page.click('[data-journey="operate"]');
+  ok(await page.locator("#t1").isVisible() && (await page.getAttribute("#tab-t1", "aria-selected")) === "true", "route-knop zonder profiel gaat naar Tab 1 (profiel)");
+  ok((await page.locator("#dashGo").innerText()).includes("profiel"), "knop Ga naar profiel hoort bij de aanbevolen stap");
+  const ctx3 = await browser.newContext({ viewport: { width: 1100, height: 900 }, locale: "nl-NL" }); const p3 = await ctx3.newPage(); p3.setDefaultTimeout(5000);
+  await p3.route(/^(?!file:)/, r => r.abort());
+  await p3.goto(url.href);
+  await p3.evaluate(([key, yr]) => localStorage.setItem(key, JSON.stringify({ schema: 2,
+    context: { residentie: "fr", sociaal: "fr", activiteit: "meuble_non", start: yr + "-07", adres: "1 rue X", confirmedAddress: "1 rue X", commune: "Y", insee: "75056", dep: "75" },
+    project: {}, financials: {}, tax: {}, marketing: {} })), [KEY, YR]);
+  await p3.reload();
+  await p3.click('[data-tab="t6"]');
+  await p3.click('[data-journey="start"]');
+  ok(await p3.locator("#t2").isVisible() && (await p3.getAttribute("#tab-t2", "aria-selected")) === "true", "route-knop met bevestigd profiel gaat naar Tab 2 (strategie)");
+  ok(await p3.evaluate(() => { const r = document.getElementById("main").getBoundingClientRect(); return r.top < window.innerHeight; }), "hoofdgebied (#main) is in beeld");
+  await p3.click('[data-tab="t6"]');
+  await p3.click('[data-journey="explore"]');
+  ok(await p3.locator("#t2").isVisible(), "route-knop Ik overweeg gaat ook naar de volgende stap (Tab 2)");
+  await ctx3.close();
 
   // 4. localStorage met XSS-payload en schema ontbreekt (V1).
   const ctx2 = await browser.newContext(); const p2 = await ctx2.newPage(); p2.setDefaultTimeout(5000);

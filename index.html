@@ -730,7 +730,7 @@
                 <label for="omzetBron">Omzetbron voor fiscaliteit en rapport</label>
                 <select id="omzetBron"><option value="">Nog niet bevestigd (voorbeeld)</option><option value="manual">Eigen jaaromzet</option><option value="low">Marketing: conservatief</option><option value="mid">Marketing: realistisch</option><option value="high">Marketing: optimistisch</option></select>
               </div><div>
-                <label for="omzet">Eigen brutojaaromzet (incl. doorberekende schoonmaak)</label>
+                <label for="omzet" id="omzetLabel">Eigen brutojaaromzet (incl. doorberekende schoonmaak), excl. btw</label>
                 <input id="omzet" type="number" min="0" step="100" value="20000">
               </div>
               <div>
@@ -1047,8 +1047,8 @@
   const BTW_REGEL = "Btw: para-hôtellerie (minstens 3 van de 4 diensten: ontbijt, dagelijkse schoonmaak, linnen, receptie) is btw-plichtig, tegen 10%. Franchise: logies 85.000 euro (93.500), diensten 37.500 euro (41.250), ongewijzigd in 2026. Btw is niet gemodelleerd. Bronnen: BOI-TVA-CHAMP-10-10-50-20 en Service-Public F21746.";
   const BTW_SIGNAAL_OMZET = 80000;
   const BTW_INCL_TEKST = "Je hebt gekozen voor prijzen en omzet incl. btw. De tool rekent de btw niet uit: micro-BIC en réel rekenen met omzet excl. btw. De omzet en alle uitkomsten hierna zijn dan te hoog. Reken de prijzen zelf om naar excl. btw.";
-  const BTW_OPVALLEND_TEKST = "Let op, btw: bij hotelachtige diensten (ZFRR) of een omzet vanaf € 80.000 zit je dicht bij of boven de btw-franchise voor logies. De tool rekent de btw niet uit; laat de btw-plicht en het tarief door een comptable vaststellen.";
-  const NIETRES_REGEL = "Je aangifte in je woonstaat is apart nodig en niet gemodelleerd; de Franse inkomsten tellen daar mee voor het tarief (verdrag Nederland-Frankrijk art. 6 en 24 A; verdrag België-Frankrijk art. 3 en 19 A).";
+  const BTW_OPVALLEND_TEKST = "Let op, btw: bij hotelachtige diensten (ZFRR, of bij chambres d'hôtes ontbijt en linnen) of een omzet vanaf € 80.000 zit je dicht bij of boven de btw-franchise voor logies. De tool rekent de btw niet uit; laat de btw-plicht en het tarief door een comptable vaststellen.";
+  const NIETRES_REGEL = "Je aangifte in je woonstaat is apart nodig en niet gemodelleerd; de Franse inkomsten tellen daar mee voor het tarief (verdrag Nederland-Frankrijk art. 6 en 24 A; verdrag België-Frankrijk art. 3 en 19 A). Woon je niet in Nederland of België, raadpleeg dan het verdrag van jouw woonstaat of een adviseur.";
   const ZFRR_EXTRA = "Let op: bij gewone FRR is de vrijstelling gebonden aan het réel-regime dat bij de oprichting is gekozen (BOI-BIC-CHAMP-80-10-75-10 § 80). De de-minimisregel (verordening EU 2023/2831) geldt (BOI-BIC-CHAMP-80-10-75-40 § 230). De tool toetst de gemeente niet aan de lijst (arrêté van 19 juni 2024, gewijzigd op 14 april 2025).";
   const nowISO = ()=>new Date().toISOString().slice(0,10);
 
@@ -1123,7 +1123,11 @@
 
   // --- Bind inputs to state ---
   const journeyButtons=Array.from(document.querySelectorAll("[data-journey]"));
-  journeyButtons.forEach(b=>b.addEventListener("click",()=>{state.journey=b.dataset.journey;renderAll();}));
+  journeyButtons.forEach(b=>b.addEventListener("click",()=>{
+    state.journey=b.dataset.journey;renderAll();
+    // Meteen naar de aanbevolen volgende stap (nextTab wordt in renderAll bepaald).
+    setTab(nextTab);$("main").scrollIntoView?.({behavior:"smooth",block:"start"});
+  }));
   let nextTab="t1";
   $("dashGo").addEventListener("click",()=>{setTab(nextTab);$("main").scrollIntoView?.({behavior:"smooth",block:"start"});});
   function applyInput(root,key,value){
@@ -2006,12 +2010,14 @@
   function btwWaarschuwingenHtml(t){
     let h="";
     if(state.tax.btwBasis==="incl") h+=`<div class="alert warn"><strong>Prijzen incl. btw:</strong> ${escapeHtml(BTW_INCL_TEKST)}</div>`;
-    if(state.tax.zfrrDiensten==="yes" || (t && Number.isFinite(t.omzet) && t.omzet>=BTW_SIGNAAL_OMZET)) h+=`<div class="alert danger"><strong>Btw:</strong> ${escapeHtml(BTW_OPVALLEND_TEKST)}</div>`;
+    if(state.tax.zfrrDiensten==="yes" || state.context.activiteit==="cdh" || (t && Number.isFinite(t.omzet) && t.omzet>=BTW_SIGNAAL_OMZET)) h+=`<div class="alert danger"><strong>Btw:</strong> ${escapeHtml(BTW_OPVALLEND_TEKST)}</div>`;
     return h;
   }
   function renderBtw(t){
     $("btwWarn").innerHTML=btwWaarschuwingenHtml(t);
-    $("btwBox").innerHTML=`<h3>Btw</h3><div class="mini">${escapeHtml(BTW_REGEL)}</div>${btwWaarschuwingenHtml(t)}`;
+    const incl = state.tax.btwBasis==="incl";
+    $("btwBox").innerHTML=`<h3>Btw</h3><div class="mini">${escapeHtml(BTW_REGEL)}</div><div class="mini"><b>Jouw keuze (Tab 5):</b> prijzen en omzet zijn ${incl?"incl. btw (zie waarschuwing)":"excl. btw"}.</div>${btwWaarschuwingenHtml(t)}`;
+    $("omzetLabel").textContent = "Eigen brutojaaromzet (incl. doorberekende schoonmaak), "+(incl?"incl. btw, zie waarschuwing":"excl. btw");
   }
 
   function renderTax(){
@@ -2181,45 +2187,31 @@
     $("btnMairie").disabled=!hasLocation();
     if(hasLocation()&&mairieCode!==String(c.insee))$("mairieResult").textContent="Locatie bevestigd: "+c.commune+". Zoek de officiële contactgegevens; gemeentelijke regels zijn nog niet getoetst.";
 
-    // Basic admin
+    // Basic admin (praktische adviezen, geen wettelijke claim)
     list.push("Kies en documenteer je regime (micro vs réel) en houd bewijs van kosten/investeringen bij.");
     list.push("Controleer lokale regels bij de mairie (toeristische verhuur, eventuele registratie/voorwaarden per commune).");
-    list.push("Plan CFE: bedrag verschilt per commune/grondslag; zet dit als overschrijfbare post in Tab 3.");
 
-    // Activity-specific
-    list.push("Registreer de activiteit via het officiële guichet unique (formalites.entreprises.gouv.fr). Controleer de toepasselijke termijnen vóór de start.");
-    list.push("Controleer taxe de séjour, eventuele inning door platforms en aangifte/afdracht bij de gemeente. Zie Service Public F743.");
+    // Per activiteit; elke wettelijke verplichting met bron en datum van raadpleging
     if(c.activiteit==="cdh"){
-      list.push("Chambre d’hôtes: operationaliseer service (ontbijt, ontvangst, schoonmaakfrequentie) en maak dit expliciet in je aanbod.");
-      list.push("Chambre d’hôtes: maximaal 5 kamers en 15 personen; aangifte bij de burgemeester (D324-13 en D324-15 Code du tourisme).");
+      list.push("Chambre d’hôtes: maximaal 5 kamers en 15 personen; aangifte bij de burgemeester (art. D324-13 en D324-15 Code du tourisme; Légifrance, geraadpleegd 4 december 2026).");
     }
     if(c.activiteit==="meuble_non" || c.activiteit==="meuble_classe"){
-      list.push("Meublé de tourisme: controleer registratie/nummer, maximale verhuurdagen en zo nodig changement d’usage, DPE en platformregels bij de mairie.");
-      list.push("Registratienummer: het landelijke registratienummer voor meublés de tourisme staat sinds 20 mei 2026 in de wet, maar de aanvraagdienst is per 27 juli 2026 nog niet open (Service-Public A18880). Volg tot dan de procedure van je gemeente.");
-      list.push("DPE: de eis voor alle meublés geldt pas vanaf 1 januari 2034; controleer of eerdere regels op jouw pand van toepassing zijn.");
+      list.push("Registratienummer: het landelijke registratienummer voor meublés de tourisme staat sinds 20 mei 2026 in de wet (art. L324-1-1 Code du tourisme; Légifrance, consolidatie 8 juli 2026). De aanvraagdienst is nog niet open, voorzien in het vierde kwartaal van 2026 (Service-Public A18880, 27 juli 2026). Volg tot dan de procedure van je gemeente.");
+      list.push("DPE: voor alle meublés geldt de algemene DPE-plicht pas vanaf 1 januari 2034 (art. L324-2-2 Code du tourisme).");
+      list.push("DPE bij changement d’usage: klasse A tot en met E, vanaf 1 januari 2034 klasse A tot en met D (art. L631-10 CCH).");
     }
     if(c.activiteit==="own_home"){
-      list.push("Hoofdverblijf: maximaal 120 dagen verhuur per jaar; de gemeente kan dit verlagen tot 90 dagen.");
-    }
-    if(c.activiteit==="meuble_classe"){
-      list.push("Geclassificeerd: weeg classificatie-kosten/inspectie af tegen fiscale/marketing voordelen en doelgroep (kwaliteitssignaal).");
-    }
-
-    if(c.activiteit==="own_home")list.push("Eigen woning: controleer of het juridisch om de hoofdwoning gaat, toepasselijke verhuurdaglimiet, registratie en eventuele toestemming.");
-    // Non-resident hints
-    if(c.residentie==="non"){
-      list.push("Niet-resident: maak onderscheid tussen Franse inkomsten en wereldinkomen (voor scenario-berekeningen) en leg je sociaal-stelselstatus vast.");
+      list.push("Hoofdverblijf: maximaal 120 dagen verhuur per jaar; de gemeente kan dit verlagen tot 90 dagen (art. L324-1-1, IV Code du tourisme; Légifrance, consolidatie 8 juli 2026).");
     }
 
     // Algemene verplichtingen
-    list.push("Fiche de police: voor buitenlandse gasten verplicht; zes maanden bewaren (CESEDA R814-1 en volgende).");
-    list.push("Rookmelder: verplicht in de woning.");
-    list.push("CFE: vrijstelling bij een omzet van N-2 tot € 5.000 en in het oprichtingsjaar.");
+    list.push("Fiche de police: voor buitenlandse gasten verplicht; zes maanden bewaren (CESEDA R814-1 en volgende; Service-Public F33458, gecontroleerd 22 januari 2025).");
+    list.push("Rookmelder: verplicht in de woning (Service-Public F19950, 13 mei 2026).");
+    list.push("CFE: vrijstelling als de omzet van N-2 niet boven € 5.000 lag en in het oprichtingsjaar (Service-Public F23547, 2 april 2026).");
 
     // Pool
     if(state.project.zwembad==="yes"){
-      list.push("Zwembad: controleer onderhoudsverplichtingen/veiligheid, verzekeringsdekking en stel een onderhoudsbudget vast.");
-      list.push("Zwembadbeveiliging: het zwembad moet beveiligd zijn (CCH L134-10).");
+      list.push("Zwembadbeveiliging: het zwembad moet beveiligd zijn (CCH L134-10; Service-Public F1722, 13 februari 2026).");
     }
 
     const html = `<ul style="padding-left:20px">${list.map(x=>`<li>${escapeHtml(x)}</li>`).join("")}</ul>`;
@@ -2256,7 +2248,7 @@
     const eur = (ok,v)=> ok ? fmtEUR(v) : "Nog open";
     $("reportDraft").innerHTML = qualityScore()<100
       ? `<div class="alert danger"><strong>Voorlopig, onbevestigd.</strong> Dit rapport bevat nog niet alle bevestigde invoer (invoervoortgang ${qualityScore()}/100). Bedragen die nog open staan zijn niet ingevuld; gebruik dit document niet als besluit of als aangifte-onderbouwing.</div>`
-      : "";
+      : `<div class="alert"><strong>Alle invoer bevestigd; de uitkomst blijft indicatief:</strong> sociale lasten, inkomstenbelasting en btw zijn niet (volledig) vastgesteld.</div>`;
 
     const actLabel = MICRO[c.activiteit]?.label || (c.activiteit||"—");
     const loc = (c.commune && c.insee) ? `${c.commune} (INSEE ${c.insee}, dep ${c.dep||"-"})` : "—";
@@ -2265,7 +2257,7 @@
       <div><b>Profiel</b>${c.residentie==="fr"?"FR-resident":c.residentie==="non"?"Niet-resident":"Niet vastgesteld"} · Sociaal stelsel: ${escapeHtml(c.sociaal?label("sociaal",c.sociaal):"niet vastgesteld")}</div>
       <div><b>Activiteit</b>${escapeHtml(actLabel)} · Start: ${escapeHtml(c.start||"—")}</div>
       <div><b>Locatie</b>${escapeHtml(loc)}</div>
-      <div><b>Capaciteit</b>${unitCount()} verhuureenheid/heden · ${Number(p.pax||0)} personen per eenheid · ${Number(p.kamers||0)} kamers · ${Number(p.badkamers||0)} badkamers</div>
+      <div><b>Capaciteit</b>${unitCount()} ${unitCount()===1?"verhuureenheid":"verhuureenheden"} · ${Number(p.pax||0)} personen per eenheid · ${Number(p.kamers||0)} kamers · ${Number(p.badkamers||0)} badkamers</div>
       <div><b>Kenmerken</b>Zwembad: ${p.zwembad==="yes"?"Ja":"Nee"} · Groep≥8: ${c.groep8==="yes"?"Ja":"Nee"} · EV: ${p.ev==="yes"?"Ja":"Nee"}</div>
       <div><b>Gebruik</b>Eigen gebruik: ${clamp(Number(p.eigenGebruik||0),0,100)}% · Profiel: ${escapeHtml(label("jaarrond",p.jaarrond))}</div>
     `;
@@ -2312,7 +2304,7 @@
         <tbody>
           <tr><td>CAPEX totaal (renovatie/inrichting)</td><td class="r">${eur(costOk,capex)}</td></tr>
           <tr><td>Startbudget incl. aankoop en reserve</td><td class="r">${eur(costOk,budgetCompute().total)}</td></tr>
-          <tr><td>Financieringstekort (negatief = boven budget)</td><td class="r">${eur(costOk,budgetCompute().gap)}</td></tr>
+          <tr><td>Nog te financieren (min = financiering boven budget)</td><td class="r">${eur(costOk,budgetCompute().gap)}</td></tr>
           <tr><td>OPEX totaal (jaarlijks)</td><td class="r">${eur(costOk,opex)}</td></tr>
           <tr><td>Leninglast (jaarlijks, scenario)</td><td class="r">${eur(costOk,loanY)}</td></tr>
         </tbody>

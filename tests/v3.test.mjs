@@ -98,7 +98,7 @@ const volledig=(t,sociaal="fr")=>{
   ok(kv.includes("Ander EU/EER-stelsel")&&kv.includes("Gemengd"),"leesbare Nederlandse waarden");
   // Volledige invoer: omzet 365 x 40% = 146 nachten x 100 = 14.600; geen voorlopig-regel.
   const v=boot({});volledig(v.t);v.t.renderAll();
-  ok(v.el("reportDraft").innerHTML==="","geen voorlopig-regel bij 100 punten");
+  ok(!v.el("reportDraft").innerHTML.includes("Voorlopig, onbevestigd"),"geen voorlopig-regel bij 100 punten");ok(v.el("reportDraft").innerHTML.includes("Alle invoer bevestigd")&&v.el("reportDraft").innerHTML.includes("blijft indicatief"),"neutrale regel bij 100 punten");
   ok(v.el("reportKPIs").innerHTML.includes("14.600"),"bevestigde omzet wel als kerncijfer");
 }
 
