@@ -314,6 +314,11 @@
     .dash-open .chip:hover{background:var(--maroon-15)}
     .dash-open .chip:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
     .hulp-regel{margin:8px 0 2px}
+    /* Zijstap: een keuzehulp is een uitstapje; kop, korte regel en terugweg staan in huisstijl, geen modal */
+    details.hulp[open]{border-left:4px solid var(--gold)}
+    .hulp .hulp-zijstap{margin:8px 0 0;font-size:.8rem;letter-spacing:.04em;text-transform:uppercase;color:var(--maroon);font-family:Poppins,system-ui,sans-serif;font-weight:700}
+    .hulp .hulp-terug{margin:10px 0 0;padding-top:6px;border-top:1px dashed var(--line)}
+    .hulp .hulp-terug a{display:inline-block;padding:12px 2px;min-height:44px;box-sizing:border-box;font-weight:700}
     body.hulp-uit .hulp-intro{display:none}
     .besluiten{list-style:none;margin:6px 0 12px;padding:0}
     .besluiten li{border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin:0 0 8px;break-inside:avoid;overflow-wrap:anywhere}
@@ -2979,6 +2984,8 @@
   }
   // Een keuzehulp staat alleen open na een eigen keuze van de gebruiker (hulpOpen); nooit standaard. Er is er hooguit één tegelijk open.
   function hulpIsOpen(id){ return !!hulpOpen[id]; }
+  // Id van het veld waar de beslissing van een hulp in staat (eerste veld uit HULP_BESLUIT).
+  function hulpVeldId(id){ const b=Object.hasOwn(HULP_BESLUIT,id)?HULP_BESLUIT[id]:null; return b?(VELD_ID[b.velden[0]]||VELD_EXTRA_ID[b.velden[0]]||""):""; }
   // Zet de open-stand in de toestand én in de DOM, zodat het lezen van de DOM bij het renderen dezelfde stand geeft.
   function hulpZet(k,open){ hulpOpen[k]=open; const d=hulpDetails(k); if(d&&"open" in d&&d.open!==open) d.open=open; }
   function hulpOpenen(id){ Object.keys(HULP).forEach(k=>hulpZet(k,k===id)); }
@@ -3003,7 +3010,8 @@
     const extra=(h.uitleg||[]).map(x=>`<p class="mini"><strong>${escapeHtml(x.kop)}.</strong> ${hulpTekst(x.tekst)}</p>`).join("")+
       (h.buitenRekenmotor?`<p class="mini"><strong>Buiten de rekenmotor van deze tool:</strong></p><ul class="mini">${h.buitenRekenmotor.map(x=>`<li>${hulpTekst(x)}</li>`).join("")}</ul>`:"");
     const bronnen=`<p class="mini muted">Bronnen: ${h.bron.map(b=>escapeHtml(b.t)+" (gelezen "+escapeHtml(datumNl(b.d))+")").join("; ")}. Voorlopige, indicatieve uitleg; geen fiscaal of juridisch advies.</p>`;
-    return hulpCompactRegel(id)+`<details class="help hulp" data-hulp="${id}"${hulpIsOpen(id)?" open":""}><summary data-hulp-focus="${id}.summary">${escapeHtml(h.titel)}</summary><p class="mini muted">${hulpTekst(h.intro)}</p>${vragen}${extra}${bronnen}</details>`;
+    const vid=hulpVeldId(id), terug=vid?`<p class="hulp-terug"><a href="#${escapeHtml(vid)}" data-hulp-terug="${escapeHtml(vid)}" data-hulp-focus="${id}.terug">Terug naar ${escapeHtml(HULP_BESLUIT[id].naam)}</a></p>`:"";
+    return hulpCompactRegel(id)+`<details class="help hulp" data-hulp="${id}"${hulpIsOpen(id)?" open":""}><summary data-hulp-focus="${id}.summary">${escapeHtml(h.titel)}</summary><h4 class="hulp-zijstap">Zijstap: help mij kiezen</h4><p class="mini muted hulp-zijstap-regel">Wat je hier invult, komt na Neem over in je profiel.</p><p class="mini muted">${hulpTekst(h.intro)}</p>${vragen}${extra}${bronnen}${terug}</details>`;
   }
   function hulpUitkomstHtml(id){
     const h=HULP[id];
@@ -3053,7 +3061,13 @@
     state.hulp.antw[t.dataset.hulp+"."+t.dataset.q]=w;
     renderAll();
   }
+  // Terugweg uit een hulp: scrollt naar het veld en geeft het focus (geen modal, niets wordt ingevuld).
+  function naarVeld(vid){
+    try{ const el=$(vid); if(el){ if(el.scrollIntoView) el.scrollIntoView({block:"center"}); el.focus(); } }catch(err){}
+  }
   function hulpClick(e){
+    const a=e&&e.target&&e.target.closest?e.target.closest("[data-hulp-terug]"):null;
+    if(a){ if(e.preventDefault) e.preventDefault(); naarVeld(a.dataset.hulpTerug); return; }
     const b=e&&e.target&&e.target.closest?e.target.closest("[data-hulp-act]"):null;
     if(!b||!b.dataset.hulp||!Object.hasOwn(HULP,b.dataset.hulp)) return;
     const id=b.dataset.hulp;
