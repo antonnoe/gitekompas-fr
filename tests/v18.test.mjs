@@ -157,5 +157,18 @@ const klaar=t=>{volledig(t);schoon(t);[1,2,6].forEach(k=>t.stapBevestig(k));t.re
   ok(!/<details[^>]* open/.test(t.hulpHtml("zfrr")),"de ZFRR-lijst blijft dicht");
 }
 
+// 11. Hercontrole: een onbevestigde stap telt als open punt in dossierPunten, en de schema-3-migratie zet de status van depPct niet bij elke herlaad terug.
+{
+  zetJaar(new RealDate().getFullYear());
+  const v=boot({}); volledig(v.t);
+  Object.assign(v.t.state.stappen.bevestigd,{1:"2026-12-05",2:"2026-12-05",6:"2026-12-05"}); v.t.renderAll();
+  ok(!v.t.dossierPunten().some(p=>p.tekst==="stap nog niet bevestigd"&&p.stap===6),"bevestigde stap 6 is geen open punt");
+  v.t.state.stappen.bevestigd[6]=""; v.t.renderAll();
+  ok(v.t.dossierPunten().some(p=>p.tekst==="stap nog niet bevestigd"&&p.stap===6),"onbevestigde stap 6 is een open punt (dashboard en banner volgen stap 7)");
+  v.t.state.stappen.bevestigd[6]="2026-12-05"; v.t.applyInput("tax","depPct",0); v.t.state.hulp.status["tax.depPct"]="bevestigd"; v.t.renderAll();
+  const opgeslagen=v.store.gitekompas_v1;
+  const w=boot(opgeslagen);
+  ok(w.t.state.hulp.status["tax.depPct"]==="bevestigd","herladen zet de bevestigde status van depPct 0 niet terug op onbekend (schema 4)");
+}
 }finally{globalThis.Date=RealDate;}
 console.log("GîteKompas V18: "+n+" controles geslaagd.");

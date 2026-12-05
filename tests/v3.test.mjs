@@ -29,6 +29,8 @@ const volledig=(t,sociaal="fr")=>{
   Object.assign(t.state.financials,{confirmed:"yes",opexEnergie:1000});
   Object.assign(t.state.marketing,{confirmed:"yes",avgPrice:100,occMid:40,occLow:20,occHigh:60,shareAirbnb:100,shareBooking:0,shareDirect:0,feeAirbnb:10,blockDays:0});
   Object.assign(t.state.tax,{omzetBron:"mid",regime:"micro",omzetVorig:10000,householdScope:"yes",socialMode:"patrimoine"});
+  // Stap 1, 2 en 6 zijn bevestigd: een volledig profiel heeft geen open punten (dossierPunten telt onbevestigde stappen mee).
+  Object.assign(t.state.stappen.bevestigd,{1:"2026-12-05",2:"2026-12-05",6:"2026-12-05"});
 };
 
 // 1. Startjaar (GK-001). Start juli van het huidige jaar = 1 juli t/m 31 december = 31+31+30+31+30+31 = 184 dagen.

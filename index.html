@@ -1919,6 +1919,7 @@
     ctx.open.forEach(r=>{ const n=stapVanRij(r); if(n) p.push({stap:n,tekst:r.naam}); });
     ctx.gate.reasons.forEach(r=>p.push({stap:Object.hasOwn(GATE_STAP,r.code)?GATE_STAP[r.code]:1,tekst:r.text}));
     Object.keys(stapMelding).forEach(n=>p.push({stap:Number(n),tekst:"stap teruggezet"}));
+    [1,2,3,4,5,6].forEach(n=>{ if(!stapKlaar(n,ctx) && !Object.hasOwn(stapMelding,n)) p.push({stap:n,tekst:"stap nog niet bevestigd"}); });
     ["socialMode","zfrrVoorwaarden"].forEach(k=>{ if(Object.hasOwn(resetMeldingen,k)) p.push({stap:6,tekst:"waarde teruggezet"}); });
     return p.sort((a,b)=>a.stap-b.stap);
   }
@@ -2564,7 +2565,7 @@
       }
     }
     if(c.soort) c.activiteit=activiteitUit(c.soort,c.classificatie);
-    if(schema!==3){
+    if(!(schema>=3)){
       OPEX_SLEUTELS.forEach(k=>{ if(!Object.hasOwn(state.financials.opexStatus,k)) state.financials.opexStatus[k]=Number(state.financials[k])>0?"ingevuld":"onbekend"; });
       if(!Number(state.tax.depPct)) zetStatus("tax.depPct","onbekend");
     }
