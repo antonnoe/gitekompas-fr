@@ -408,6 +408,8 @@
       </div>
     </div>
 
+    <div class="alert warn no-print" id="storeNotice" role="status" hidden></div>
+
     <section class="project-dashboard no-print" aria-label="Projectdashboard">
       <h2>Wat wil je bereiken?</h2>
       <p class="muted" style="margin:0">Kies je situatie. Je kunt altijd wisselen, alle ingevulde gegevens blijven behouden.</p>
@@ -657,7 +659,7 @@
 
             <div class="alert" id="budgetSummary" style="margin-top:12px"></div>
             <details class="help">
-              <summary>Fiscale nuance (V1)</summary>
+              <summary>Fiscale nuance</summary>
               <div class="muted">
                 In régime réel kunnen bepaalde investeringen via afschrijving doorwerken. De tool rekent dit alleen indicatief (Tab 4) op basis van de bestaande renovatie- en inrichtingsposten. Aankoopprijs, aankoopkosten en reserve worden niet automatisch fiscaal afgeschreven.
               </div>
@@ -705,7 +707,7 @@
         <!-- TAB 4 -->
         <div id="t4" class="tabpane" role="tabpanel" style="display:none">
           <h2>Tab 4 — Fiscaal (micro vs réel) — indicatief</h2>
-          <p class="muted">V1 werkt met eenvoudige regels en jouw kosteninput. Voor aangifte-zekerheid blijft een accountant leidend.</p>
+          <p class="muted">Deze tool werkt met eenvoudige regels en jouw kosteninput. Voor aangifte-zekerheid blijft een accountant leidend.</p>
 
           <div class="alert warn" id="gate4" style="display:none"></div>
 
@@ -736,6 +738,7 @@
                   <option value="start">Ja, dit is het startjaar</option>
                   <option value="na">Nee, het jaar na het startjaar</option>
                 </select>
+                <div class="alert warn" id="startjaarWarn" style="display:none;margin-top:8px"></div>
               </div>
               <div>
                 <label for="verhuurStatus">Verhuurstatus</label>
@@ -755,7 +758,7 @@
             </div>
 
             <details class="help">
-              <summary>Parameters (V1)</summary>
+              <summary>Parameters</summary>
               <div class="muted">
                 Micro-BIC gebruikt vaste abattements en omzetplafonds per activiteitstype (set in de config).
                 Régime réel gebruikt jouw OPEX-totaal uit Tab 3 (en een optionele indicatieve afschrijving).
@@ -932,8 +935,8 @@
 
         <!-- TAB 7 -->
         <div id="t7" class="tabpane" role="tabpanel" style="display:none">
-          <h2>Tab 7 — Rapport (print/PDF)</h2>
-          <p class="muted">Dit rapport bundelt jouw aannames en uitkomsten. Gebruik “Print / PDF” bovenaan voor een professioneel dossier.</p>
+          <h2 class="no-print">Rapport (print/PDF)</h2>
+          <p class="muted no-print">Dit rapport bundelt jouw aannames en uitkomsten. Gebruik “Print / PDF” bovenaan voor een professioneel dossier.</p>
 
           <div class="report-wrap" id="report">
             <div class="report-head">
@@ -941,8 +944,10 @@
                 <div class="title">GîteKompas FR — Projectrapport</div>
                 <div class="muted" id="reportMeta"></div>
               </div>
-              <div class="pill"><b>Versie</b> <span id="ver">V1</span></div>
+              <div class="pill"><b>Versie</b> <span id="ver">V2-ontwikkeling.3</span></div>
             </div>
+
+            <div id="reportDraft"></div>
 
             <div class="kv" id="reportKV"></div>
 
@@ -1002,10 +1007,25 @@
     const x = Number.isFinite(n) ? n : 0;
     return "€ " + x.toLocaleString("nl-NL",{maximumFractionDigits:0});
   };
+  const SCHEMA = 2; // schemaversie van de opgeslagen toestand (sleutel blijft gitekompas_v1)
   const clamp = (n,min,max)=>Math.max(min,Math.min(max,n));
+  // Leesbare namen voor opgeslagen keuzewaarden (nooit de ruwe waarde tonen).
+  const LABELS = {
+    sociaal:{fr:"Onder Frans stelsel",eea:"Ander EU/EER-stelsel",unknown:"Onbekend (nog te checken)"},
+    jaarrond:{seasonal:"Sterk seizoensgebonden",mixed:"Gemengd",yearround:"Jaarrond"}
+  };
+  const label = (group,key)=>Object.hasOwn(LABELS[group],key)?LABELS[group][key]:"—";
+  // Toegestane waarden per keuzeveld; alles daarbuiten wordt bij het laden genegeerd.
+  const ENUMS = {
+    context:{residentie:["","fr","non"],sociaal:["","fr","eea","unknown"],activiteit:["","meuble_non","meuble_classe","cdh","own_home"],groep8:["no","yes"]},
+    project:{jaarrond:["seasonal","mixed","yearround"],zwembad:["no","yes"],ev:["no","yes"],toeg:["no","yes"],huisdieren:["no","yes"],confirmed:["no","yes"]},
+    financials:{confirmed:["no","yes"]},
+    tax:{regime:["advise","micro","reel"],omzetBron:["","manual","low","mid","high"],socialMode:["","patrimoine","micro","other"],householdScope:["no","yes"],startjaar:["nee","start","na"],status:["lmnp","lmp"],zfrrOk:["no","yes"],zfrrDiensten:["no","yes"],zfrrVoorwaarden:["unknown","yes","no"],zfrrYear:[1,6,7,8,9]},
+    marketing:{confirmed:["no","yes"]}
+  };
   const nowISO = ()=>new Date().toISOString().slice(0,10);
 
-  // --- Config (V1) ---
+  // --- Config ---
   // Micro-BIC, minimumheffing, ZFRR-afbouw en het Peil-label staan in peil-config.js (met bron en datum).
   const MICRO = GK.MICRO;
 
@@ -1219,7 +1239,8 @@
 
   // --- Reset / Print ---
   $("btnReset").addEventListener("click", ()=>{
-    localStorage.removeItem("gitekompas_v1");
+    if(!confirm("Weet je het zeker? Alle ingevulde gegevens in deze browser worden gewist. Dit kan niet ongedaan worden gemaakt.")) return;
+    try{ localStorage.removeItem("gitekompas_v1"); }catch(e){}
     location.reload();
   });
   $("btnPrint").addEventListener("click", ()=>{
@@ -1228,30 +1249,59 @@
   });
 
   // --- Persistence ---
+  let saveFailed=false, migratedNotice=false;
   function save(){
-    try{ localStorage.setItem("gitekompas_v1", JSON.stringify(state)); }catch(e){}
+    try{ localStorage.setItem("gitekompas_v1", JSON.stringify({schema:SCHEMA, ...state})); saveFailed=false; }
+    catch(e){ saveFailed=true; }
+  }
+  // Neemt één opgeslagen waarde alleen over als die bij het type en de toegestane opties past; anders null (negeren).
+  function cleanValue(root,key,v,def){
+    const opts = ENUMS[root] && ENUMS[root][key];
+    if(opts) return opts.includes(v) ? {v} : null;
+    if(def===null) return (v===null || (typeof v==="number" && Number.isFinite(v))) ? {v} : null;
+    if(typeof def==="number") return (typeof v==="number" && Number.isFinite(v)) ? {v} : null;
+    if(typeof def==="boolean") return typeof v==="boolean" ? {v} : null;
+    if(typeof def==="string"){
+      if(typeof v!=="string" || v.length>2000) return null;
+      if(root==="context" && key==="start" && v!=="" && !/^\d{4}-(0[1-9]|1[0-2])$/.test(v)) return null;
+      return {v};
+    }
+    return null;
   }
   function load(){
     try{
       const raw = localStorage.getItem("gitekompas_v1");
       if(!raw) return;
       const s = JSON.parse(raw);
-      if(s && s.context && s.project && s.financials && s.tax && s.marketing){
-        if(["explore","start","operate"].includes(s.journey)) state.journey=s.journey;
-        Object.assign(state.context, s.context);
-        Object.assign(state.project, s.project);
-        Object.assign(state.financials, s.financials);
-        Object.assign(state.tax, s.tax);
-        Object.assign(state.marketing, s.marketing);
-        if(!state.tax.zfrrConfirmedV2) state.tax.zfrrVoorwaarden="unknown";
-        if(!state.context.confirmedAddress || state.context.confirmedAddress!==state.context.adres) clearLocation();
-      }
+      if(!s || typeof s!=="object") return;
+      const roots=["context","project","financials","tax","marketing"];
+      if(!roots.every(r=>s[r] && typeof s[r]==="object" && !Array.isArray(s[r]))) return;
+      if(["explore","start","operate"].includes(s.journey)) state.journey=s.journey;
+      // Alleen bekende sleutels, met gecontroleerde waarden; onbekende sleutels (ook __proto__) worden genegeerd.
+      roots.forEach(r=>{
+        Object.keys(state[r]).forEach(k=>{
+          if(!Object.hasOwn(s[r],k)) return;
+          const c=cleanValue(r,k,s[r][k],state[r][k]);
+          if(c) state[r][k]=c.v;
+        });
+      });
+      if(s.schema!==SCHEMA) migratedNotice=true;
+      if(!state.tax.zfrrConfirmedV2) state.tax.zfrrVoorwaarden="unknown";
+      if(!state.context.confirmedAddress || state.context.confirmedAddress!==state.context.adres) clearLocation();
     }catch(e){}
+  }
+  function renderNotices(){
+    const box=$("storeNotice"), parts=[];
+    if(migratedNotice) parts.push("Je eerdere gegevens zijn geladen; bevestig ze opnieuw. Ze komen uit een eerdere versie van de tool en zijn niet als gecontroleerd overgenomen.");
+    if(saveFailed) parts.push("Opslaan in deze browser is mislukt (bijvoorbeeld privévenster of volle opslag). Je gegevens blijven alleen in dit venster en zijn na sluiten of herladen weg.");
+    box.innerHTML = parts.map(x=>"<strong>Let op:</strong> "+escapeHtml(x)).join("<br>");
+    box.hidden = parts.length===0;
   }
 
   // --- Quality / prerequisites ---
   function hasTab1(){
-    return !!(state.context.residentie && ["fr","eea"].includes(state.context.sociaal) && state.context.activiteit && state.context.start);
+    // "Onbekend" is een geldig, afgerond antwoord; socialCompute() laat de sociale lasten dan "niet vastgesteld".
+    return !!(state.context.residentie && ["fr","eea","unknown"].includes(state.context.sociaal) && state.context.activiteit && state.context.start);
   }
   function hasLocation(){
     return !!(state.context.commune && state.context.insee && state.context.confirmedAddress && state.context.confirmedAddress===state.context.adres);
@@ -1437,6 +1487,26 @@
     const y = Number(m[1]), mo = Number(m[2]);
     return Math.round((Date.UTC(y,11,31) - Date.UTC(y,mo-1,1))/864e5) + 1;
   }
+  // Inkomstenjaar waarmee de tool rekent, afgeleid van het jaarlabel van de parameters ("inkomsten 2026").
+  function inkomstenjaar(){
+    const m = /(\d{4})/.exec(String(GK.MICRO_JAAR||""));
+    return m ? Number(m[1]) : null;
+  }
+  // Startjaar afgeleid uit de startmaand (tab 1) en het inkomstenjaar: "start" (startmaand in het inkomstenjaar),
+  // "na" (het jaar ervoor), "nee" (eerder) of null (geen startmaand, of start na het inkomstenjaar).
+  function afgeleidStartjaar(){
+    const m = /^(\d{4})-(\d{2})$/.exec(String(state.context.start||"")), ij = inkomstenjaar();
+    if(!m || !ij) return null;
+    const y = Number(m[1]);
+    return y===ij ? "start" : y===ij-1 ? "na" : y<ij-1 ? "nee" : null;
+  }
+  // Waarschuwing als het veld "startjaar" (tab 4) en de startmaand (tab 1) elkaar tegenspreken; er wordt niets gewijzigd.
+  function startjaarConflict(){
+    const d = afgeleidStartjaar(), v = state.tax.startjaar;
+    if(!d || d===v) return null;
+    const naam = {start:"het startjaar",na:"het jaar na het startjaar",nee:"een later jaar"};
+    return `Tegenstrijdige invoer: de startmaand ${state.context.start} (tab 1) valt bij inkomsten ${inkomstenjaar()} in ${naam[d]}, maar bij "Is dit het startjaar?" (tab 4) staat ${v==="start"?"Ja, startjaar":v==="na"?"Nee, het jaar na het startjaar":"Nee"}. Er is niets aangepast; controleer beide velden.${d==="start"?" De omzet is wel naar de exploitatiedagen vanaf de startmaand gerekend.":""}`;
+  }
 
   function microAccess(omzet, mp){
     if(!mp) return { allowed:true, uncertain:true, note:"Activiteit ontbreekt; toegang tot micro-BIC niet vastgesteld." };
@@ -1450,14 +1520,20 @@
       }
       const dagen = startjaarDagen();
       const seizoen = state.project.jaarrond === "seasonal";
+      // Een voorspelling (marketingscenario) is al berekend over de exploitatiedagen en wordt nooit nogmaals omgerekend.
+      const voorspelling = ["low","mid","high"].includes(t.omzetBron);
       let omgerekend = null, uitleg;
       if(seizoen){
         uitleg = "Bij een seizoensbedrijf wordt de omzet niet naar een vol jaar omgerekend (BOFiP BOI-BIC-DECLA-10-10-20 § 50).";
+      } else if(voorspelling){
+        uitleg = `De omzet uit het marketingscenario is een voorspelling voor de exploitatiedagen${dagen===null?"":" ("+dagen+" van 365 dagen)"} en wordt niet naar een vol jaar omgerekend. Omrekening naar 365 dagen geldt alleen voor een werkelijke omzet over een deel van het jaar, bij de latere toetsing van de grens.`;
       } else if(dagen === null){
-        uitleg = "Vul in tab 1 de startmaand in; dan rekent de tool de omzet van het startjaar om naar een vol jaar van 365 dagen.";
+        uitleg = "Vul in tab 1 de startmaand in; bij een werkelijke omzet over een deel van het jaar kan de tool die dan omrekenen naar een vol jaar van 365 dagen.";
       } else {
         omgerekend = dagen < 365 ? omzet*365/dagen : omzet;
-        uitleg = `Omgerekend naar een vol jaar (${dagen} van 365 dagen in exploitatie) is de omzet ${fmtEUR(omgerekend)}; dat bedrag telt later als omzet van dit jaar bij de toetsing van de grens van ${fmtEUR(mp.limit)}.`;
+        uitleg = t.omzetBron==="manual"
+          ? `Is de ingevoerde omzet de werkelijke omzet over ${dagen} van 365 dagen in exploitatie, dan is dat omgerekend naar een vol jaar ${fmtEUR(omgerekend)}; dat bedrag telt later bij de toetsing van de grens van ${fmtEUR(mp.limit)}.`
+          : "Omrekening naar 365 dagen gebeurt alleen bij een door jou ingevoerde werkelijke omzet over een deel van het jaar.";
       }
       return { allowed:true, uncertain:false, startjaar:true, omgerekend,
         note:`In het startjaar en het jaar daarna geldt micro-BIC altijd, ongeacht de omzet (art. 50-0, 1 CGI; BOFiP BOI-BIC-DECLA-10-10-20 § 35). ${uitleg}` };
@@ -1593,7 +1669,11 @@
     const m = state.marketing;
     const ownUsePct = clamp(Number(state.project.eigenGebruik||0),0,100);
     const blocked = clamp(Number(m.blockDays||0),0,365);
-    const availableDays = unitCount()*clamp(Math.round(365*(1-ownUsePct/100) - blocked),0,365);
+    const jaarDagen = clamp(Math.round(365*(1-ownUsePct/100) - blocked),0,365);
+    // In het startjaar telt alleen de periode vanaf de startmaand t/m 31 december (exploitatiedagen).
+    const sdagen = afgeleidStartjaar()==="start" ? startjaarDagen() : null;
+    const perEenheid = sdagen!==null && sdagen<365 ? Math.round(jaarDagen*sdagen/365) : jaarDagen;
+    const availableDays = unitCount()*perEenheid;
 
     const avgPrice = Math.max(0, Number(m.avgPrice||0));
     const avgStay = Math.max(1, Number(m.avgStayNights||1));
@@ -1622,6 +1702,7 @@
 
     return {
       availableDays,
+      exploitatieDagen: sdagen,
       sumShares,
       weightedFeePct,
       low: scenario(m.occLow),
@@ -1719,15 +1800,17 @@
     const rev=revenueCompute(), c=cashflowCompute(rev), m=marketingCompute();
     const ready=revenueReady()&&hasTab3();
     const social=socialCompute();
-    const rows=[["Brutoomzet",c.gross],["Kanaalkosten",-c.fees],["Overige jaarlijkse kosten",-c.opex],["Exploitatieoverschot vóór financiering",c.operating],["Aflossing en rente eerste volledige leningjaar",-c.debt],["Cashflow vóór inkomstenbelasting en sociale lasten",c.cash]];
-    if(social.amount!==null){rows.push(["Berekende sociale heffing (indicatief)",-social.amount],["Cashflow na berekende sociale heffing, vóór IR en overige heffingen",c.cash-social.amount]);}
+    const rOk=revenueReady(), kOk=hasTab3(), mOk=marketingReady()&&hasTab2()&&kOk;
+    // Bedragen zonder bevestigde bron tonen "Nog open", zoals het dashboard (geen voorbeeldwaarde als kerncijfer).
+    const rows=[["Brutoomzet",c.gross,rOk],["Kanaalkosten",-c.fees,rOk],["Overige jaarlijkse kosten",-c.opex,kOk],["Exploitatieoverschot vóór financiering",c.operating,ready],["Aflossing en rente eerste volledige leningjaar",-c.debt,kOk],["Cashflow vóór inkomstenbelasting en sociale lasten",c.cash,ready]];
+    if(social.amount!==null){rows.push(["Berekende sociale heffing (indicatief)",-social.amount,true],["Cashflow na berekende sociale heffing, vóór IR en overige heffingen",c.cash-social.amount,ready]);}
     const be=breakEvenCompute();
     const breakEven=be?'<p class="mini"><strong>Break-even (indicatief, vóór heffingen):</strong> '+be.nights+' verkochte eenheidsnachten · '+be.occ.toFixed(1).replace(".",",")+'% bezetting'+(be.possible?'.':' — niet haalbaar binnen beschikbare nachten.')+' Kosten constant; variabele schoonmaakkosten en afronding per verblijf kunnen afwijken.</p>':'<p class="mini">Break-even: eerst marketing en kosten bevestigen.</p>';
     return '<div class="alert '+(ready?'':'warn')+'"><strong>'+escapeHtml(rev.label)+'</strong> · '+(ready?'Bevestigde invoer; uitkomst blijft indicatief.':'Voorbeeld / onvolledige invoer; geen besluit op baseren.')+'</div>'+
-      '<table><tbody>'+rows.map(([k,v])=>'<tr><td>'+escapeHtml(k)+'</td><td class="r">'+fmtEUR(v)+'</td></tr>').join('')+'</tbody></table>'+
+      '<table><tbody>'+rows.map(([k,v,ok])=>'<tr><td>'+escapeHtml(k)+'</td><td class="r">'+(ok?fmtEUR(v):'Nog open')+'</td></tr>').join('')+'</tbody></table>'+
       '<p class="mini"><strong>Netto na alle fiscale en sociale lasten: niet vastgesteld.</strong> Geen investeringsuitgaven, btw-afdracht of wijzigingen in werkkapitaal in deze jaarlijkse kasstroom. Kosten zijn constant in de drie scenario’s; pas ze bij afwijkende bezetting aan.</p>'+
       '<table><thead><tr><th>Marketing-scenario</th><th class="r">Cashflow vóór heffingen</th></tr></thead><tbody>'+
-      [["Conservatief",m.low],["Realistisch",m.mid],["Optimistisch",m.high]].map(([k,s])=>'<tr><td>'+k+'</td><td class="r">'+fmtEUR(cashflowCompute({gross:s.grossTotal,fees:s.channelFees}).cash)+'</td></tr>').join('')+
+      [["Conservatief",m.low],["Realistisch",m.mid],["Optimistisch",m.high]].map(([k,s])=>'<tr><td>'+k+'</td><td class="r">'+(mOk?fmtEUR(cashflowCompute({gross:s.grossTotal,fees:s.channelFees}).cash):'Nog open')+'</td></tr>').join('')+
       '</tbody></table><p class="mini">Marketing-scenario’s zijn '+(marketingReady()&&hasTab2()&&hasTab3()?'bevestigde aannames, geen voorspellingen.':'nog niet volledig bevestigd.')+'</p>'+breakEven;
   }
 
@@ -1747,9 +1830,9 @@
       <h3>Contextkaart</h3>
       <div class="mini">
         <b>Residentie:</b> ${c.residentie==="fr"?"FR-resident":"Niet-resident"}<br>
-        <b>Sociaal stelsel:</b> ${c.sociaal||"—"}<br>
-        <b>Activiteit:</b> ${actLabel}<br>
-        <b>Start:</b> ${c.start||"—"}<br>
+        <b>Sociaal stelsel:</b> ${escapeHtml(label("sociaal",c.sociaal))}<br>
+        <b>Activiteit:</b> ${escapeHtml(actLabel)}<br>
+        <b>Start:</b> ${escapeHtml(c.start||"—")}<br>
         <b>Locatie:</b> ${escapeHtml(loc)}<br>
         <b>Groepsverhuur:</b> ${c.groep8==="yes"?"Ja":"Nee"}
       </div>
@@ -1771,9 +1854,9 @@
     box.innerHTML = `
       <h3>Strategiekaart</h3>
       <div class="mini">
-        <b>Capaciteit:</b> ${p.pax} pax, ${p.kamers} kamers, ${p.badkamers} badkamers<br>
-        <b>Profiel:</b> ${p.jaarrond}<br>
-        <b>Eigen gebruik:</b> ${clamp(Number(p.eigenGebruik||0),0,100)}%<br>
+        <b>Capaciteit:</b> ${escapeHtml(p.pax)} pax, ${escapeHtml(p.kamers)} kamers, ${escapeHtml(p.badkamers)} badkamers<br>
+        <b>Profiel:</b> ${escapeHtml(label("jaarrond",p.jaarrond))}<br>
+        <b>Eigen gebruik:</b> ${escapeHtml(clamp(Number(p.eigenGebruik||0),0,100))}%<br>
       </div>
       ${msg}
       ${p.strategieNote ? `<div class="mini"><b>Notitie:</b> ${escapeHtml(p.strategieNote)}</div>` : ""}
@@ -1905,11 +1988,16 @@
     } else if(t.microAccess.startjaar){
       warnHtml += `<div class="alert ok"><strong>Startjaar:</strong> ${escapeHtml(t.microAccess.note)}</div>`;
     }
+    const sc = startjaarConflict();
+    if(sc) warnHtml += `<div class="alert warn"><strong>Startjaar:</strong> ${escapeHtml(sc)}</div>`;
     if(!inputReady) qualityWarn.push("Bevestig profiel, project, kosten en omzetbron voordat u het resultaat gebruikt.");
     if(qualityWarn.length){
       warnHtml += `<div class="alert warn"><strong>Datakwaliteit:</strong><ul>${qualityWarn.map(x=>`<li>${escapeHtml(x)}</li>`).join("")}</ul></div>`;
     }
 
+    const sw = $("startjaarWarn");
+    sw.innerHTML = sc ? escapeHtml(sc) : "";
+    sw.style.display = sc ? "block" : "none";
     $("socialResult").innerHTML=socialHtml(t);
     $("taxResult").innerHTML = `
       <div class="mini"><b>Activiteit:</b> ${escapeHtml(actLabel)}<br>${escapeHtml(microLine)}<br><b>Micro status:</b> ${escapeHtml(microAllowedTxt)}<br><b>${escapeHtml(zTxt)}</b></div>
@@ -1966,7 +2054,7 @@
     $("mktResult").innerHTML = `
       ${adv}
       <div class="mini">
-        <b>Beschikbare eenheidsnachten:</b> ${r.availableDays} (na eigen gebruik en geblokkeerde dagen)<br>
+        <b>Beschikbare eenheidsnachten:</b> ${r.availableDays} (na eigen gebruik en geblokkeerde dagen${r.exploitatieDagen!==null&&r.exploitatieDagen<365?`; startjaar: alleen de ${r.exploitatieDagen} exploitatiedagen vanaf de startmaand t/m 31 december`:""})<br>
         <b>Prijs per nacht:</b> ${fmtEUR(Number(m.avgPrice||0))} · <b>Gem. verblijf:</b> ${Math.max(1,Number(m.avgStayNights||1))} nachten
       </div>
       <table style="margin-top:10px">
@@ -2050,30 +2138,37 @@
     const loanM = loanMonthlyPayment(Number(f.finLening||0), Number(f.finRente||0), Number(f.finJaren||1));
     const loanY = loanM*12;
 
-    $("reportMeta").textContent = `Datum: ${nowISO()} · Toolversie: ${VERSION}`;
+    $("reportMeta").textContent = `Datum: ${nowISO()}`;
+    $("ver").textContent = VERSION;
+    // Bedragen alleen tonen als de invoer erachter bevestigd is; anders "Nog open" (zelfde logica als het dashboard).
+    const revOk = revenueReady(), costOk = hasTab3(), mktOk = marketingReady() && hasTab2(), taxOk = revOk && costOk;
+    const eur = (ok,v)=> ok ? fmtEUR(v) : "Nog open";
+    $("reportDraft").innerHTML = qualityScore()<100
+      ? `<div class="alert danger"><strong>Voorlopig, onbevestigd.</strong> Dit rapport bevat nog niet alle bevestigde invoer (invoervoortgang ${qualityScore()}/100). Bedragen die nog open staan zijn niet ingevuld; gebruik dit document niet als besluit of als aangifte-onderbouwing.</div>`
+      : "";
 
     const actLabel = MICRO[c.activiteit]?.label || (c.activiteit||"—");
     const loc = (c.commune && c.insee) ? `${c.commune} (INSEE ${c.insee}, dep ${c.dep||"-"})` : "—";
 
     $("reportKV").innerHTML = `
-      <div><b>Profiel</b>${c.residentie==="fr"?"FR-resident":c.residentie==="non"?"Niet-resident":"Niet vastgesteld"} · ${escapeHtml(c.sociaal||"—")}</div>
+      <div><b>Profiel</b>${c.residentie==="fr"?"FR-resident":c.residentie==="non"?"Niet-resident":"Niet vastgesteld"} · Sociaal stelsel: ${escapeHtml(c.sociaal?label("sociaal",c.sociaal):"niet vastgesteld")}</div>
       <div><b>Activiteit</b>${escapeHtml(actLabel)} · Start: ${escapeHtml(c.start||"—")}</div>
       <div><b>Locatie</b>${escapeHtml(loc)}</div>
       <div><b>Capaciteit</b>${unitCount()} verhuureenheid/heden · ${Number(p.pax||0)} personen per eenheid · ${Number(p.kamers||0)} kamers · ${Number(p.badkamers||0)} badkamers</div>
       <div><b>Kenmerken</b>Zwembad: ${p.zwembad==="yes"?"Ja":"Nee"} · Groep≥8: ${c.groep8==="yes"?"Ja":"Nee"} · EV: ${p.ev==="yes"?"Ja":"Nee"}</div>
-      <div><b>Gebruik</b>Eigen gebruik: ${clamp(Number(p.eigenGebruik||0),0,100)}% · Profiel: ${escapeHtml(p.jaarrond||"—")}</div>
+      <div><b>Gebruik</b>Eigen gebruik: ${clamp(Number(p.eigenGebruik||0),0,100)}% · Profiel: ${escapeHtml(label("jaarrond",p.jaarrond))}</div>
     `;
 
     // KPIs
-    const k1 = fmtEUR(tax.omzet);
-    const k2 = fmtEUR(tax.chosenBase);
-    const k3 = `${fmtEUR(opex)} OPEX · ${fmtEUR(capex)} CAPEX`;
+    const k1 = eur(revOk,tax.omzet);
+    const k2 = eur(taxOk,tax.chosenBase);
+    const k3 = costOk ? `${fmtEUR(opex)} OPEX · ${fmtEUR(capex)} CAPEX` : "Nog open";
     $("reportKPIs").innerHTML = `
       <div class="kv">
         <div><b>Omzet (jaar)</b>${k1}</div>
         <div><b>Belastbare basis (gekozen)</b>${k2}</div>
         <div><b>Kosten & investeringen</b>${k3}</div>
-        <div><b>Leninglast (scenario)</b>${fmtEUR(loanM)} / maand (${fmtEUR(loanY)} / jaar)</div>
+        <div><b>Leninglast (scenario)</b>${costOk ? `${fmtEUR(loanM)} / maand (${fmtEUR(loanY)} / jaar)` : "Nog open"}</div>
       </div>
     `;
 
@@ -2088,6 +2183,8 @@
     if(!hasLocation()) miss.push("Locatie (gemeente/INSEE) ontbreekt.");
     const oFilled = [f.opexEnergie,f.opexVerz,f.opexSchoon,f.opexOnderhoud,f.opexCFE].filter(x=>Number(x||0)>0).length;
     if(oFilled===0&&!hasTab3()) miss.push("Kosten lijken leeg en zijn niet bevestigd.");
+    const scw = startjaarConflict();
+    if(scw) miss.push(scw);
     const ass = `
       <div class="alert ${qs>=70?'ok':(qs>=40?'warn':'danger')}">
         <strong>Invoervoortgang (geen betrouwbaarheidsscore):</strong> ${qs}/100
@@ -2102,11 +2199,11 @@
       <table>
         <thead><tr><th>Post</th><th class="r">Bedrag</th></tr></thead>
         <tbody>
-          <tr><td>CAPEX totaal (renovatie/inrichting)</td><td class="r">${fmtEUR(capex)}</td></tr>
-          <tr><td>Startbudget incl. aankoop en reserve</td><td class="r">${fmtEUR(budgetCompute().total)}</td></tr>
-          <tr><td>Financieringstekort (negatief = boven budget)</td><td class="r">${fmtEUR(budgetCompute().gap)}</td></tr>
-          <tr><td>OPEX totaal (jaarlijks)</td><td class="r">${fmtEUR(opex)}</td></tr>
-          <tr><td>Leninglast (jaarlijks, scenario)</td><td class="r">${fmtEUR(loanY)}</td></tr>
+          <tr><td>CAPEX totaal (renovatie/inrichting)</td><td class="r">${eur(costOk,capex)}</td></tr>
+          <tr><td>Startbudget incl. aankoop en reserve</td><td class="r">${eur(costOk,budgetCompute().total)}</td></tr>
+          <tr><td>Financieringstekort (negatief = boven budget)</td><td class="r">${eur(costOk,budgetCompute().gap)}</td></tr>
+          <tr><td>OPEX totaal (jaarlijks)</td><td class="r">${eur(costOk,opex)}</td></tr>
+          <tr><td>Leninglast (jaarlijks, scenario)</td><td class="r">${eur(costOk,loanY)}</td></tr>
         </tbody>
       </table>
       ${p.strategieNote ? `<div class="mini" style="margin-top:8px"><b>Projectnotitie:</b> ${escapeHtml(p.strategieNote)}</div>` : ""}
@@ -2114,27 +2211,27 @@
 
     // Tax
     const microLine = tax.mp ? `Micro: abattement ${(tax.mp.abatt*100).toFixed(0)}% · grens ${fmtEUR(tax.mp.limit)} (${GK.MICRO_JAAR})${tax.mp.aanname ? ". Aanname: verhuur van de eigen woning rekent met het tarief voor een niet-geclassificeerd meublé" : ""}` : "Micro parameters: —";
-    const zLine = tax.zP>0 ? `ZFRR toegepast: ${(tax.zP*100).toFixed(0)}% vrijstelling (bedrag ${fmtEUR(tax.zExemptAmt)} op real-basis vóór vrijstelling).${(tax.zP>0 && tax.zP<1) ? " Afbouw 75, 50 en 25 procent volgens art. 44 quindecies A, I E CGI." : ""}` : "ZFRR: niet toegepast.";
+    const zLine = !taxOk ? "ZFRR: Nog open." : tax.zP>0 ? `ZFRR toegepast: ${(tax.zP*100).toFixed(0)}% vrijstelling (bedrag ${fmtEUR(tax.zExemptAmt)} op real-basis vóór vrijstelling).${(tax.zP>0 && tax.zP<1) ? " Afbouw 75, 50 en 25 procent volgens art. 44 quindecies A, I E CGI." : ""}` : "ZFRR: niet toegepast.";
     $("reportTax").innerHTML = `
       <div class="alert warn">${socialHtml(tax)}</div>
       <div class="mini">
-        <b>Vergelijking belastbare grondslag (geen definitief advies):</b> ${tax.advice.recommended==="micro"?"Micro-BIC":"Régime réel"} · <span class="muted">${escapeHtml(tax.advice.reason)}</span><br>
-        <b>Gekozen regime:</b> ${tax.chosen==="micro"?"Micro-BIC":"Régime réel"}<br>
+        <b>Vergelijking belastbare grondslag (geen definitief advies):</b> ${taxOk?(tax.advice.recommended==="micro"?"Micro-BIC":"Régime réel"):"Nog open"} · <span class="muted">${escapeHtml(taxOk?tax.advice.reason:"Nog open: bevestig eerst kosten en omzetbron.")}</span><br>
+        <b>Gekozen regime:</b> ${taxOk?(tax.chosen==="micro"?"Micro-BIC":"Régime réel"):"Nog open"}<br>
         ${escapeHtml(microLine)}<br>
         ${escapeHtml(zLine)}
       </div>
       <table style="margin-top:10px">
         <thead><tr><th>Basis</th><th class="r">Bedrag</th></tr></thead>
         <tbody>
-          <tr><td>Micro-BIC belastbare basis</td><td class="r">${fmtEUR(tax.microBase)}</td></tr>
-          <tr><td>Régime réel basis vóór ZFRR</td><td class="r">${fmtEUR(tax.realBaseRaw)}</td></tr>
-          <tr><td>Régime réel basis na ZFRR</td><td class="r">${fmtEUR(tax.realBase)}</td></tr>
-          <tr><td><b>Belastbare basis (gekozen)</b></td><td class="r"><b>${fmtEUR(tax.chosenBase)}</b></td></tr>
+          <tr><td>Micro-BIC belastbare basis</td><td class="r">${eur(revOk,tax.microBase)}</td></tr>
+          <tr><td>Régime réel basis vóór ZFRR</td><td class="r">${eur(taxOk,tax.realBaseRaw)}</td></tr>
+          <tr><td>Régime réel basis na ZFRR</td><td class="r">${eur(taxOk,tax.realBase)}</td></tr>
+          <tr><td><b>Belastbare basis (gekozen)</b></td><td class="r"><b>${eur(taxOk,tax.chosenBase)}</b></td></tr>
         </tbody>
       </table>
-      ${tax.rc.depCarry>0 ? `<div class="mini" style="margin-top:8px"><b>Afschrijving die doorschuift:</b> ${fmtEUR(tax.rc.depCarry)} gaat niet verloren, maar schuift door naar volgende jaren (art. 39 C, II, 3 CGI).</div>` : ""}
+      ${taxOk && tax.rc.depCarry>0 ? `<div class="mini" style="margin-top:8px"><b>Afschrijving die doorschuift:</b> ${fmtEUR(tax.rc.depCarry)} gaat niet verloren, maar schuift door naar volgende jaren (art. 39 C, II, 3 CGI).</div>` : ""}
       ${tax.microAccess.note ? `<div class="mini" style="margin-top:8px"><b>Micro-grens:</b> ${escapeHtml(tax.microAccess.note)}</div>` : ""}
-      ${(c.residentie==="non") ? `<div class="mini" style="margin-top:8px"><b>Niet-resident, minimumheffing (art. 197 A CGI):</b> ${fmtEUR(tax.minTax.amount)}. ${minTaxUitleg(tax.minTax)}</div>` : ""}
+      ${(c.residentie==="non") ? `<div class="mini" style="margin-top:8px"><b>Niet-resident, minimumheffing (art. 197 A CGI):</b> ${eur(taxOk,tax.minTax.amount)}. ${minTaxUitleg(tax.minTax)}</div>` : ""}
     `;
 
     // Marketing
@@ -2145,7 +2242,7 @@
     ];
     $("reportMkt").innerHTML = `
       <div class="mini">
-        <b>Beschikbare eenheidsnachten:</b> ${mkt.availableDays} · <b>Gewogen kanaalfee:</b> ${(mkt.weightedFeePct*100).toFixed(1)}% · <b>Prijs/nacht:</b> ${fmtEUR(Number(state.marketing.avgPrice||0))}
+        <b>Beschikbare eenheidsnachten:</b> ${mktOk?mkt.availableDays:"Nog open"} · <b>Gewogen kanaalfee:</b> ${mktOk?(mkt.weightedFeePct*100).toFixed(1)+"%":"Nog open"} · <b>Prijs/nacht:</b> ${eur(mktOk,Number(state.marketing.avgPrice||0))}
       </div>
       <table style="margin-top:10px">
         <thead><tr><th>Scenario</th><th class="r">Omzet</th><th class="r">Kanaalkosten</th><th class="r">Netto na fees</th></tr></thead>
@@ -2153,9 +2250,9 @@
           ${mkRows.map(r=>`
             <tr>
               <td>${r.n}</td>
-              <td class="r">${fmtEUR(r.grossTotal)}</td>
-              <td class="r">- ${fmtEUR(r.channelFees)}</td>
-              <td class="r"><b>${fmtEUR(r.netAfterFees)}</b></td>
+              <td class="r">${eur(mktOk,r.grossTotal)}</td>
+              <td class="r">${mktOk?"- "+fmtEUR(r.channelFees):"Nog open"}</td>
+              <td class="r"><b>${eur(mktOk,r.netAfterFees)}</b></td>
             </tr>`).join("")}
         </tbody>
       </table>
@@ -2220,6 +2317,7 @@
     renderReport();
     renderSide();
     renderDashboard();
+    renderNotices();
   }
 
   function syncInputsFromState(){
@@ -2288,7 +2386,7 @@
   }
 
   function escapeHtml(s){
-    return String(s||"").replace(/[&<>"']/g, (m)=>({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;" }[m]));
+    return String(s===null||s===undefined?"":s).replace(/[&<>"']/g, (m)=>({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;" }[m]));
   }
 
   // --- Init ---
