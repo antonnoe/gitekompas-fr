@@ -446,24 +446,30 @@ try {
     ok(await px.locator("#hulp-zfrr details").count() === 1 && !(await px.locator("#hulp-zfrr details").evaluate(d => d.open)), "ZFRR-lijst is native details en standaard dicht" + tag);
     ok((await px.locator("#hulp-zfrr-uitkomst").getAttribute("role")) === "status" && (await px.locator("#hulp-zfrr-uitkomst").getAttribute("aria-live")) === "polite", "uitkomst van de ZFRR-lijst is role=status met aria-live" + tag);
     await px.focus("#hulp-zfrr summary"); await px.keyboard.press("Enter"); await px.keyboard.press("Tab");
-    ok((await focusKey()) === "zfrr.z1.ja", "Tab gaat naar het eerste keuzerondje van de ZFRR-lijst" + tag);
+    // Pakket 4: eerst de regel Let op, twee regelingen met een link naar het artikel (nieuw tabblad, rel=noopener), dan de eerste voorwaarde.
+    ok(await px.evaluate(() => { const a = document.activeElement; return a.tagName === "A" && a.rel.includes("noopener") && a.target === "_blank" && a.href === "https://infofrankrijk.com/belastingvoordelen-voor-ondernemers-in-franse-plattelandszones-zfrr/" && a.title === "Artikel over de sociale vrijstelling bij aanwerving"; }), "Tab gaat eerst naar de link over de sociale vrijstelling bij aanwerving (rel=noopener, nieuw tabblad)" + tag);
+    ok((await px.locator("#hulp-zfrr").innerText()).includes("Let op, twee regelingen"), "regel Let op, twee regelingen staat in de ZFRR-lijst" + tag);
+    ok(await px.locator('#hulp-zfrr [data-hulp-act="wis"]').count() === 0, "Wis mijn antwoorden staat er niet zolang er geen antwoorden zijn" + tag);
+    await px.keyboard.press("Tab");
+    ok((await focusKey()) === "zfrr.z1.ja", "Tab gaat daarna naar het eerste keuzerondje van de ZFRR-lijst" + tag);
     const lijst = await px.locator("#hulp-zfrr").innerText();
     ok(lijst.includes("Waarom:") && lijst.includes("Zo controleer je dit:") && lijst.includes("Bron:") && lijst.includes("minder dan 11 werknemers") && lijst.includes("gelezen 4 december 2026"), "per voorwaarde waarom, controle en bron met datum; getal via token" + tag);
     ok(await px.locator("#hulp-zfrr fieldset").count() === 8 && await px.locator("#hulp-zfrr legend").count() === 8, "acht voorwaarden, elk een fieldset met legend" + tag);
     await px.keyboard.press("Space");
     ok(await px.locator('[data-hulp-focus="zfrr.z1.ja"]').isChecked() && (await focusKey()) === "zfrr.z1.ja", "Spatie kiest Ja en de focus blijft staan" + tag);
+    ok((await px.locator("#zfrrAfleiding").innerText()).includes("Nog onbekend") && (await px.locator("#zfrrVoorwaarden").inputValue()) === "unknown", "één Ja is niet genoeg: voorwaarden blijven Nog onbekend" + tag);
     await px.check('[data-hulp-focus="zfrr.z2.nee"]');
     let zt = await uit("hulp-zfrr-uitkomst");
     ok(zt.includes("geen ZFRR-vrijstelling") && zt.includes("Wat de tool nu toepast"), "een Nee zet ZFRR uit: " + zt.slice(0, 80) + tag);
-    ok((await px.locator("#zfrrVoorwaarden").inputValue()) === "unknown", "de lijst wijzigt het veld niet zonder klik" + tag);
-    await px.click('#hulp-zfrr [data-hulp-act="gebruik"]');
-    ok((await px.locator("#zfrrVoorwaarden").inputValue()) === "no" && (await px.locator("label[for=zfrrVoorwaarden]").innerText()).includes("Door gebruiker bevestigd"), "Gebruik dit zet Nee met statuslabel" + tag);
-    await heropen(px, "zfrr");
+    ok(await px.locator('#hulp-zfrr [data-hulp-act="gebruik"]').count() === 0, "geen knop Gebruik dit: de antwoorden zijn zelf de invoer" + tag);
+    ok((await px.locator("#zfrrVoorwaarden").inputValue()) === "no" && (await px.locator("#zfrrAfleiding").innerText()).includes("niet aan alle voorwaarden voldaan") && (await px.locator("#zfrrAfleiding").innerText()).includes("Door gebruiker bevestigd"), "het antwoord Nee zet de voorwaarden direct op Nee met statuslabel" + tag);
+    ok(!(await px.locator("#zfrrVoorwaarden").isVisible()) && !(await px.locator("#zfrrDiensten").isVisible()), "de afgeleide velden zijn geen tweede invoerplek (verborgen)" + tag);
+    ok(await px.locator('#hulp-zfrr [data-hulp-act="wis"]').count() === 1, "Wis mijn antwoorden verschijnt zodra er antwoorden zijn" + tag);
     await px.check('[data-hulp-focus="zfrr.z2.weet_niet"]');
     zt = await uit("hulp-zfrr-uitkomst");
     ok(zt.includes("past de tool de vrijstelling niet toe") && zt.includes("rescrit"), "Weet ik niet: geen vrijstelling, verwijzing naar rescrit" + tag);
-    await px.click('#hulp-zfrr [data-hulp-act="gebruik"]');
-    ok((await px.locator("#zfrrVoorwaarden").inputValue()) === "unknown" && (await px.locator("label[for=zfrrVoorwaarden]").innerText()).includes("Nog onbekend"), "Weet ik niet: Gebruik dit zet unknown, status Nog onbekend" + tag);
+    ok((await px.locator("#zfrrVoorwaarden").inputValue()) === "unknown" && (await px.locator("#zfrrAfleiding").innerText()).includes("Nog onbekend"), "Weet ik niet: direct unknown, status Nog onbekend" + tag);
+    ok((await px.locator("#hulp-zfrr-uitkomst").innerText()).includes("Je gegevens zijn bijgewerkt"), "de live-regio meldt dat de gegevens zijn bijgewerkt" + tag);
     await heropen(px, "zfrr");
     const zmaat = await px.evaluate(() => document.querySelector("#hulp-zfrr .opt").getBoundingClientRect().height);
     ok(zmaat >= 44, "keuzerondjes van de ZFRR-lijst minstens 44 px hoog" + tag);
@@ -625,7 +631,7 @@ try {
     ok(await px.locator('[data-hulp-regel]').count() > 0, `${w}px: ervaren ziet een compacte regel bij een open beslissing`);
     await gaNaarStap(px, 0);
     await px.locator("#hulpModus").focus(); await px.keyboard.press("Space");
-    ok((await px.locator("details.hulp").count()) === 0 && (await px.evaluate(k => JSON.parse(localStorage.getItem(k)).hulp.modus, KEY)) === "uit", `${w}px: begeleiding uit verbergt alle keuzehulpen en bewaart de modus`);
+    ok((await px.locator("details.hulp").count()) === 1 && (await px.locator("#hulp-zfrr details.hulp").count()) === 1 && (await px.evaluate(k => JSON.parse(localStorage.getItem(k)).hulp.modus, KEY)) === "uit", `${w}px: begeleiding uit verbergt alle keuzehulpen behalve de ZFRR-controlelijst (die is zelf de invoer) en bewaart de modus`);
     // Pakket 3: begeleiding uit verbergt alleen de uitleg, nooit het veld; de antwoorden in het geheugen blijven staan.
     await gaNaarStap(px, 1);
     ok(await px.locator("#residentie").isVisible() && await px.locator("#sociaal").isVisible(), `${w}px: begeleiding uit: de velden zelf blijven zichtbaar`);
@@ -757,7 +763,7 @@ try {
     await px.selectOption("#btwBasis", "onbekend");
     await gaNaarStap(px, 0);
     await px.locator("#hulpModus").focus(); await px.keyboard.press("Space");
-    ok((await px.locator("details.hulp").count()) === 0 && await px.locator("#btwBasis").count() === 1, "btw-scenario: begeleiding uit, uitleg onzichtbaar, het veld blijft");
+    ok((await px.locator("details.hulp").count()) === 1 && (await px.locator("#hulp-btw details").count()) === 0 && await px.locator("#btwBasis").count() === 1, "btw-scenario: begeleiding uit, uitleg onzichtbaar (alleen de ZFRR-invoerlijst blijft), het veld blijft");
     const reden = "niet bekend of prijzen en omzet incl. of excl. btw zijn";
     const poortTekst = async () => { await gaNaarStap(px, 6); const x = await px.locator("#stap-6").innerText(); await gaNaarStap(px, 5); return x; };
     ok((await poortTekst()).includes(reden), "btw-scenario: poort dicht door Dat weet ik nog niet in het veld");
