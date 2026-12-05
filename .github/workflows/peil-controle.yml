@@ -44,6 +44,8 @@ jobs:
         run: node tests/v12.test.mjs
       - name: V14 regressiecontroles (hulpen dicht, zijstap, startantwoord, meldingen bij reset, startjaarknop, open beslissingen)
         run: node tests/v14.test.mjs
+      - name: Stappen (bedragen byte-identiek aan de momentopname, schil en navigatie)
+        run: node tests/stappen.test.mjs
       - name: Playwright installeren (Chromium)
         run: |
           npm install --no-save playwright@1.63.0

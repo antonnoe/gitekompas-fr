@@ -14,7 +14,7 @@ if(!script.includes(init))throw Error("test hook missing");
 const FIXTURE=new URL("./fixtures/bedragen-38ea2a0.json",import.meta.url);
 const SCHRIJF=process.argv.includes("--schrijf");
 // De stapfuncties bestaan pas vanaf pakket 1; in de momentopname-stand (38ea2a0) worden ze genegeerd.
-const STAPNAMEN=["STAPPEN","VELD_STAP","stapStatus","toonStap","gaNaarStap","TAB_NAAR_STAP","stapVanHash","huidigeStap","setTab","stapRegels"];
+const STAPNAMEN=["STAPPEN","VELD_STAP","HULP_STAP","stapStatus","toonStap","TAB_NAAR_STAP","stapVanHash","huidigeStap","setTab"];
 const expose=script.replace(init,init+'\n  window.test={state,renderAll,applyInput,taxCompute,socialCompute,marketingCompute,cashflowCompute,revenueCompute,fiscalGate,regimeVergelijking,besluitRegels};\n'+STAPNAMEN.map(x=>'  try{window.test.'+x+'='+x+';}catch(e){}').join("\n"));
 
 const RealDate=Date;
@@ -135,6 +135,51 @@ try{
   const poorten=ruw.map(x=>JSON.parse(x).kern.poort);
   ok(poorten.filter(x=>x==="open").length>=20&&poorten.filter(x=>x!=="open").length>=20,"momentopname bevat open en dichte fiscale poorten: "+poorten.filter(x=>x==="open").length+" open");
   ok(new Set(poorten.flatMap(x=>x.split("+"))).size>=5,"momentopname bevat meerdere poortredenen");
+}
+
+// 2. De schil: STAPPEN is de enige bron voor secties, veld-ids, hulpen en koppen (pakket 1).
+{
+  const {t,el}=boot();
+  const S=t.STAPPEN;
+  ok(Array.isArray(S)&&S.length===8&&S.every((x,i)=>x.nr===i&&x.naam&&(i===0||(x.regel&&x.doel))),"STAPPEN: stap 0 tot en met 7, elk met naam (stap 1 tot 7 ook regel en doel)");
+  ok(html.split(/<section id="stap-\d" class="stap"/).length===9,"acht stapsecties in de pagina");
+  const sectie=nr=>{const i=html.indexOf('<section id="stap-'+nr+'" class="stap"');const j=nr<7?html.indexOf('<section id="stap-'+(nr+1)+'" class="stap"'):html.indexOf("</main>");return html.slice(i,j)};
+  for(const x of S){
+    const d=sectie(x.nr);
+    ok(new RegExp('<h1 id="stap-'+x.nr+'-kop"[^>]*tabindex="-1"').test(d),"stap "+x.nr+": h1 met focusdoel (tabindex -1)");
+    ok(d.includes('aria-labelledby="stap-'+x.nr+'-kop"'),"stap "+x.nr+": sectie benoemd door de h1");
+    ok(x.nr===0?!/ hidden$/.test(d.split(">")[0]):/ hidden$/.test(d.split(">")[0]),"stap "+x.nr+": alleen het voorblad staat standaard open");
+    for(const q of x.vragen||[]){
+      for(const id of q.veldIds)ok(d.includes('id="'+id+'"'),"stap "+x.nr+": veld "+id+" staat in de sectie");
+      for(const h of q.hulpen||[]){ok(d.includes('id="hulp-'+h+'"')&&d.includes('id="hulp-'+h+'-uitkomst"'),"stap "+x.nr+": hulp "+h+" met uitkomstvlak staat in de sectie");ok(t.HULP_STAP[h]===x.nr,"HULP_STAP."+h+" volgt STAPPEN");}
+    }
+    for(const id of x.extra||[])ok(d.includes('id="'+id+'"'),"stap "+x.nr+": extra element "+id);
+  }
+  // Elk formulierveld hoort bij precies één stap, en staat daar ook.
+  const velden=[...html.matchAll(/<(?:input|select|textarea)\b[^>]*\bid="([^"]+)"/g)].map(m=>m[1]).filter(id=>!/^(opexSt|opexBs)-/.test(id)&&id!=="hulpModus");
+  for(const id of velden){ok(Object.hasOwn(t.VELD_STAP,id),"VELD_STAP dekt "+id);ok(sectie(t.VELD_STAP[id]).includes('id="'+id+'"'),"veld "+id+" staat in stap "+t.VELD_STAP[id]);}
+  // Oude tabs zijn aliassen voor stappen.
+  ok(Object.keys(t.TAB_NAAR_STAP).join()==="t1,t2,t3,t4,t5,t6,t7"&&Object.values(t.TAB_NAAR_STAP).every(n=>n>=1&&n<=7),"TAB_NAAR_STAP: t1 tot en met t7 naar een stap van 1 tot 7");
+  ok(typeof t.setTab==="function","setTab bestaat nog als alias");
+  // Hash: één helper; stap-hash, veld-id, onbekend.
+  ok(t.stapVanHash("#stap-0")===0&&t.stapVanHash("#stap-7")===7&&t.stapVanHash("stap-3")===3,"stapVanHash: #stap-N");
+  ok(t.stapVanHash("#stap-8")===null&&t.stapVanHash("#onzin")===null&&t.stapVanHash("")===null&&t.stapVanHash(undefined)===null,"stapVanHash: onbekend geeft null");
+  ok(t.stapVanHash("#regime")===t.VELD_STAP.regime&&t.stapVanHash("#btwBasis")===5,"stapVanHash: veld-id wijst naar de stap van het veld");
+  // Eén statusfunctie voor de navigatie.
+  const nav=el("navList").innerHTML;
+  ok((nav.match(/data-stap="\d"/g)||[]).length===8&&(nav.match(/aria-current="step"/g)||[]).length===1,"navigatie: acht knoppen, één aria-current=step");
+  const k0=t.stapStatus(0);
+  ok(k0.k==="huidig"&&k0.ico==="►","stapStatus: het voorblad is de huidige stap bij een lege start");
+  ok([1,2,3,4,5,6].every(i=>t.stapStatus(i).k==="nog"&&t.stapStatus(i).ico==="○")&&t.stapStatus(7).k==="nog","stapStatus: lege toestand geeft overal Nog niet begonnen");
+}
+{
+  // Een volledig bevestigd profiel met open poort: elke stap 1 tot en met 6 is klaar of heeft een melding, en stap 7 is compleet.
+  const i=profielen().findIndex((p,x)=>{const {t}=boot();pas(t,p);return t.fiscalGate().ok});
+  ok(i>=0,"er is een profiel met open poort");
+  const {t}=boot();pas(t,profielen()[i]);
+  const kinds=[1,2,3,4,5,6,7].map(n=>t.stapStatus(n));
+  ok(kinds.every(x=>["klaar","open","huidig"].includes(x.k)&&["✓","!","►"].includes(x.ico)),"stapStatus: bevestigd profiel geeft ✓ of ! per stap: "+JSON.stringify(kinds.map(x=>x.k)));
+  ok(kinds.slice(0,6).filter(x=>x.k==="klaar").length>=3,"stapStatus: minstens drie stappen klaar bij een bevestigd profiel");
 }
 console.log("GîteKompas stappen: "+n+" controles geslaagd.");
 }finally{globalThis.Date=RealDate;}
