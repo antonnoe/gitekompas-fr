@@ -145,7 +145,7 @@ const scenario=(startjaar,start=`${cur+1}-07`)=>{
 {
   const a=boot({});a.t.renderAll();
   has(sec(a.el("report").innerHTML,"reportDraft"),"Voorlopig, onbevestigd","lege sessie: Voorlopig, onbevestigd");
-  const b=boot({});volledig(b.t);b.t.renderAll();
+  const b=boot({});volledig(b.t);Object.assign(b.t.state.context,{soort:"meuble",classificatie:"geclassificeerd"});b.t.state.hulp.status["context.soort"]="bevestigd";b.t.state.hulp.status["context.classificatie"]="bevestigd";b.t.state.hulp.status["tax.depPct"]="bevestigd";b.t.state.marketing.prijsBron="aanname";b.t.state.marketing.bezettingBron="aanname";b.t.state.hulp.status["marketing.prijsBron"]="aanname";b.t.state.hulp.status["marketing.bezettingBron"]="aanname";b.t.renderAll(); // V18: geen open beslissingen meer
   ok(b.t.qualityScore()===100,"volledige invoer 100 punten");
   ok(!sec(b.el("report").innerHTML,"reportDraft").includes("Voorlopig, onbevestigd"),"bij 100 geen Voorlopig-banner");
   has(strip(sec(b.el("report").innerHTML,"reportDraft")),"Alle invoer bevestigd; de uitkomst blijft indicatief: sociale lasten, inkomstenbelasting en btw zijn niet (volledig) vastgesteld.","neutrale regel bij 100");

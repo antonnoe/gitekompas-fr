@@ -97,7 +97,7 @@ const volledig=(t,sociaal="fr")=>{
   ok(!/\b(mixed|seasonal|yearround|eea)\b/.test(kv),"geen ruwe enumwaarden in het rapport");
   ok(kv.includes("Ander EU/EER-stelsel")&&kv.includes("Gemengd"),"leesbare Nederlandse waarden");
   // Volledige invoer: omzet 365 x 40% = 146 nachten x 100 = 14.600; geen voorlopig-regel.
-  const v=boot({});volledig(v.t);v.t.renderAll();
+  const v=boot({});volledig(v.t);Object.assign(v.t.state.context,{soort:"meuble",classificatie:"geclassificeerd"});v.t.state.hulp.status["context.soort"]="bevestigd";v.t.state.hulp.status["context.classificatie"]="bevestigd";v.t.state.hulp.status["tax.depPct"]="bevestigd";v.t.state.marketing.prijsBron="aanname";v.t.state.marketing.bezettingBron="aanname";v.t.state.hulp.status["marketing.prijsBron"]="aanname";v.t.state.hulp.status["marketing.bezettingBron"]="aanname";v.t.renderAll(); // V18: de banner Alle invoer bevestigd vraagt ook dat er geen open beslissingen zijn
   ok(!sec(v.el("report").innerHTML,"reportDraft").includes("Voorlopig, onbevestigd"),"geen voorlopig-regel bij 100 punten");ok(sec(v.el("report").innerHTML,"reportDraft").includes("Alle invoer bevestigd")&&sec(v.el("report").innerHTML,"reportDraft").includes("blijft indicatief"),"neutrale regel bij 100 punten");
   ok(sec(v.el("report").innerHTML,"reportKPIs").includes("14.600"),"bevestigde omzet wel als kerncijfer");
 }

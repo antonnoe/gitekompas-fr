@@ -1907,12 +1907,27 @@
   function stapVanRij(r){ return Number.isInteger(r.stap) ? r.stap : null; }
   function stapCtx(){ const regels=besluitRegels(); return {regels,open:besluitOpen(regels),gate:fiscalGate()}; }
   // De enige functie voor de status van een stap: ► huidig, ✓ bevestigd zonder open beslissing, ! open beslissing, melding of gate-reden, ○ nog niet bevestigd. Het icoon is niet het enige teken: er staat altijd een tekstlabel naast.
+  // Alle open punten van het dossier: open beslissingen, redenen van de fiscale poort en teruggezette stappen of waarden. Stap 7, het dashboard en de dossierbanner lezen alleen deze functie.
+  function dossierPunten(ctx){
+    ctx=ctx||stapCtx();
+    const p=[];
+    ctx.open.forEach(r=>{ const n=stapVanRij(r); if(n) p.push({stap:n,tekst:r.naam}); });
+    ctx.gate.reasons.forEach(r=>p.push({stap:Object.hasOwn(GATE_STAP,r.code)?GATE_STAP[r.code]:1,tekst:r.text}));
+    Object.keys(stapMelding).forEach(n=>p.push({stap:Number(n),tekst:"stap teruggezet"}));
+    ["socialMode","zfrrVoorwaarden"].forEach(k=>{ if(Object.hasOwn(resetMeldingen,k)) p.push({stap:6,tekst:"waarde teruggezet"}); });
+    return p.sort((a,b)=>a.stap-b.stap);
+  }
+  function dossierOpenHtml(punten){
+    const stappen=[...new Set(punten.map(x=>x.stap))];
+    return `<strong data-dossier-open="1">Dossier: nog niet volledig, ${punten.length} open ${punten.length===1?"punt":"punten"}.</strong> Ga naar: `+stappen.map(n=>`<button type="button" class="btn" data-ga-stap="${n}" data-ga-hulp="" data-ga-veld="">Stap ${n}</button>`).join(" ");
+  }
   function stapStatus(n,ctx){
     ctx=ctx||stapCtx();
     if(n===huidig) return {k:"huidig",ico:"►",t:"huidig"};
     if(n===0) return {k:"klaar",ico:"✓",t:"gelezen"};
     if(n===7){
-      return [1,2,3,4,5,6].every(i=>stapKlaar(i,ctx)) ? {k:"klaar",ico:"✓",t:"compleet"} : {k:"nog",ico:"○",t:"nog niet compleet"};
+      if(![1,2,3,4,5,6].every(i=>stapKlaar(i,ctx))) return {k:"nog",ico:"○",t:"nog niet compleet"};
+      return dossierPunten(ctx).length ? {k:"open",ico:"!",t:"nog niet volledig"} : {k:"klaar",ico:"✓",t:"compleet"};
     }
     if(Object.hasOwn(stapMelding,n)) return {k:"open",ico:"!",t:"teruggezet, controleer"};
     const klaar=stapKlaar(n,ctx), begonnen=stapBevestigd(n)||stapBegonnen(n);
@@ -3201,12 +3216,13 @@
     n.push("Netto na alle heffingen is niet vastgesteld.");
     $("dashNote").textContent=n.join(" ");
     $("hulpModus").checked=state.hulp.modus==="uit";
-    $("dashOpen").innerHTML=besluitDashHtml(besluitRegels());
+    const dctx=stapCtx(), punten=dossierPunten(dctx);
+    $("dashOpen").innerHTML=besluitDashHtml(dctx.regels,punten);
     const c=state.context;
     const needs={1:!stapBevestigd(1)||!(c.residentie&&["fr","eea","unknown"].includes(c.sociaal)),2:!stapBevestigd(2)||!(c.activiteit&&c.start)||!hasLocation(),3:!hasTab2(),4:!hasTab3(),5:!marketingReady()||!revenueReady(),6:!stapBevestigd(6)||state.tax.socialMode===""};
     const orders={explore:[1,2,3,5,4,6],start:[1,2,3,4,5,6],operate:[1,2,4,3,5,6]};
     const copy={1:"Leg je fiscale residentie en sociaal stelsel vast.",2:"Leg het type activiteit, de locatie en de start vast.",3:"Bevestig capaciteit, eigen gebruik en positionering.",4:"Maak je begroting en controleer alle kosten.",5:"Controleer prijzen, bezetting en kanalen en kies een omzetbron.",6:"Controleer het fiscale en sociale regime.",7:"Bekijk je dossier."};
-    nextStap=(orders[state.journey]||orders.explore).find(k=>needs[k])||7;
+    nextStap=(orders[state.journey]||orders.explore).find(k=>needs[k])||(punten.length?punten[0].stap:7);
     $("dashNext").textContent=(state.journey?"Aanbevolen volgende stap: ":"Kies hierboven je situatie of begin bij stap 1. ")+copy[nextStap];
     $("dashGo").textContent=nextStap===7?"Open het dossier (stap 7)":"Ga verder met stap "+nextStap;
   }
@@ -3517,9 +3533,9 @@
   }
   // De open beslissingen staan in stapvolgorde (stap 1 eerst), per stap onder een kleine kop, en elke rij noemt de stap.
   const stapLabel = n=>"Stap "+n+": "+STAPPEN[n].naam;
-  function besluitDashHtml(rijen){
+  function besluitDashHtml(rijen,punten){
     const open=besluitOpen(rijen);
-    if(!open.length) return `<strong>Open beslissingen:</strong> geen onbekende of voorgenomen beslissingen.`;
+    if(!open.length) return punten&&punten.length ? dossierOpenHtml(punten) : `<strong>Open beslissingen:</strong> geen onbekende of voorgenomen beslissingen.`;
     const groepen=STAPPEN.filter(s=>s.nr>0).map(s=>[s.nr,open.filter(r=>r.stap===s.nr)]).filter(g=>g[1].length);
     return `<strong>Open beslissingen (${open.length}):</strong>`+groepen.map(([n,rs])=>`<h3 class="dash-stapkop">${escapeHtml(stapLabel(n))}</h3><ul class="dash-open">`+rs.map(r=>`<li data-besluit="${escapeHtml(r.id)}" data-status="${r.status}"><button type="button" class="chip" data-ga-stap="${r.stap}" data-ga-hulp="${r.soort==="hulp"?escapeHtml(r.id):""}" data-ga-veld="${escapeHtml(r.veldId)}">${besluitKortHtml(r)}<span class="chip-stap">Stap ${r.stap}</span></button></li>`).join("")+`</ul>`).join("");
   }
@@ -4228,7 +4244,7 @@
     const ctx=stapCtx(), regels=ctx.regels, open=ctx.open;
     const tax=taxCompute(), gate=tax.gate, taxOk=gate.ok, mkt=marketingCompute();
     const revOk=revenueReady(), costOk=hasTab3(), mktOk=marketingReady()&&hasTab2();
-    const qs=qualityScore();
+    const qs=qualityScore(), dossierStil=dossierPunten(ctx).length===0;
     const eur=(ok,v)=>ok?fmtEUR(v):"Nog open";
     const fx=v=>taxOk?fmtEUR(v):NV;
     const opex=sumOpexJaar(), capex=sumCapex();
@@ -4244,7 +4260,7 @@
     groepen.push(G("reportMeta","",2,[{t:"kv",rijen:[{l:"Datum van opmaak",w:datumNl(nowISO())},{l:"Versie van de tool",w:VERSION},{l:"Stand van Peil",w:GK.peilStandNl()}]}]));
     // Voorlopig of neutraal, en de redenen waarom de fiscale en sociale bedragen dicht zijn.
     groepen.push(G("reportDraft","",2,[
-      qs<100 ? MEL("danger","Voorlopig, onbevestigd.",`Dit dossier bevat nog niet alle bevestigde invoer (invoervoortgang ${qs}/100). Bedragen die nog open staan zijn niet ingevuld; gebruik dit dossier niet als besluit of als aangifte-onderbouwing.`)
+      qs<100||!dossierStil ? MEL("danger","Voorlopig, onbevestigd.",(qs<100?`Dit dossier bevat nog niet alle bevestigde invoer (invoervoortgang ${qs}/100).`:`Dossier: nog niet volledig, ${dossierPunten(ctx).length} open ${dossierPunten(ctx).length===1?"punt":"punten"} (open beslissingen of een gesloten fiscale poort).`)+` Bedragen die nog open staan zijn niet ingevuld; gebruik dit dossier niet als besluit of als aangifte-onderbouwing.`)
              : MEL("","Alle invoer bevestigd; de uitkomst blijft indicatief:","sociale lasten, inkomstenbelasting en btw zijn niet (volledig) vastgesteld."),
       !taxOk ? MEL("danger","","",gateRedenen,"gateMelding") : null]));
     // Waar sta je?
