@@ -400,6 +400,89 @@ try {
     await cx.close();
   }
 
+  // 3i. V11 (WP5): controlelijsten ZFRR en btw, bron van prijs- en bezettingsaanname, afschrijving en financiering op desktop en mobiel.
+  for (const [w, h] of [[1280, 900], [390, 800]]) {
+    const cx = await browser.newContext({ viewport: { width: w, height: h }, locale: "nl-NL" }); const px = await cx.newPage(); px.setDefaultTimeout(5000);
+    const errx = []; px.on("pageerror", e => errx.push(String(e)));
+    await px.route(/^(?!file:)/, r => r.abort());
+    await px.goto(url.href);
+    const tag = " (" + w + " px)";
+    const focusKey = () => px.evaluate(() => document.activeElement && document.activeElement.getAttribute("data-hulp-focus"));
+    const geenScroll = async m => ok(await px.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), "geen horizontale scroll: " + m + tag);
+    const uit = async id => (await px.locator("#" + id).innerText()).replace(/\n/g, " ");
+    // ZFRR-controlelijst in Tab 4.
+    await px.click('[data-tab="t4"]');
+    ok(await px.locator("#hulp-zfrr details").count() === 1 && !(await px.locator("#hulp-zfrr details").evaluate(d => d.open)), "ZFRR-lijst is native details en standaard dicht" + tag);
+    ok((await px.locator("#hulp-zfrr-uitkomst").getAttribute("role")) === "status" && (await px.locator("#hulp-zfrr-uitkomst").getAttribute("aria-live")) === "polite", "uitkomst van de ZFRR-lijst is role=status met aria-live" + tag);
+    await px.focus("#hulp-zfrr summary"); await px.keyboard.press("Enter"); await px.keyboard.press("Tab");
+    ok((await focusKey()) === "zfrr.z1.ja", "Tab gaat naar het eerste keuzerondje van de ZFRR-lijst" + tag);
+    const lijst = await px.locator("#hulp-zfrr").innerText();
+    ok(lijst.includes("Waarom:") && lijst.includes("Zo controleer je dit:") && lijst.includes("Bron:") && lijst.includes("minder dan 11 werknemers") && lijst.includes("gelezen 4 december 2026"), "per voorwaarde waarom, controle en bron met datum; getal via token" + tag);
+    ok(await px.locator("#hulp-zfrr fieldset").count() === 8 && await px.locator("#hulp-zfrr legend").count() === 8, "acht voorwaarden, elk een fieldset met legend" + tag);
+    await px.keyboard.press("Space");
+    ok(await px.locator('[data-hulp-focus="zfrr.z1.ja"]').isChecked() && (await focusKey()) === "zfrr.z1.ja", "Spatie kiest Ja en de focus blijft staan" + tag);
+    await px.check('[data-hulp-focus="zfrr.z2.nee"]');
+    let zt = await uit("hulp-zfrr-uitkomst");
+    ok(zt.includes("geen ZFRR-vrijstelling") && zt.includes("Wat de tool nu toepast"), "een Nee zet ZFRR uit: " + zt.slice(0, 80) + tag);
+    ok((await px.locator("#zfrrVoorwaarden").inputValue()) === "unknown", "de lijst wijzigt het veld niet zonder klik" + tag);
+    await px.click('#hulp-zfrr-uitkomst [data-hulp-act="neem"]');
+    ok((await px.locator("#zfrrVoorwaarden").inputValue()) === "no" && (await px.locator("label[for=zfrrVoorwaarden]").innerText()).includes("Door gebruiker bevestigd"), "Neem over zet Nee met statuslabel" + tag);
+    await px.check('[data-hulp-focus="zfrr.z2.weet_niet"]');
+    zt = await uit("hulp-zfrr-uitkomst");
+    ok(zt.includes("past de tool de vrijstelling niet toe") && zt.includes("rescrit"), "Weet ik niet: geen vrijstelling, verwijzing naar rescrit" + tag);
+    await px.click('#hulp-zfrr-uitkomst [data-hulp-act="neem"]');
+    ok((await px.locator("#zfrrVoorwaarden").inputValue()) === "unknown" && (await px.locator("label[for=zfrrVoorwaarden]").innerText()).includes("Nog onbekend"), "Weet ik niet neemt unknown over, status Nog onbekend" + tag);
+    const zmaat = await px.evaluate(() => document.querySelector("#hulp-zfrr .opt").getBoundingClientRect().height);
+    ok(zmaat >= 44, "keuzerondjes van de ZFRR-lijst minstens 44 px hoog" + tag);
+    await geenScroll("ZFRR-lijst");
+    // Afschrijving en financiering (Tab 4).
+    ok((await px.locator("label[for=depPct]").innerText()).includes("Nog onbekend"), "afschrijvingsveld is Nog onbekend zolang niets is ingevuld" + tag);
+    ok(await px.locator("#hulp-afschr details").count() === 1 && !(await px.locator("#hulp-afschr details").evaluate(d => d.open)), "afschrijvinguitleg is native details en standaard dicht" + tag);
+    await px.click("#hulp-afschr summary");
+    const at = await px.locator("#hulp-afschr").innerText();
+    ok(at.includes("Fiscale winst of cashflow") && at.includes("Rente en aflossing") && !at.includes("%"), "uitleg zonder percentage" + tag);
+    await px.check('[data-hulp-focus="afschr.q2.weet_niet"]');
+    ok((await uit("hulp-afschr-uitkomst")).includes("geen percentage in") || (await uit("hulp-afschr-uitkomst")).includes("vult geen percentage in"), "ontbrekend plan: de tool vult geen percentage in" + tag);
+    ok(!(await px.locator('#hulp-afschr-uitkomst [data-hulp-act="neem"]').count()) && (await px.locator("#depPct").inputValue()) === "0", "geen Neem over en depPct blijft 0" + tag);
+    await geenScroll("afschrijving");
+    // Tab 5: btw, bron van prijs en bezetting.
+    await px.click('[data-tab="t5"]');
+    await px.click("#hulp-btw summary");
+    ok(await px.locator("#hulp-btw fieldset").count() >= 1, "btw-lijst heeft een vraag" + tag);
+    await px.check('[data-hulp-focus="btw.q1.weet_niet"]');
+    ok((await uit("hulp-btw-uitkomst")).includes("prijsbasis onbekend"), "btw Weet ik niet: Niet vastgesteld" + tag);
+    await px.check('[data-hulp-focus="btw.q1.excl"]');
+    ok(await px.locator("#hulp-btw fieldset").count() === 3, "bij exclusief btw verschijnen de twee vragen over para-hôtellerie" + tag);
+    const bt = await px.locator("#hulp-btw").innerText();
+    ok(bt.includes("85.000 euro") && bt.includes("93.500 euro") && !bt.includes("37.500") && bt.includes("nog niet geverifieerd"), "franchise logies via token, geen dienstengrens" + tag);
+    await px.check('[data-hulp-focus="btw.q1.incl"]');
+    await px.click('#hulp-btw-uitkomst [data-hulp-act="neem"]');
+    ok((await px.locator("#btwBasis").inputValue()) === "incl", "btw: Neem over zet incl" + tag);
+    await px.selectOption("#btwBasis", "excl");
+    ok((await px.locator("label[for=prijsBron]").innerText()).includes("Nog onbekend") && (await px.locator("#mktResult").innerText()).includes("Bron van de prijsaanname"), "prijsbron is Nog onbekend en staat in het resultaat" + tag);
+    await px.selectOption("#prijsBron", "aanname");
+    ok((await px.locator("label[for=prijsBron]").innerText()).includes("Aanname"), "bron Aanname krijgt het label Aanname" + tag);
+    await px.selectOption("#prijsBron", "eigen_historie");
+    ok((await px.locator("label[for=prijsBron]").innerText()).includes("Door gebruiker bevestigd"), "bron Eigen ervaring: Door gebruiker bevestigd" + tag);
+    await px.fill("#prijsNotitie", "Boekingen 2025 <b>x</b>");
+    await px.click("#hulp-bezetting summary");
+    await px.check('[data-hulp-focus="bezetting.q1.vergelijking"]');
+    await px.click('#hulp-bezetting-uitkomst [data-hulp-act="neem"]');
+    ok((await px.locator("#bezettingBron").inputValue()) === "vergelijking" && (await px.locator("label[for=bezettingBron]").innerText()).includes("Door gebruiker bevestigd"), "bezettingsbron via de hulp overgenomen" + tag);
+    const mt = await uit("mktResult");
+    ok(mt.includes("Boekingen 2025 <b>x</b>") && await px.locator("#mktResult b", { hasText: "x" }).count() === 0, "notitie wordt als tekst getoond, niet als html" + tag);
+    const prijsTxt = await px.locator("#hulp-prijs").innerText() + await px.locator("#hulp-bezetting").innerText();
+    ok(!/\d/.test(prijsTxt.replace(/Tab \d/g, "").replace(/gelezen \d+ \w+ \d{4}/g, "").replace(/F\d{5}|vérifié \d+-\d+-\d{4}|\d{4}/g, "")), "geen enkel cijfer in de uitleg over prijs en bezetting" + tag);
+    await geenScroll("Tab 5");
+    await px.reload();
+    const saved = await px.evaluate(k => JSON.parse(localStorage.getItem(k)), KEY);
+    ok(saved.marketing.prijsBron === "eigen_historie" && saved.marketing.bezettingBron === "vergelijking" && saved.hulp.notitie["marketing.prijsBron"] === "Boekingen 2025 <b>x</b>" && saved.hulp.antw["bezetting.q1"] === "vergelijking", "bronnen, notitie en antwoord opgeslagen" + tag);
+    await px.click('[data-tab="t5"]');
+    ok((await px.locator("#prijsBron").inputValue()) === "eigen_historie" && (await px.locator("#prijsNotitie").inputValue()) === "Boekingen 2025 <b>x</b>", "bron en notitie staan na herladen weer in het veld" + tag);
+    ok(errx.length === 0, "geen scriptfouten in WP5" + tag + ": " + errx.join("; "));
+    await cx.close();
+  }
+
   // 4. localStorage met XSS-payload en schema ontbreekt (V1).
   const ctx2 = await browser.newContext(); const p2 = await ctx2.newPage(); p2.setDefaultTimeout(5000);
   const errors2 = [];

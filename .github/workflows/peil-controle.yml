@@ -38,6 +38,8 @@ jobs:
         run: node tests/v9.test.mjs
       - name: V10 regressiecontroles (keuzehulp E en F, regimevergelijking, kostenchecklist)
         run: node tests/v10.test.mjs
+      - name: V11 regressiecontroles (controlelijsten ZFRR en btw, prijs- en bezettingsbron, afschrijving en financiering)
+        run: node tests/v11.test.mjs
       - name: Playwright installeren (Chromium)
         run: |
           npm install --no-save playwright@1.63.0
