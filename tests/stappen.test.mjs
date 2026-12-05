@@ -1,0 +1,140 @@
+// Regressietest voor de stappenstructuur (pakket 1 en verder): bedragen blijven byte-identiek aan de momentopname bij HEAD 38ea2a0.
+// Draaien: node tests/stappen.test.mjs (geen netwerk, geen afhankelijkheden).
+// De momentopname (tests/fixtures/bedragen-38ea2a0.json) is gemaakt met `node tests/stappen.test.mjs --schrijf` op commit 38ea2a0 en wordt daarna nooit meer herschreven:
+// van elke uitkomst staat een sha256 van de volledige JSON (byte-identiek) naast een leesbare kern; elke uitkomst van taxCompute, socialCompute, marketingCompute, cashflowCompute, revenueCompute, fiscalGate, regimeVergelijking en de statussen van besluitRegels
+// voor 200 gegenereerde, volledig bevestigde profielen (vaste seed, klok 2026) moet exact gelijk blijven.
+import fs from "node:fs";
+import crypto from "node:crypto";
+const html=fs.readFileSync(new URL("../index.html",import.meta.url),"utf8");
+const config=fs.readFileSync(new URL("../peil-config.js",import.meta.url),"utf8");
+const script=html.match(/<script>\s*([\s\S]*?)<\/script>/)[1];
+const ids=new Set([...html.matchAll(/\bid="([^"]+)"/g)].map(x=>x[1]));
+const init='  load();\n  setTab("t1");\n  renderAll();';
+if(!script.includes(init))throw Error("test hook missing");
+const FIXTURE=new URL("./fixtures/bedragen-38ea2a0.json",import.meta.url);
+const SCHRIJF=process.argv.includes("--schrijf");
+// De stapfuncties bestaan pas vanaf pakket 1; in de momentopname-stand (38ea2a0) worden ze genegeerd.
+const STAPNAMEN=["STAPPEN","VELD_STAP","stapStatus","toonStap","gaNaarStap","TAB_NAAR_STAP","stapVanHash","huidigeStap","setTab","stapRegels"];
+const expose=script.replace(init,init+'\n  window.test={state,renderAll,applyInput,taxCompute,socialCompute,marketingCompute,cashflowCompute,revenueCompute,fiscalGate,regimeVergelijking,besluitRegels};\n'+STAPNAMEN.map(x=>'  try{window.test.'+x+'='+x+';}catch(e){}').join("\n"));
+
+const RealDate=Date;
+const zetJaar=y=>{globalThis.Date=class extends RealDate{constructor(...a){a.length?super(...a):super(RealDate.UTC(y,5,1))}static now(){return RealDate.UTC(y,5,1)}}};
+function boot(stored){
+  const win={};new Function("window",config)(win);
+  const elements=new Map();
+  const make=()=>({value:"",innerHTML:"",textContent:"",hidden:false,style:{},classList:{add(){},remove(){}},addEventListener(){},setAttribute(){},appendChild(){}});
+  const doc={getElementById:id=>{if(!ids.has(id))throw Error("DOM id missing "+id);if(!elements.has(id))elements.set(id,make());return elements.get(id)},querySelectorAll:()=>[],createElement:()=>make()};
+  const store={};if(stored!==undefined)store.gitekompas_v1=typeof stored==="string"?stored:JSON.stringify(stored);
+  const ls={getItem:k=>Object.hasOwn(store,k)?store[k]:null,setItem(k,v){store[k]=v},removeItem(k){delete store[k]}};
+  new Function("window","document","localStorage",expose)(win,doc,ls);
+  return {t:win.test,el:id=>elements.get(id),store,win};
+}
+
+// Vaste pseudowillekeur (mulberry32) zodat de profielen altijd gelijk zijn.
+function rng(seed){let a=seed>>>0;return()=>{a=(a+0x6D2B79F5)>>>0;let t=a;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296;};}
+const AANTAL=200, SEED=380;
+function profielen(){
+  const r=rng(SEED),kies=a=>a[Math.floor(r()*a.length)],int=(a,b)=>a+Math.floor(r()*(b-a+1));
+  const lijst=[];
+  for(let i=0;i<AANTAL;i++){
+    const soort=kies(["meuble","meuble","cdh","own_home"]);
+    const p={
+      soort,klas:soort==="meuble"?kies(["geclassificeerd","geclassificeerd","voorgenomen","geen","nog_niet"]):"",
+      residentie:kies(["fr","fr","fr","non","non","non","non","fr","fr","unknown"]),sociaal:kies(["fr","fr","eea","unknown"]),
+      start:kies(["2024-12","2025-03","2026-01","2026-04","2026-09","2023-06","2024-12","2026-01","2025-03","2027-02"]),
+      groep8:kies(["no","no","yes"]),
+      unitCount:int(1,5),pax:int(2,12),kamers:int(1,6),badkamers:int(1,4),jaarrond:kies(["seasonal","mixed","yearround"]),eigenGebruik:kies([0,0,10,25,50,80]),
+      zwembad:kies(["no","yes"]),
+      purchase:kies([0,0,150000,320000]),purchaseCosts:kies([0,12000,25000]),reserve:kies([0,5000,15000]),
+      capexRenov:kies([0,20000,60000]),capexMeubilair:kies([0,8000,20000]),capexApp:kies([0,3000,9000]),capexZwembad:kies([0,0,25000]),
+      opex:["opexEnergie","opexInternet","opexVerz","opexSchoon","opexOnderhoud","opexAdmin","opexCFE","opexOverig"].map(k=>[k,kies([0,0,300,900,2400]),kies(["totaal","totaal","per_eenheid"]),kies(["ingevuld","nul","nvt","onbekend"])]),
+      finEigen:kies([0,40000,100000]),finLening:kies([0,0,120000,250000]),finRente:kies([0,2.5,3.5,4.2]),finJaren:kies([10,15,20,25]),
+      omzetBron:kies(["mid","low","high","manual","manual"]),omzet:kies([4000,9000,20000,38000,60000,95000,120000]),kanaalKosten:kies([0,500,2500]),
+      omzetVorig:kies([null,0,5000,20000,40000,90000,150000]),omzetVorig2:kies([null,0,10000,60000]),
+      regime:kies(["advise","micro","reel"]),status:kies(["lmnp","lmnp","lmp"]),startjaar:"auto",
+      householdScope:kies(["yes","yes","no"]),otherIncome:kies([null,0,15000,60000]),socialMode:kies(["patrimoine","micro","other",""]),
+      zfrrOk:kies(["no","no","yes"]),zfrrVoorwaarden:kies(["yes","no","unknown"]),zfrrDiensten:kies(["yes","no"]),zfrrYear:kies([1,6,7,8,9]),
+      depPct:kies([0,0,2,4]),worldIncome:kies([0,25000,80000]),huurwaardeNacht:kies([null,60,150]),btwBasis:kies(["excl","excl","excl","excl","excl","excl","excl","incl"]),
+      avgPrice:kies([60,95,120,180,260]),cleaningPerStay:kies([0,40,90]),
+      occ:kies([[20,35,50],[25,40,55],[30,50,70],[10,20,30]]),avgStayNights:kies([2,4,5,7]),blockDays:kies([0,0,20,60]),
+      sh:kies([[40,40,20],[100,0,0],[0,0,100],[30,50,20],[34,33,33]]),fees:[kies([12,15,18]),kies([14,15,17]),kies([0,2,3])],
+      bevestigd:kies(["bevestigd","aanname","onbekend"]),adres:kies([true,true,true,true,true,true,true,true,true,false])
+    };
+    // Startjaar volgt de startmaand (klok 2026), behalve bij ongeveer één op de zeven profielen (bewust tegenstrijdig).
+    const jr=Number(p.start.slice(0,4));
+    p.startjaar=r()<0.15?kies(["nee","start","na"]):(jr===2026?"start":jr===2025?"na":"nee");
+    lijst.push(p);
+  }
+  return lijst;
+}
+function pas(t,p){
+  t.applyInput("context","soort",p.soort);if(p.soort==="meuble")t.applyInput("context","classificatie",p.klas);
+  const s=t.state;
+  Object.assign(s.context,{residentie:p.residentie,sociaal:p.sociaal,start:p.start,groep8:p.groep8,adres:"test",commune:"test",insee:"12345",confirmedAddress:p.adres?"test":""});
+  Object.assign(s.project,{confirmed:"yes",unitCount:p.unitCount,pax:p.pax,kamers:p.kamers,badkamers:p.badkamers,jaarrond:p.jaarrond,eigenGebruik:p.eigenGebruik,zwembad:p.zwembad});
+  Object.assign(s.financials,{confirmed:"yes",purchase:p.purchase,purchaseCosts:p.purchaseCosts,reserve:p.reserve,capexRenov:p.capexRenov,capexMeubilair:p.capexMeubilair,capexApp:p.capexApp,capexZwembad:p.capexZwembad,finEigen:p.finEigen,finLening:p.finLening,finRente:p.finRente,finJaren:p.finJaren});
+  p.opex.forEach(([k,v,b,st])=>{s.financials[k]=v;s.financials.opexBasis[k]=b;s.financials.opexStatus[k]=v>0?"ingevuld":st;});
+  Object.assign(s.marketing,{confirmed:"yes",avgPrice:p.avgPrice,cleaningPerStay:p.cleaningPerStay,occLow:p.occ[0],occMid:p.occ[1],occHigh:p.occ[2],avgStayNights:p.avgStayNights,blockDays:p.blockDays,shareAirbnb:p.sh[0],shareBooking:p.sh[1],shareDirect:p.sh[2],feeAirbnb:p.fees[0],feeBooking:p.fees[1],feeDirect:p.fees[2]});
+  Object.assign(s.tax,{omzetBron:p.omzetBron,omzet:p.omzet,kanaalKosten:p.kanaalKosten,omzetVorig:p.omzetVorig,omzetVorig2:p.omzetVorig2,regime:p.regime,status:p.status,startjaar:p.startjaar,householdScope:p.householdScope,otherIncome:p.otherIncome,socialMode:p.socialMode,
+    zfrrOk:p.zfrrOk,zfrrVoorwaarden:p.zfrrVoorwaarden,zfrrConfirmedV2:p.zfrrVoorwaarden==="yes",zfrrDiensten:p.zfrrDiensten,zfrrYear:p.zfrrYear,depPct:p.depPct,worldIncome:p.worldIncome,huurwaardeNacht:p.huurwaardeNacht,btwBasis:p.btwBasis});
+  s.hulp.status["tax.btwBasis"]=p.bevestigd;
+  t.renderAll();
+}
+function uitkomst(t){
+  const g=t.fiscalGate();
+  return {
+    tax:t.taxCompute(),social:t.socialCompute(),marketing:t.marketingCompute(),cashflow:t.cashflowCompute(),revenue:t.revenueCompute(),
+    gate:{ok:g.ok,codes:g.reasons.map(x=>x.code)},regime:t.regimeVergelijking(),
+    besluit:t.besluitRegels().map(r=>r.id+"="+r.status)
+  };
+}
+const sha=x=>crypto.createHash("sha256").update(x).digest("hex");
+function vingerafdruk(i,t){
+  const u=uitkomst(t),tx=u.tax;
+  const hash={};Object.keys(u).forEach(k=>{hash[k]=sha(JSON.stringify(u[k]));});
+  return {n:i,kern:{omzet:tx.omzet,microBase:tx.microBase,realBase:tx.realBase,chosen:tx.chosen,chosenBase:tx.chosenBase,social:u.social.amount===undefined?null:u.social.amount,cash:u.cashflow.cash,poort:u.gate.codes.join("+")||"open"},hash};
+}
+function momentopname(){
+  zetJaar(2026);
+  try{
+    const uit=[];
+    for(const [i,p] of profielen().entries()){
+      const {t}=boot();pas(t,p);
+      uit.push(JSON.stringify(vingerafdruk(i,t)));
+    }
+    return uit;
+  }finally{globalThis.Date=RealDate;}
+}
+
+if(SCHRIJF){
+  const regels=momentopname();
+  fs.writeFileSync(FIXTURE,'{"basis":"38ea2a0","seed":'+SEED+',"aantal":'+AANTAL+',"profielen":[\n'+regels.join(",\n")+'\n]}\n');
+  console.log("Momentopname geschreven: "+regels.length+" profielen.");
+  process.exit(0);
+}
+
+let n=0;const ok=(v,m)=>{n++;if(!v)throw Error("FOUT: "+m)};
+try{
+// 1. Bedragen byte-identiek aan de momentopname bij 38ea2a0.
+{
+  const fx=JSON.parse(fs.readFileSync(FIXTURE,"utf8"));
+  ok(fx.basis==="38ea2a0"&&fx.seed===SEED&&fx.aantal===AANTAL&&fx.profielen.length===AANTAL&&AANTAL>=150,"momentopname hoort bij 38ea2a0 en heeft minstens 150 profielen");
+  const nu=momentopname();
+  const ruw=fs.readFileSync(FIXTURE,"utf8").split("\n").filter(x=>x.startsWith('{"n":')).map(x=>x.replace(/,$/,""));
+  ok(ruw.length===AANTAL,"momentopname: één profiel per regel");
+  let gelijk=0;
+  nu.forEach((s,i)=>{
+    if(s!==ruw[i]){
+      const a=JSON.parse(s),b=JSON.parse(ruw[i]),sl=Object.keys(a.hash).filter(k=>a.hash[k]!==b.hash[k]);
+      throw Error("FOUT: profiel "+i+" wijkt af in "+sl.join(", "));
+    }
+    gelijk++;
+  });
+  ok(gelijk===AANTAL,"alle profielen byte-identiek");
+  // Dekking: de profielen bevatten open en dichte poorten en alle drie de activiteiten.
+  const poorten=ruw.map(x=>JSON.parse(x).kern.poort);
+  ok(poorten.filter(x=>x==="open").length>=20&&poorten.filter(x=>x!=="open").length>=20,"momentopname bevat open en dichte fiscale poorten: "+poorten.filter(x=>x==="open").length+" open");
+  ok(new Set(poorten.flatMap(x=>x.split("+"))).size>=5,"momentopname bevat meerdere poortredenen");
+}
+console.log("GîteKompas stappen: "+n+" controles geslaagd.");
+}finally{globalThis.Date=RealDate;}
