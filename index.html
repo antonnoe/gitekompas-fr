@@ -2164,14 +2164,21 @@
     const debt=loanMonthlyPayment(f.finLening,f.finRente,f.finJaren)*Math.min(12,Math.max(0,Number(f.finJaren)*12))*proratieFactor();
     return {gross:rev.gross,fees:rev.fees,opex,debt,operating:rev.gross-rev.fees-opex,cash:rev.gross-rev.fees-opex-debt};
   }
-  function lmpCheck(t=taxCompute()){
-    const x=state.tax,p=GK.SOCIAL;
-    if(!t.gate.ok)return null;
-    if(!["meuble_non","meuble_classe"].includes(state.context.activiteit)||x.householdScope!=="yes"||x.startjaar==="start")return null;
-    if(t.omzet<=p.lmpThreshold)return "lmnp";
-    if(x.otherIncome===null||!Number.isFinite(x.otherIncome)||x.otherIncome<0)return null;
-    return t.omzet>x.otherIncome?"lmp":"lmnp";
+  // LMNP/LMP-afleiding volgens art. 155 IV CGI: LMP als de ontvangsten de drempel (Peil) overschrijden én hoger zijn dan de overige beroepsinkomsten van het huishouden.
+  // Eén rekenregel: lmpCheck() is alleen de status hiervan. code: ok | onder | gate | activiteit | scope | startjaar | inkomen; ontbreekt = wat nog nodig is voor een uitkomst.
+  function lmpAfleiding(t=taxCompute()){
+    const x=state.tax,p=GK.SOCIAL,ontbreekt=[];
+    const res=(status,code,reden)=>({status,code,reden,ontbreekt,omzet:t.omzet,drempel:p.lmpThreshold,overig:(x.otherIncome===null||!Number.isFinite(x.otherIncome)||x.otherIncome<0)?null:x.otherIncome});
+    if(!t.gate.ok){ ontbreekt.push("Rond de gegevens af die nu Niet vastgesteld zijn: "+gateTekst(t.gate)); return res(null,"gate","Fiscale uitkomsten zijn niet vastgesteld, dus ook de toets niet."); }
+    if(!["meuble_non","meuble_classe"].includes(state.context.activiteit)) return res(null,"activiteit","De toets geldt in deze tool voor meublés de tourisme. Voor een chambre d’hôtes of verhuur van de eigen woning is niet vastgesteld of de toets van toepassing is (nog te verifiëren).");
+    if(x.householdScope!=="yes") ontbreekt.push("Bevestig dat de jaaromzet alle gemeubileerde verhuurontvangsten van het fiscale huishouden omvat");
+    if(x.startjaar==="start") ontbreekt.push("Startjaar: de toets vraagt een omrekening naar 365 dagen die de tool niet uitvoert; laat dit beoordelen");
+    if(ontbreekt.length) return res(null,x.householdScope!=="yes"?"scope":"startjaar","Er ontbreken gegevens voor de toets.");
+    if(t.omzet<=p.lmpThreshold) return res("lmnp","onder","De ontvangsten liggen niet boven de drempel, dus LMNP.");
+    if(x.otherIncome===null||!Number.isFinite(x.otherIncome)||x.otherIncome<0){ ontbreekt.push("Vul de overige beroepsinkomsten van het fiscale huishouden in (0 als er geen zijn)"); return res(null,"inkomen","De ontvangsten liggen boven de drempel; de uitkomst hangt af van de overige beroepsinkomsten."); }
+    return t.omzet>x.otherIncome ? res("lmp","ok","De ontvangsten liggen boven de drempel en boven de overige beroepsinkomsten, dus LMP.") : res("lmnp","ok","De ontvangsten liggen niet boven de overige beroepsinkomsten, dus LMNP.");
   }
+  function lmpCheck(t=taxCompute()){ return lmpAfleiding(t).status; }
   function socialCompute(t=taxCompute()){
     const a=state.context.activiteit,s=state.context.sociaal,x=state.tax,p=GK.SOCIAL;
     const unknown=reason=>({amount:null,reason,kind:"unknown"});
