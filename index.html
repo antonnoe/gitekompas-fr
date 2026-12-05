@@ -475,16 +475,17 @@
 
             <div class="grid2">
               <div>
-                <label for="residentie">Residentie</label>
+                <label for="residentie">Residentie <span id="statusResidentie"></span></label>
                 <select id="residentie">
                   <option value="">Kies...</option>
                   <option value="fr">FR-resident</option>
                   <option value="non">Niet-resident</option>
+                  <option value="unknown">Niet vastgesteld / nog te bepalen</option>
                 </select>
               </div>
 
               <div>
-                <label for="sociaal">Sociaal stelsel (hoog niveau)</label>
+                <label for="sociaal">Sociaal stelsel (hoog niveau) <span id="statusSociaal"></span></label>
                 <select id="sociaal">
                   <option value="">Kies...</option>
                   <option value="fr">Onder Frans stelsel</option>
@@ -501,6 +502,12 @@
                 </details>
               </div>
             </div>
+
+            <p class="mini muted" style="margin:4px 0 0">Weet je je residentie of sociaal stelsel niet zeker? Open hieronder de hulp; er wordt niets ingevuld zonder dat je op &ldquo;Neem over&rdquo; klikt.</p>
+            <div id="hulp-c" class="hulp-mount"></div>
+            <div id="hulp-c-uitkomst" class="hulp-uitkomst" role="status" aria-live="polite"></div>
+            <div id="hulp-d" class="hulp-mount"></div>
+            <div id="hulp-d-uitkomst" class="hulp-uitkomst" role="status" aria-live="polite"></div>
 
             <label for="soort">Type activiteit <span id="statusSoort"></span></label>
             <select id="soort">
@@ -881,6 +888,8 @@
 <p class="mini">Voor niet-residenten omvat de toets sinds 2026 ook de toepasselijke inkomsten die in de woonstaat aan inkomstenbelasting zijn onderworpen. <a href="https://bofip.impots.gouv.fr/bofip/14962-PGP.html/ACTU-2026-00029" target="_blank" rel="noopener">BOFiP, 15 april 2026</a>.</p>
 <label for="socialMode">Bevestigd toepasselijk sociaal regime voor deze verhuuractiviteit</label>
 <select id="socialMode"><option value="">Nog te bepalen</option><option value="patrimoine">Geen cotisations; prélèvements sociaux op verhuurinkomen</option><option value="micro">Franse micro-social aangesloten (classé / chambre d’hôtes)</option><option value="other">Ander / complex regime (Urssaf of adviseur raadplegen)</option></select>
+<div id="hulp-d2" class="hulp-mount"></div>
+<div id="hulp-d2-uitkomst" class="hulp-uitkomst" role="status" aria-live="polite"></div>
 <div id="socialResult" class="alert warn" aria-live="polite" style="margin-top:12px"></div>
 <p class="mini">Bronnen: <a href="https://entreprendre.service-public.gouv.fr/vosdroits/F39451" target="_blank" rel="noopener">Service Public, 6 november 2026</a> · <a href="https://www.impots.gouv.fr/particulier/questions/je-donne-un-bien-en-location-dois-je-payer-des-prelevements-sociaux" target="_blank" rel="noopener">DGFiP, 17 juli 2026</a>.</p></div>
           <div class="card ok" id="taxResult" aria-live="polite"></div>
@@ -1066,6 +1075,9 @@
   const clamp = (n,min,max)=>Math.max(min,Math.min(max,n));
   // Leesbare namen voor opgeslagen keuzewaarden (nooit de ruwe waarde tonen).
   const LABELS = {
+    residentie:{fr:"FR-resident",non:"Niet-resident",unknown:"Niet vastgesteld"},
+    socialMode:{patrimoine:"Prélèvements sociaux, geen cotisations",micro:"Franse micro-social",other:"Ander of complex regime"},
+    householdScope:{yes:"Ja, alle ontvangsten van het huishouden",no:"Nee of onbekend"},
     sociaal:{fr:"Onder Frans stelsel",eea:"Ander EU/EER-stelsel",unknown:"Onbekend (nog te checken)"},
     jaarrond:{seasonal:"Sterk seizoensgebonden",mixed:"Gemengd",yearround:"Jaarrond"},
     soort:{meuble:"Meublé de tourisme",cdh:"Chambre d’hôtes",own_home:"Verhuur eigen woning (incidenteel)"},
@@ -1074,7 +1086,7 @@
   const label = (group,key)=>Object.hasOwn(LABELS[group],key)?LABELS[group][key]:"—";
   // Toegestane waarden per keuzeveld; alles daarbuiten wordt bij het laden genegeerd.
   const ENUMS = {
-    context:{residentie:["","fr","non"],sociaal:["","fr","eea","unknown"],activiteit:["","meuble_non","meuble_classe","cdh","own_home"],soort:["","meuble","cdh","own_home"],classificatie:["","geclassificeerd","voorgenomen","geen","nog_niet"],groep8:["no","yes"]},
+    context:{residentie:["","fr","non","unknown"],sociaal:["","fr","eea","unknown"],activiteit:["","meuble_non","meuble_classe","cdh","own_home"],soort:["","meuble","cdh","own_home"],classificatie:["","geclassificeerd","voorgenomen","geen","nog_niet"],groep8:["no","yes"]},
     project:{jaarrond:["seasonal","mixed","yearround"],zwembad:["no","yes"],ev:["no","yes"],toeg:["no","yes"],huisdieren:["no","yes"],confirmed:["no","yes"]},
     financials:{confirmed:["no","yes"]},
     tax:{regime:["advise","micro","reel"],omzetBron:["","manual","low","mid","high"],socialMode:["","patrimoine","micro","other"],householdScope:["no","yes"],startjaar:["nee","start","na"],status:["lmnp","lmp"],zfrrOk:["no","yes"],zfrrDiensten:["no","yes"],zfrrVoorwaarden:["unknown","yes","no"],zfrrYear:[1,6,7,8,9],btwBasis:["excl","incl"]},
@@ -1099,6 +1111,9 @@
   const JNW = [{v:"ja",l:"Ja"},{v:"nee",l:"Nee"},{v:"weet_niet",l:"Weet ik niet"}];
   const BRON_A = [{t:"Code du tourisme art. D324-13 (Légifrance LEGIARTI000006813408)",d:"2026-12-05"},{t:"Service-Public F17452 (vérifié 21-5-2026)",d:"2026-12-05"},{t:"Code du tourisme art. L324-1-1 IV (Légifrance LEGIARTI000042070525)",d:"2026-12-05"},{t:"Service-Public F32744 (vérifié 15-4-2026)",d:"2026-12-05"}];
   const BRON_B = [{t:"Code du tourisme art. D324-4 (Légifrance LEGIARTI000025846064)",d:"2026-12-05"},{t:"Service-Public F23267 (vérifié 13-5-2026)",d:"2026-12-05"},{t:"Arrêté van 2 augustus 2010 (Légifrance JORFTEXT000022719076)",d:"2026-12-05"}];
+  const BRON_C = [{t:"Art. 4 B CGI en BOFiP BOI-IR-CHAMP-10",d:"2026-12-05"},{t:"Verdrag Nederland-Frankrijk van 16 maart 1973 (Trb. 1973, 83), art. 4 en 6",d:"2026-12-04"}];
+  const BRON_D = [{t:"Verordening (EG) nr. 883/2004, titel II (EUR-Lex niet gelezen; nog te verifiëren)",d:"2026-12-05"},{t:"SVB, Zelfstandige in meerdere EU-landen (zoekfragment; nog te verifiëren)",d:"2026-12-05"},{t:"Drempels en tarieven uit Peil (peil-config.js)",d:"2026-12-05"}];
+  const BRON_D2 = [{t:"Drempels en tarieven uit Peil (peil-config.js)",d:"2026-12-05"},{t:"BOFiP BOI-BIC-CHAMP-40-10",d:"2026-12-05"},{t:"Verordening (EG) nr. 883/2004, titel II (nog te verifiëren)",d:"2026-12-05"}];
   // Alle regelinhoud is data: voorwaarden zijn objecten, nooit functies. Getallen staan nooit in een voorwaarde of tekst; ze komen uit GK (peil-config) of HULP_DREMPELS via een token {{g.PAD}} of {{d.SLEUTEL}}.
   const HULP = {
     a:{mount:"hulp-a",uitkomstMount:"hulp-a-uitkomst",titel:"Help mij kiezen: type activiteit",bron:BRON_A,
@@ -1156,7 +1171,103 @@
         {kop:"Voor- en nadelen",tekst:"Voordeel: hoger micro-BIC-plafond en abattement, en een kwaliteitssignaal. Nadeel: kosten van de keuring, eisen aan de inrichting en vernieuwing na de geldigheidsduur. In het régime réel speelt het abattement geen rol. Dit is geen advies om wel of niet te classificeren."},
         {kop:"Chambres d’hôtes",tekst:"Chambres d’hôtes worden niet geclassificeerd; deze vraag geldt alleen voor een meublé."}
       ],
-      poort:{code:"classificatie",tekst:"classificatie van het meublé is nog niet besloten (Tab 1)",als:{all:[{s:"context.soort",is:"meuble"},{s:"context.classificatie",is:"nog_niet"}]}}}
+      poort:{code:"classificatie",tekst:"classificatie van het meublé is nog niet besloten (Tab 1)",als:{all:[{s:"context.soort",is:"meuble"},{s:"context.classificatie",is:"nog_niet"}]}}},
+    // WP2: keuzehulp C (fiscale residentie), D (sociaal stelsel, Tab 1) en D2 (sociaal regime van de verhuur, Tab 4).
+    // Uitkomsten zijn voorlopige inschattingen. Bij "Weet ik niet" is er geen voorstel en nooit een gunstige aanname.
+    c:{mount:"hulp-c",uitkomstMount:"hulp-c-uitkomst",titel:"Help mij kiezen: fiscale residentie",bron:BRON_C,
+      intro:"Fiscale residentie hangt af van feitelijke omstandigheden; één criterium volstaat om volgens Frans recht inwoner van Frankrijk te zijn. Weet je het niet zeker, kies dan \"Weet ik niet\": de hulp doet dan geen voorstel en de tool toont geen belasting- of sociale bedragen (Niet vastgesteld). Dit is een voorlopige inschatting; de belastingdienst beslist. Er wordt niets ingevuld zonder je klik op \"Neem over\".",
+      vragen:[
+        {id:"q1",type:"jnw",tekst:"Woont je gezin (partner, minderjarige kinderen) duurzaam in Frankrijk? (foyer)",waarom:"Een duurzaam gezinsverband of tehuis in Frankrijk is een van de vier criteria voor een fiscaal domicilie in Frankrijk.",controle:"Kijk waar je gezin het grootste deel van het jaar woont en waar je een woning ter beschikking hebt.",bron:"Art. 4 B CGI; BOI-IR-CHAMP-10"},
+        {id:"q2",type:"jnw",toon:{v:"q1",is:"nee"},tekst:"Verblijf je zelf het grootste deel van het jaar in Frankrijk? (lieu de séjour principal)",waarom:"Zonder gezin in Frankrijk telt je hoofdverblijfplaats. De bron noemt als vuistregel een verblijf van meer dan de helft van het jaar; dat is een richtlijn, geen absolute grens.",controle:"Tel je verblijfsdagen in Frankrijk over het hele jaar, bijvoorbeeld met je agenda of reisbewijzen.",bron:"BOI-IR-CHAMP-10, § 130 tot 150"},
+        {id:"q3",type:"jnw",tekst:"Werk je in Frankrijk (loondienst of zelfstandig), anders dan bijkomstig? (activité professionnelle)",waarom:"Een hoofdzakelijk in Frankrijk uitgeoefende beroepsactiviteit is een tweede criterium. Of de verhuur zelf je hoofdactiviteit is, kan de tool niet vaststellen; vraag dat een adviseur.",controle:"Kijk waar je werkt en of dat je hoofdactiviteit is of een bijzaak.",bron:"BOI-IR-CHAMP-10, § 10 en 170"},
+        {id:"q4",type:"jnw",tekst:"Ligt het zwaartepunt van je inkomen of vermogen in Frankrijk? (centre des intérêts économiques)",waarom:"De plaats van je belangrijkste investeringen, bezittingen en inkomensbronnen is het vierde criterium.",controle:"Vergelijk waar je grootste vermogen en je belangrijkste inkomsten zitten.",bron:"BOI-IR-CHAMP-10, § 10 en 230"},
+        {id:"q5",type:"keuze",toon:{any:[{v:"q1",is:"ja"},{v:"q2",is:"ja"},{v:"q3",is:"ja"},{v:"q4",is:"ja"}]},tekst:"Ben je volgens de regels van een ander land ook daar inwoner?",opties:[{v:"nee",l:"Nee, alleen van Frankrijk"},{v:"nl",l:"Ja, ook van Nederland"},{v:"ander",l:"Ja, ook van een ander land dan Nederland"},{v:"weet_niet",l:"Weet ik niet"}],waarom:"Wie in twee landen inwoner is, valt onder de verdragsregels. Het verdrag gaat voor het nationale recht.",controle:"Kijk of je in je andere woonstaat als inwoner of belastingplichtige staat ingeschreven en of je daar aangifte doet.",bron:"Verdrag Nederland-Frankrijk art. 4; BOI-IR-CHAMP-10, § 10"},
+        {id:"q6",type:"keuze",toon:{v:"q5",is:"nl"},tekst:"Verdragstoets, stap 1: waar heb je een duurzaam tehuis ter beschikking? (foyer d'habitation permanent)",opties:[{v:"fr",l:"Alleen in Frankrijk"},{v:"nl",l:"Alleen in Nederland"},{v:"beide",l:"In beide landen"},{v:"geen",l:"In geen van beide"},{v:"weet_niet",l:"Weet ik niet"}],waarom:"Het verdrag kijkt eerst naar het duurzame tehuis. Alleen in één land: dat land. In beide: stap 2.",controle:"Een tehuis dat je het hele jaar continu kunt gebruiken telt; een kort verblijf niet.",bron:"Verdrag Nederland-Frankrijk art. 4 lid 3"},
+        {id:"q7",type:"keuze",toon:{v:"q6",is:"beide"},tekst:"Verdragstoets, stap 2: waar ligt het centrum van je levensbelangen?",opties:[{v:"fr",l:"In Frankrijk"},{v:"nl",l:"In Nederland"},{v:"niet_te_bepalen",l:"Niet te bepalen"},{v:"weet_niet",l:"Weet ik niet"}],waarom:"Met een tehuis in beide landen telt het land waar je persoonlijke en economische banden het sterkst zijn.",controle:"Kijk naar gezin, werk, vermogen, sociale banden en de plek waar je zaken beheert.",bron:"Verdrag Nederland-Frankrijk art. 4 lid 3"},
+        {id:"q8",type:"keuze",toon:{any:[{v:"q6",is:"geen"},{v:"q7",is:"niet_te_bepalen"}]},tekst:"Verdragstoets, stap 3: in welk land verblijf je gewoonlijk?",opties:[{v:"fr",l:"In Frankrijk"},{v:"nl",l:"In Nederland"},{v:"niet_te_bepalen",l:"Niet te bepalen"},{v:"weet_niet",l:"Weet ik niet"}],waarom:"Is er geen tehuis of geen centrum van levensbelangen aan te wijzen, dan telt je gewone verblijfplaats. Komt het niet verder, dan beslissen nationaliteit of onderling overleg en stelt de tool het niet vast.",controle:"Vergelijk je verblijfsdagen per land over het jaar.",bron:"Verdrag Nederland-Frankrijk art. 4 lid 3"}
+      ],
+      regels:[
+        {als:{any:[{v:"q1",is:"weet_niet"},{v:"q2",is:"weet_niet"},{v:"q3",is:"weet_niet"},{v:"q4",is:"weet_niet"},{v:"q5",is:"weet_niet"},{v:"q6",is:"weet_niet"},{v:"q7",is:"weet_niet"},{v:"q8",is:"weet_niet"}]},uitkomst:"onbekend"},
+        {alle:true,als:{v:"q5",is:"ander"},uitkomst:"ander_land"},
+        {alle:true,als:{v:"q5",is:"nee"},uitkomst:"fr"},
+        {alle:true,als:{any:[{v:"q6",is:"fr"},{v:"q7",is:"fr"},{v:"q8",is:"fr"}]},uitkomst:"fr"},
+        {alle:true,als:{any:[{v:"q6",is:"nl"},{v:"q7",is:"nl"},{v:"q8",is:"nl"}]},uitkomst:"nl"},
+        {alle:true,als:{v:"q5",is:"nl"},uitkomst:"verdrag_open"},
+        {alle:true,als:{all:[{v:"q1",is:"nee"},{v:"q2",is:"nee"},{v:"q3",is:"nee"},{v:"q4",is:"nee"}]},uitkomst:"non"},
+        {uitkomst:"open"}
+      ],
+      uitkomsten:{
+        fr:{kop:"Voorlopige inschatting: inwoner van Frankrijk",tekst:"Je antwoorden wijzen op een fiscaal domicilie in Frankrijk. Bij een woonplaats in twee landen geeft het verdrag Nederland-Frankrijk (art. 4 lid 3) de doorslag en dat gaat voor het nationale recht; de tool past dat alleen toe als tekst. Dit is een voorlopige inschatting, geen vaststelling.",status:"aanname",onzeker:true,doorgifte:[{pad:"context.residentie",waarde:"fr",veld:"Residentie"}],widget:"residentieScenario"},
+        nl:{kop:"Voorlopige inschatting: niet-resident (woonstaat Nederland)",tekst:"Volgens de verdragstoets (art. 4 lid 3 verdrag Nederland-Frankrijk) is Nederland je woonstaat. Inkomsten uit Franse onroerende zaken blijven in Frankrijk belastbaar (art. 6 van het verdrag); voor niet-inwoners geldt de minimumheffing van art. 197 A CGI. Je aangifte in je woonstaat is apart nodig en niet gemodelleerd. Dit is een voorlopige inschatting, geen vaststelling.",status:"aanname",onzeker:true,doorgifte:[{pad:"context.residentie",waarde:"non",veld:"Residentie"}],widget:"residentieScenario"},
+        non:{kop:"Voorlopige inschatting: niet-resident",tekst:"Geen van de vier criteria wijst op een fiscaal domicilie in Frankrijk, dus rekent de tool als niet-resident. Inkomsten uit Franse onroerende zaken blijven in Frankrijk belastbaar. Woon je niet in Nederland of België, raadpleeg dan het verdrag van jouw woonstaat of een adviseur. Dit is een voorlopige inschatting, geen vaststelling.",status:"aanname",onzeker:true,doorgifte:[{pad:"context.residentie",waarde:"non",veld:"Residentie"}],widget:"residentieScenario"},
+        verdrag_open:{kop:"Niet vastgesteld: de verdragstoets komt niet tot een uitkomst",tekst:"De stappen tehuis, levensbelangen en gewoon verblijf geven geen woonstaat. Daarna beslissen nationaliteit of onderling overleg tussen de belastingdiensten; dat toetst de tool niet. De tool toont daarom geen bedragen (Niet vastgesteld) tot je residentie zelf hebt vastgesteld, bijvoorbeeld met een adviseur.",status:"onbekend",onzeker:false,doorgifte:[{pad:"context.residentie",waarde:"unknown",veld:"Residentie"}]},
+        ander_land:{kop:"Niet vastgesteld: ander land dan Nederland",tekst:"Voor een woonplaats in een ander land dan Nederland geeft de tool geen verdragstoets. Raadpleeg het belastingverdrag van je woonstaat of een adviseur. De tool toont daarom geen bedragen (Niet vastgesteld) tot je residentie zelf hebt vastgesteld.",status:"onbekend",onzeker:false,doorgifte:[{pad:"context.residentie",waarde:"unknown",veld:"Residentie"}]},
+        onbekend:{kop:"Niet vastgesteld: nog geen voorstel",tekst:"Je weet het nog niet zeker, dus doet de hulp geen voorstel en neemt ze geen gunstige aanname. Zolang je residentie niet is vastgesteld, toont de tool geen belasting- of sociale bedragen. Zoek de gegevens op (zie \"Zo controleer je dit\") of vraag een adviseur. Je kunt \"Niet vastgesteld\" ook zelf als residentie laten invullen.",status:"onbekend",onzeker:false,doorgifte:[{pad:"context.residentie",waarde:"unknown",veld:"Residentie"}]},
+        open:{kop:"Nog geen uitkomst",tekst:"Beantwoord de vragen hierboven om een voorstel te krijgen.",status:"onbekend",onzeker:false,doorgifte:[]}
+      },
+      uitleg:[
+        {kop:"Gevolg",tekst:"Inkomsten uit Franse onroerende zaken zijn in Frankrijk belastbaar, ook voor inwoners van Nederland (art. 6 verdrag Nederland-Frankrijk). Voor niet-inwoners geldt de minimumheffing van art. 197 A CGI (waarden uit Peil)."}
+      ],
+      buitenRekenmotor:["Een woonplaats in een ander land dan Nederland of Frankrijk: de tool geeft dan geen verdragstoets.","Nationaliteit en onderling overleg als laatste stappen van de verdragstoets."],
+      poort:{code:"residentie",tekst:"fiscale residentie is niet vastgesteld (Tab 1)",als:{s:"context.residentie",is:"unknown"}}},
+    d:{mount:"hulp-d",uitkomstMount:"hulp-d-uitkomst",titel:"Help mij kiezen: sociaal stelsel",bron:BRON_D,
+      intro:"Hier staan twee aparte vragen: waar ben je nu verzekerd, en kan de verhuur zelf een verzekeringsplicht geven? De uitkomst is een voorlopige inschatting. Weet je het niet zeker, kies dan \"Weet ik niet\": de hulp doet dan geen voorstel. Er wordt niets ingevuld zonder je klik op \"Neem over\".",
+      vragen:[
+        {id:"q1",type:"keuze",tekst:"In welk land woon je?",opties:[{v:"fr",l:"Frankrijk"},{v:"nl",l:"Nederland"},{v:"ander",l:"Een ander land"}],waarom:"Het woonland is het uitgangspunt voor de beoordeling van je stelsel.",controle:"Je woonland is waar je werkelijk woont, niet waar je staat ingeschreven voor andere doeleinden.",bron:"Verordening (EG) nr. 883/2004 (nog te verifiëren); SVB"},
+        {id:"q2",type:"keuze",tekst:"Werk je nog, in loondienst of als zelfstandige? Waar?",opties:[{v:"geen",l:"Nee, ik werk niet meer"},{v:"alleen_fr",l:"Ja, alleen in Frankrijk"},{v:"elders",l:"Ja, alleen in een ander land dan Frankrijk"},{v:"meerdere",l:"Ja, in meerdere landen"},{v:"weet_niet",l:"Weet ik niet"}],waarom:"Wie in één lidstaat werkt, valt in principe onder de wetgeving van dat land; werk in meerdere landen vraagt een eigen beoordeling. De precieze EU-regels zijn nog te verifiëren.",controle:"Kijk waar je werkgever of je eigen onderneming is gevestigd en waar je het werk uitvoert.",bron:"Verordening (EG) nr. 883/2004 (nog te verifiëren); SVB"},
+        {id:"q3",type:"jnw",toon:{v:"q2",is:"geen"},tekst:"Ontvang je AOW of een ander pensioen?",waarom:"Voor pensioengerechtigden hangt de zorgverzekering vaak af van een S1-verklaring.",controle:"Kijk op je pensioenoverzicht of de beschikking van de uitkerende instantie.",bron:"Verordening (EG) nr. 883/2004 (nog te verifiëren)"},
+        {id:"q4",type:"keuze",toon:{any:[{v:"q1",in:["nl","ander"]},{v:"q2",in:["elders","meerdere"]},{v:"q3",is:"ja"}]},tekst:"Heb je een A1-verklaring (werk) of een S1-verklaring (zorg bij pensioen) in handen?",opties:[{v:"ja",l:"Ja, afgegeven"},{v:"aangevraagd",l:"Aangevraagd, nog niet afgegeven"},{v:"nee",l:"Nee"},{v:"weet_niet",l:"Weet ik niet"}],waarom:"Alleen een afgegeven verklaring toont dat je onder een ander EU/EER-stelsel valt. Een aanvraag telt niet als bezit.",controle:"Kijk of je het document van de bevoegde instantie (bijvoorbeeld SVB of Franse zorgverzekeraar) daadwerkelijk hebt ontvangen.",bron:"Verordening (EG) nr. 883/2004 (nog te verifiëren); SVB"},
+        {id:"q5",type:"keuze",tekst:"Waar ben je nu aangesloten?",opties:[{v:"fr",l:"Bij het Franse stelsel (bijvoorbeeld CPAM, Urssaf of SSI)"},{v:"buiten",l:"In een ander land (bijvoorbeeld via werk of woonland)"},{v:"geen",l:"Nog nergens"},{v:"weet_niet",l:"Weet ik niet"}],waarom:"Je bestaande aansluiting is een feit en verandert niet automatisch door verhuur.",controle:"Kijk op je zorgpas, je verzekeringsbewijs of je Urssaf-account.",bron:"Eigen gegevens; Urssaf"},
+        {id:"q6",type:"keuze",optioneel:true,tekst:"Is je verhuuractiviteit in Frankrijk al gestart of nog voorgenomen?",opties:[{v:"lopend",l:"Al gestart"},{v:"voorgenomen",l:"Nog voorgenomen"}],waarom:"Een voorgenomen activiteit geeft nog geen vastgestelde verzekeringsplicht; die wordt pas beoordeeld bij de start.",controle:"Heb je al ontvangsten gehad of een inschrijving gedaan, dan is de activiteit gestart.",bron:"Eigen gegevens"}
+      ],
+      regels:[
+        {als:{any:[{v:"q2",is:"weet_niet"},{v:"q3",is:"weet_niet"},{v:"q4",is:"weet_niet"},{v:"q5",is:"weet_niet"}]},uitkomst:"onbekend"},
+        {als:{v:"q4",is:"aangevraagd"},uitkomst:"aangevraagd"},
+        {alle:true,als:{v:"q4",is:"ja"},uitkomst:"eea"},
+        {alle:true,als:{all:[{v:"q1",is:"fr"},{v:"q2",in:["geen","alleen_fr"]},{v:"q5",is:"fr"}]},uitkomst:"fr"},
+        {alle:true,als:{},uitkomst:"niet_vastgesteld"},
+        {uitkomst:"open"}
+      ],
+      uitkomsten:{
+        fr:{kop:"Voorlopige inschatting: Frans stelsel",tekst:"Je woont in Frankrijk, werkt niet of alleen in Frankrijk en bent bij het Franse stelsel aangesloten. De tool rekent dan met het Franse stelsel. Dit is een voorlopige inschatting; de Franse socialezekerheidsinstanties beslissen.",status:"aanname",onzeker:true,doorgifte:[{pad:"context.sociaal",waarde:"fr",veld:"Sociaal stelsel"}],widget:"verzekeringOverzicht"},
+        eea:{kop:"Voorlopige inschatting: ander EU/EER-stelsel",tekst:"Je hebt een afgegeven A1- of S1-verklaring. De tool rekent dan met een ander EU/EER-stelsel, niet ten laste van Frankrijk. Dit is een voorlopige inschatting; de verklaring zelf is het bewijs.",status:"aanname",onzeker:true,doorgifte:[{pad:"context.sociaal",waarde:"eea",veld:"Sociaal stelsel"}],widget:"verzekeringOverzicht"},
+        aangevraagd:{kop:"Verklaring aangevraagd: telt nog niet mee",tekst:"Een aangevraagde A1- of S1-verklaring is geen afgegeven verklaring. De tool neemt daarom geen ander EU/EER-stelsel aan en toont de sociale uitkomst als onbekend tot je de verklaring hebt.",status:"voorgenomen",onzeker:false,doorgifte:[{pad:"context.sociaal",waarde:"unknown",veld:"Sociaal stelsel"}],widget:"verzekeringOverzicht"},
+        niet_vastgesteld:{kop:"Niet vastgesteld: onvoldoende gegevens voor een uitkomst",tekst:"Met deze antwoorden is niet vast te stellen onder welk stelsel je valt. Bij wonen of werken in meerdere landen, of zonder afgegeven verklaring, beslist de bevoegde instantie (Urssaf, CPAM, SVB of CLEISS); de EU-regels hierover zijn nog te verifiëren. De tool geeft geen definitieve uitkomst en toont de sociale lasten als onbekend.",status:"onbekend",onzeker:false,doorgifte:[{pad:"context.sociaal",waarde:"unknown",veld:"Sociaal stelsel"}],widget:"verzekeringOverzicht"},
+        onbekend:{kop:"Nog geen voorstel",tekst:"Je weet het nog niet zeker, dus doet de hulp geen voorstel en neemt ze geen gunstige aanname. Zoek de gegevens op (zie \"Zo controleer je dit\") of vraag de bevoegde instantie. Je kunt \"Onbekend\" ook zelf als sociaal stelsel laten invullen; de tool toont dan de sociale lasten als onbekend.",status:"onbekend",onzeker:false,doorgifte:[{pad:"context.sociaal",waarde:"unknown",veld:"Sociaal stelsel"}]},
+        open:{kop:"Nog geen uitkomst",tekst:"Beantwoord de vragen hierboven om een voorstel te krijgen.",status:"onbekend",onzeker:false,doorgifte:[]}
+      },
+      uitleg:[
+        {kop:"Twee aparte vragen",tekst:"Je bestaande verzekering (waar ben je nu aangesloten) is iets anders dan een mogelijke verzekeringsplicht door de verhuur zelf. De tweede vraag stel je pas in Tab 4, bij het sociale regime van de verhuur."},
+        {kop:"EU-regels, nog te verifiëren",tekst:"Welke wetgeving geldt bij werk in een of meerdere lidstaten, of zonder werk, staat in titel II van Verordening (EG) nr. 883/2004 (onder meer art. 11 en 13). Deze artikelen zijn in deze ronde niet aan de brontekst getoetst en gelden daarom als nog te verifiëren. Of verhuur zelf als werkzaamheid als zelfstandige telt, is niet vastgesteld; vraag het Urssaf, CLEISS of de SVB. Voor werk als zelfstandige in meerdere lidstaten noemt de SVB een substantieel deel in het woonland als maatstaf; die drempel is nog te verifiëren en de tool toont er geen getal van."}
+      ],
+      buitenRekenmotor:["Werk in meerdere landen en de bepaling van de toepasselijke wetgeving.","Of verhuur in Frankrijk als werkzaamheid als zelfstandige geldt bij een grensoverschrijdende situatie."]},
+    d2:{mount:"hulp-d2",uitkomstMount:"hulp-d2-uitkomst",titel:"Help mij kiezen: sociaal regime van de verhuur",bron:BRON_D2,
+      intro:"Dit gaat over de verhuur zelf: prélèvements sociaux of een Franse bijdrageplicht (cotisations). De tool gebruikt je profiel in Tab 1 en de drempels uit Peil en rekent niets anders dan de bestaande regel. De uitkomst is een voorlopige inschatting. Er wordt niets ingevuld zonder je klik op \"Neem over\".",
+      vragen:[
+        {id:"q1",type:"jnw",tekst:"Omvat de gekozen jaaromzet alle gemeubileerde verhuurontvangsten van je fiscale huishouden, in deze ene activiteit?",waarom:"De sociale toets kijkt naar de ontvangsten van het hele fiscale huishouden, niet alleen naar één woning.",controle:"Tel de gemeubileerde verhuurontvangsten van jou en je partner of gezinsleden bij elkaar.",bron:"BOI-BIC-CHAMP-40-10"}
+      ],
+      regels:[
+        {als:{v:"q1",is:"weet_niet"},uitkomst:"onbekend"},
+        {als:{v:"q1",is:"nee"},uitkomst:"omvang"},
+        {als:{all:[{v:"q1",is:"ja"},{calc:"socialeModus",is:"onbekend"}]},uitkomst:"vooraf"},
+        {als:{all:[{v:"q1",is:"ja"},{calc:"socialeModus",is:"patrimoine"}]},uitkomst:"patrimoine"},
+        {als:{all:[{v:"q1",is:"ja"},{calc:"socialeModus",is:"micro"}]},uitkomst:"micro"},
+        {als:{v:"q1",is:"ja"},uitkomst:"complex"},
+        {uitkomst:"open"}
+      ],
+      uitkomsten:{
+        patrimoine:{kop:"Voorlopige inschatting: prélèvements sociaux, geen cotisations",tekst:"Met je ingevulde profiel blijft de ontvangst onder de drempel van de Urssaf (waarde uit Peil) en is de LMNP-status passend. De tool rekent dan met prélèvements sociaux op het verhuurinkomen. Voor grensoverschrijdende situaties is niet vastgesteld of verhuur als werkzaamheid als zelfstandige telt (nog te verifiëren); controleer dat bij Urssaf of CLEISS.",status:"aanname",onzeker:true,doorgifte:[{pad:"tax.householdScope",waarde:"yes",veld:"Ontvangsten van het fiscale huishouden",onzeker:false},{pad:"tax.socialMode",waarde:"patrimoine",veld:"Sociaal regime"}],widget:"socialeToets"},
+        micro:{kop:"Voorlopige inschatting: Franse micro-social",tekst:"Met je ingevulde profiel zit de ontvangst boven de drempel van de Urssaf (waarde uit Peil) en past in de tool alleen het regime micro-social (classé of chambre d’hôtes). Of je daarvoor bij Urssaf bent aangesloten, controleert de tool niet. Voor grensoverschrijdende situaties is niet vastgesteld of verhuur als werkzaamheid als zelfstandige telt (nog te verifiëren).",status:"aanname",onzeker:true,doorgifte:[{pad:"tax.householdScope",waarde:"yes",veld:"Ontvangsten van het fiscale huishouden",onzeker:false},{pad:"tax.socialMode",waarde:"micro",veld:"Sociaal regime"}],widget:"socialeToets"},
+        complex:{kop:"Niet vastgesteld: de tool kan het regime niet bepalen",tekst:"Met deze gegevens past geen van de twee regimes in de tool. De reden staat hieronder. Laat het sociale regime door Urssaf of een adviseur vaststellen; de tool geeft geen definitieve uitkomst en toont de sociale lasten als onbekend.",status:"onbekend",onzeker:false,doorgifte:[{pad:"tax.householdScope",waarde:"yes",veld:"Ontvangsten van het fiscale huishouden",onzeker:false}],widget:"socialeToets"},
+        vooraf:{kop:"Niet vastgesteld: rond eerst je profiel af",tekst:"De tool kan de drempel pas toetsen met een afgerond profiel en bevestigde gegevens (Tab 1 tot en met 4). Tot dan is er geen voorstel voor het sociale regime.",status:"onbekend",onzeker:false,doorgifte:[{pad:"tax.householdScope",waarde:"yes",veld:"Ontvangsten van het fiscale huishouden",onzeker:false}],widget:"socialeToets"},
+        omvang:{kop:"Nog niet vast te stellen: bevestig eerst de totale ontvangsten",tekst:"Zolang je niet weet of de jaaromzet alle gemeubileerde verhuurontvangsten van je fiscale huishouden omvat, kan de tool het sociale regime niet toetsen. Het veld blijft op Nee of onbekend.",status:"onbekend",onzeker:false,doorgifte:[]},
+        onbekend:{kop:"Nog geen voorstel",tekst:"Je weet het nog niet zeker, dus doet de hulp geen voorstel en vult niets in. Tel de gemeubileerde ontvangsten van je fiscale huishouden op en probeer het opnieuw.",status:"onbekend",onzeker:false,doorgifte:[]},
+        open:{kop:"Nog geen uitkomst",tekst:"Beantwoord de vraag hierboven om een voorstel te krijgen.",status:"onbekend",onzeker:false,doorgifte:[]}
+      },
+      uitleg:[
+        {kop:"Bijdrageplicht door de verhuur",tekst:"Bij meublé de tourisme boven de drempel van de Urssaf is inschrijving en betaling van cotisations nodig; daaronder gelden prélèvements sociaux. Chambres d’hôtes hebben een eigen drempel op het belastbaar inkomen. De drempels en tarieven komen uit Peil."}
+      ],
+      buitenRekenmotor:["Grensoverschrijdende situaties: of verhuur zelf een werkzaamheid als zelfstandige is, wordt niet vastgesteld (nog te verifiëren).","Bijzondere bijdragen, ACRE en andere correcties."]}
   };
   const PRIVACY_TEKST = "Privacy: je gegevens blijven in je browser; je adres gaat naar de Franse adresdienst data.geopf.fr (de gemeentecode naar het DILA-annuaire bij de mairie-opzoeking); de lettertypen worden vanaf deze site zelf geladen, niet van een externe dienst.";
   // Btw (GK-002). De tool rekent geen btw; de regel staat vast. De drempel van 80.000 euro voor de extra waarschuwing is een eigen signaalgrens onder de franchise voor logies, geen wettelijke waarde.
@@ -2160,7 +2271,17 @@
     }
     return NaN;
   }
-  // Voorwaarde evalueren: {v:vraag,is|in|gt|lt}, {s:"wortel.sleutel",is|in} (alleen statusvelden), {all}, {any}, {not}; {} of ontbrekend = altijd waar.
+  // Rekenhaken voor voorwaarden ({calc:"naam",is:...}): alleen bestaande motorfuncties, via runAs, nooit een eigen regel.
+  const HULP_CALC = {
+    // Welk sociaal regime de bestaande socialCompute() voor dit profiel kan berekenen, ervan uitgaand dat de omzet het hele huishouden omvat.
+    socialeModus(){
+      if(!fiscalGate().ok) return "onbekend";
+      const werkt=m=>runAs({tax:{householdScope:"yes",socialMode:m}},()=>socialCompute().amount!==null);
+      const p=werkt("patrimoine"), m=werkt("micro");
+      return p&&!m ? "patrimoine" : m&&!p ? "micro" : "geen";
+    }
+  };
+  // Voorwaarde evalueren: {v:vraag,is|in|gt|lt}, {s:"wortel.sleutel",is|in} (alleen statusvelden), {calc:"naam",is|in} (alleen HULP_CALC), {all}, {any}, {not}; {} of ontbrekend = altijd waar.
   function hulpCond(c,antw){
     if(!c||typeof c!=="object") return true;
     if(Array.isArray(c.all)) return c.all.every(x=>hulpCond(x,antw));
@@ -2169,6 +2290,7 @@
     let val;
     if(c.v!==undefined) val=antw[c.v];
     else if(c.s!==undefined) val=STATUSVELDEN.includes(c.s)?statusPadWaarde(c.s):undefined;
+    else if(c.calc!==undefined) val=Object.hasOwn(HULP_CALC,c.calc)?HULP_CALC[c.calc]():undefined;
     else return true;
     if(c.is!==undefined) return val===c.is;
     if(Array.isArray(c.in)) return c.in.includes(val);
@@ -2189,10 +2311,12 @@
   }
   function hulpZichtbaar(id){ return !HULP[id].toon || hulpCond(HULP[id].toon,{}); }
   function hulpUitkomst(id){
-    const h=HULP[id], {antw}=hulpAntwoorden(id);
+    const h=HULP[id], {antw,zicht}=hulpAntwoorden(id);
     if(!Object.keys(antw).length) return null;
+    // Een regel met alle:true telt pas mee als elke zichtbare vraag (behalve optionele) is beantwoord; zo volgt er geen uitkomst op halve antwoorden.
+    const volledig=h.vragen.every(q=>!zicht.includes(q.id)||q.optioneel||antw[q.id]!==undefined);
     for(const r of h.regels){
-      if(hulpCond(r.als,antw)){ const u=h.uitkomsten[r.uitkomst]; return u ? Object.assign({key:r.uitkomst},u) : null; }
+      if((!r.alle||volledig)&&hulpCond(r.als,antw)){ const u=h.uitkomsten[r.uitkomst]; return u ? Object.assign({key:r.uitkomst},u) : null; }
     }
     return null;
   }
@@ -2227,6 +2351,33 @@
         ["Sociale lasten (indicatief)",v.zonder.sociaal!==null?fmtEUR(v.zonder.sociaal):NV,v.met.sociaal!==null?fmtEUR(v.met.sociaal):NV]];
       const reden=v.zonder.ok?"":`<p class="mini">${escapeHtml("Bedragen niet vastgesteld: "+v.zonder.reden+".")}</p>`;
       return `<table><caption class="mini" style="text-align:left">Zelfde aannames, alleen de classificatie verschilt</caption><thead><tr><th scope="col">Onderdeel</th><th scope="col" class="r">Niet geclassificeerd</th><th scope="col" class="r">Geclassificeerd ${statusBadgeCode("voorgenomen")}</th></tr></thead><tbody>${rows.map(r=>`<tr><th scope="row" style="text-align:left;font-weight:600">${escapeHtml(r[0])}</th><td class="r">${escapeHtml(r[1])}</td><td class="r">${escapeHtml(r[2])}</td></tr>`).join("")}</tbody></table>${reden}<p class="mini">De kolom Geclassificeerd is niet in de berekening: pas een besluit maakt het classement verworven. Parameters komen uit Peil (${escapeHtml(GK.peilStandNl())}); de tool geeft geen advies om wel of niet te classificeren.</p>`;
+    },
+    // Scenario resident versus niet-resident met identieke aannames (alleen de residentie verschilt, via runAs). Geen vaststelling.
+    residentieScenario(){
+      const NV="Niet vastgesteld";
+      const rij=r=>runAs({context:{residentie:r}},()=>{ const t=taxCompute(), sc=socialCompute(t); return {ok:t.gate.ok,reden:t.gate.ok?"":gateTekst(t.gate),basis:t.chosenBase,min:t.minTax?t.minTax.amount:null,soc:sc.amount}; });
+      const fr=rij("fr"), non=rij("non");
+      const rows=[["Belastbare basis",fr.ok?fmtEUR(fr.basis):NV,non.ok?fmtEUR(non.basis):NV],
+        ["Minimumheffing niet-residenten (art. 197 A CGI)","Niet van toepassing",non.ok&&non.min!==null?fmtEUR(non.min):NV],
+        ["Sociale lasten (indicatief)",fr.soc!==null?fmtEUR(fr.soc):NV,non.soc!==null?fmtEUR(non.soc):NV]];
+      const reden=fr.ok?"":`<p class="mini">${escapeHtml("Bedragen niet vastgesteld: "+fr.reden+".")}</p>`;
+      return `<table><caption class="mini" style="text-align:left">Scenario: zelfde aannames, alleen de residentie verschilt</caption><thead><tr><th scope="col">Onderdeel</th><th scope="col" class="r">Inwoner van Frankrijk</th><th scope="col" class="r">Niet-resident</th></tr></thead><tbody>${rows.map(r=>`<tr><th scope="row" style="text-align:left;font-weight:600">${escapeHtml(r[0])}</th><td class="r">${escapeHtml(r[1])}</td><td class="r">${escapeHtml(r[2])}</td></tr>`).join("")}</tbody></table>${reden}<p class="mini">Dit zijn twee scenario&rsquo;s, geen vaststelling: pas na je klik op &ldquo;Neem over&rdquo; rekent de tool met één residentie. Voor een inwoner van Frankrijk toont de tool geen inkomstenbelasting over je totale inkomen. Parameters komen uit Peil (${escapeHtml(GK.peilStandNl())}).</p>`;
+    },
+    // Twee aparte onderdelen: bestaande verzekering (feit uit je antwoorden) en mogelijke verzekeringsplicht door de verhuur (niet vastgesteld).
+    verzekeringOverzicht(){
+      const {antw}=hulpAntwoorden("d");
+      const lab=(q,v)=>{ const o=hulpOpties(HULP.d.vragen.find(x=>x.id===q)).find(x=>x.v===v); return o?o.l:""; };
+      const best=antw.q5?lab("q5",antw.q5):"nog niet beantwoord", verkl=antw.q4?` Verklaring A1 of S1: ${lab("q4",antw.q4).toLowerCase()}.`:"";
+      const voor=antw.q6==="voorgenomen"?" Je verhuur is nog voorgenomen: er is dus nog niets vastgesteld, en voorgenomen telt nooit als bestaande verzekering of afgegeven verklaring.":"";
+      return `<p class="mini"><strong>1. Bestaande verzekering (uit jouw antwoorden):</strong> ${escapeHtml(best)}.${escapeHtml(verkl)} Dit verandert niet automatisch door verhuur.</p><p class="mini"><strong>2. Mogelijke verzekeringsplicht door de verhuur: ${statusBadgeCode("onbekend")}</strong> Niet vastgesteld voor wonen of werken in meerdere landen; de EU-regels (art. 11 en 13 van Verordening (EG) nr. 883/2004) zijn nog te verifiëren. Voor Franse verhuur zie je het sociale regime in Tab 4 (drempels uit Peil).${escapeHtml(voor)}</p>`;
+    },
+    // Wat de bestaande rekenregel per sociaal regime uitkomt (zelfde aannames, alleen het regime verschilt).
+    socialeToets(){
+      const rs=m=>runAs({tax:{householdScope:"yes",socialMode:m}},()=>socialCompute());
+      const p=rs("patrimoine"), m=rs("micro");
+      const cel=r=>r.amount!==null?fmtEUR(r.amount)+" (indicatief)":"Niet vastgesteld: "+r.reason;
+      const rows=[["Prélèvements sociaux, geen cotisations",cel(p)],["Franse micro-social",cel(m)]];
+      return `<table><caption class="mini" style="text-align:left">Zelfde aannames, alleen het regime verschilt</caption><thead><tr><th scope="col">Regime</th><th scope="col">Uitkomst van de rekenregel</th></tr></thead><tbody>${rows.map(r=>`<tr><th scope="row" style="text-align:left;font-weight:600">${escapeHtml(r[0])}</th><td>${escapeHtml(r[1])}</td></tr>`).join("")}</tbody></table><p class="mini">Drempels uit Peil (${escapeHtml(GK.peilStandNl())}): meublé ${fmtEUR(GK.SOCIAL.thresholdMeuble)}, chambres d&rsquo;hôtes ${fmtEUR(GK.SOCIAL.thresholdCdh)}. De tool voegt geen eigen regel toe.</p>`;
     }
   };
 
@@ -2274,7 +2425,7 @@
       if(!STATUSVELDEN.includes(d.pad)||!state[r]||!Object.hasOwn(state[r],k)) return;
       applyInput(r,k,d.waarde);
       let st=statusVoorWaarde(d.pad,d.waarde);
-      if(st==="bevestigd"&&u.onzeker) st="aanname";
+      if(st==="bevestigd"&&(d.onzeker!==undefined?d.onzeker:u.onzeker)) st="aanname";
       zetStatus(d.pad,st);
     });
     return true;
@@ -2305,12 +2456,14 @@
     const d=e&&e.target;
     if(d&&d.dataset&&d.dataset.hulp&&Object.hasOwn(HULP,d.dataset.hulp)&&"open" in d) hulpOpen[d.dataset.hulp]=!!d.open;
   }
-  const VELD_ID = {"context.soort":"soort","context.classificatie":"classificatie"};
+  const VELD_ID = {"context.soort":"soort","context.classificatie":"classificatie","context.residentie":"residentie","context.sociaal":"sociaal","tax.socialMode":"socialMode","tax.householdScope":"householdScope"};
   function renderHulpen(){
     let focusKey=null;
     try{ const ae=document.activeElement; if(ae&&ae.getAttribute) focusKey=ae.getAttribute("data-hulp-focus"); }catch(e){}
     Object.keys(HULP).forEach(id=>{
       const h=HULP[id];
+      // Open-stand uit de DOM lezen vóór het herschrijven: het toggle-event komt asynchroon en kan na een snel antwoord nog niet binnen zijn (anders klapt het blok dicht en gaat de focus verloren).
+      try{ const dd=$(h.mount).querySelector&&$(h.mount).querySelector("details"); if(dd&&"open" in dd) hulpOpen[id]=!!dd.open; }catch(e){}
       const html=state.hulp.modus==="uit"?"":hulpHtml(id), uit=hulpUitkomstHtml(id);
       if(hulpCache[id+".v"]!==html){ $(h.mount).innerHTML=html; hulpCache[id+".v"]=html; }
       if(hulpCache[id+".u"]!==uit){ $(h.uitkomstMount).innerHTML=uit; hulpCache[id+".u"]=uit; }
@@ -2358,8 +2511,8 @@
     box.innerHTML = `
       <h3>Contextkaart</h3>
       <div class="mini">
-        <b>Residentie:</b> ${c.residentie==="fr"?"FR-resident":"Niet-resident"}<br>
-        <b>Sociaal stelsel:</b> ${escapeHtml(label("sociaal",c.sociaal))}<br>
+        <b>Residentie:</b> ${escapeHtml(label("residentie",c.residentie))} ${statusBadge("context.residentie")}<br>
+        <b>Sociaal stelsel:</b> ${escapeHtml(label("sociaal",c.sociaal))} ${statusBadge("context.sociaal")}<br>
         <b>Activiteit:</b> ${escapeHtml(actLabel)} ${statusBadge("context.soort")}<br>
         ${c.soort==="meuble"?`<b>Classificatie:</b> ${escapeHtml(label("classificatie",c.classificatie))} ${statusBadge("context.classificatie")}<br>`:""}
         <b>Start:</b> ${escapeHtml(c.start||"—")}<br>
@@ -2367,6 +2520,7 @@
         <b>Groepsverhuur:</b> ${c.groep8==="yes"?"Ja":"Nee"}
       </div>
       ${voorgenomenNoot()?`<div class="alert warn mini">${escapeHtml(voorgenomenNoot())}</div>`:""}
+      ${c.residentie==="unknown"?`<div class="alert warn mini">${escapeHtml("Fiscale residentie is niet vastgesteld: de tool toont geen belasting- of sociale bedragen (Niet vastgesteld) tot je dit hebt bepaald.")}</div>`:""}
     `;
   }
 
@@ -2928,6 +3082,8 @@
     if($("soort").value !== state.context.soort) $("soort").value = state.context.soort;
     if($("classificatie").value !== state.context.classificatie) $("classificatie").value = state.context.classificatie;
     $("classificatieBlok").style.display = state.context.soort==="meuble" ? "block" : "none";
+    $("statusResidentie").innerHTML = statusBadge("context.residentie");
+    $("statusSociaal").innerHTML = statusBadge("context.sociaal");
     $("statusSoort").innerHTML = statusBadge("context.soort");
     $("statusClassificatie").innerHTML = statusBadge("context.classificatie");
     $("activiteitAfgeleid").textContent = state.context.soort ? "De tool rekent met: " + (MICRO[state.context.activiteit]?MICRO[state.context.activiteit].label:"nog niet vast te stellen (kies ook de classificatie)") + "." : "";
