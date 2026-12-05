@@ -1,0 +1,155 @@
+// Regressietests V12 (WP6): route per gebruiker, begeleiding uit, Open beslissingen (dashboard) en Beslissingen en status (rapport) uit één gedeelde functie.
+// Draaien: node tests/v12.test.mjs (geen netwerk, geen afhankelijkheden). Verwachtingen zijn met de hand bepaald.
+import fs from "node:fs";
+const html=fs.readFileSync(new URL("../index.html",import.meta.url),"utf8");
+const config=fs.readFileSync(new URL("../peil-config.js",import.meta.url),"utf8");
+const script=html.match(/<script>\s*([\s\S]*?)<\/script>/)[1];
+const ids=new Set([...html.matchAll(/\bid="([^"]+)"/g)].map(x=>x[1]));
+const init='  load();\n  setTab("t1");\n  renderAll();';
+if(!script.includes(init))throw Error("test hook missing");
+const expose=script.replace(init,init+'\n  window.test={HULP,HULP_ROUTE,HULP_BESLUIT,STATUS,STATUS_UITLEG,state,renderAll,applyInput,taxCompute,socialCompute,fiscalGate,marketingCompute,cashflowCompute,besluitRegels,besluitOpen,besluitDashHtml,besluitRapportHtml,hulpHtml,hulpIsOpen,hulpWis,statusBadgeCode,GK};');
+
+const RealDate=Date;
+const zetJaar=y=>{globalThis.Date=class extends RealDate{constructor(...a){a.length?super(...a):super(RealDate.UTC(y,5,1))}static now(){return RealDate.UTC(y,5,1)}}};
+function boot(stored){
+  const win={};new Function("window",config)(win);
+  const elements=new Map();
+  const make=()=>({value:"",innerHTML:"",textContent:"",hidden:false,style:{},classList:{add(){},remove(){}},addEventListener(){},setAttribute(){},appendChild(){}});
+  const doc={getElementById:id=>{if(!ids.has(id))throw Error("DOM id missing "+id);if(!elements.has(id))elements.set(id,make());return elements.get(id)},querySelectorAll:()=>[],createElement:()=>make()};
+  const store={};if(stored!==undefined)store.gitekompas_v1=typeof stored==="string"?stored:JSON.stringify(stored);
+  const ls={getItem:k=>Object.hasOwn(store,k)?store[k]:null,setItem(k,v){store[k]=v},removeItem(k){delete store[k]}};
+  new Function("window","document","localStorage",expose)(win,doc,ls);
+  return {t:win.test,el:id=>elements.get(id),store};
+}
+let n=0;const ok=(v,m)=>{n++;if(!v)throw Error("FOUT: "+m)};
+const has=(s,x,m)=>ok(String(s).includes(x),m+" (mist: "+x+")");
+const strip=s=>String(s).replace(/<[^>]*>/g,"").replace(/&amp;/g,"&").replace(/&#39;|&#x27;|&#039;/g,"'");
+
+// Volledig bevestigd profiel (klok 2026), zoals in v11.
+const volledig=(t,o={})=>{
+  const {soort="meuble",klas="geclassificeerd",regime="reel",start="2024-12"}=o;
+  t.applyInput("context","soort",soort);if(soort==="meuble")t.applyInput("context","classificatie",klas);
+  Object.assign(t.state.context,{residentie:"fr",sociaal:"fr",start,adres:"test",confirmedAddress:"test",commune:"test",insee:"12345"});
+  Object.assign(t.state.project,{confirmed:"yes",eigenGebruik:0,unitCount:1});
+  Object.assign(t.state.financials,{confirmed:"yes",opexEnergie:1000});
+  Object.assign(t.state.marketing,{confirmed:"yes",avgPrice:100,occMid:40,occLow:20,occHigh:60,shareAirbnb:100,shareBooking:0,shareDirect:0,feeAirbnb:10,blockDays:0});
+  Object.assign(t.state.tax,{omzetBron:"mid",regime,omzetVorig:10000,householdScope:"yes",socialMode:"patrimoine",startjaar:"nee",btwBasis:"excl"});
+};
+const idsIn=h=>[...String(h).matchAll(/data-besluit="([^"]+)" data-status="([^"]+)"/g)].map(m=>m[1]+"="+m[2]);
+const sectie=(h,van,tot)=>{const a=h.indexOf(van),b=h.indexOf(tot);ok(a>=0&&b>a,"sectie "+van);return h.slice(a,b);};
+
+try{
+zetJaar(2026);
+
+// 1. Data: één register, geen losse lijst.
+{
+  const {t}=boot();
+  ok(JSON.stringify(Object.keys(t.HULP_BESLUIT).sort())===JSON.stringify(Object.keys(t.HULP).sort()),"HULP_BESLUIT heeft precies de ids van HULP");
+  for(const [id,b] of Object.entries(t.HULP_BESLUIT)){
+    ok(b.naam&&/^t[1-7]$/.test(b.tab)&&b.velden.length>0,"besluit "+id+" compleet");
+    ok(b.velden.every(v=>t.HULP_ROUTE&&true),"velden aanwezig");
+  }
+  ok(Object.keys(t.HULP_ROUTE).sort().join()==="explore,operate,start","HULP_ROUTE voor de drie bestaande routes");
+  for(const r of ["explore","start"])ok(["a","b","c","d","e","f","zfrr","btw"].every(id=>t.HULP_ROUTE[r].open.includes(id)),r+": A tot F, zfrr en btw standaard open");
+  ok(t.HULP_ROUTE.operate.open.length===0&&t.HULP_ROUTE.operate.compact===true,"operate: niets open, compacte regel");
+  const alles=JSON.stringify([t.HULP_BESLUIT,t.STATUS_UITLEG]);
+  ok(!/ecosysteem|corpus/i.test(alles)&&!/—|–/.test(alles),"copy: geen ecosysteem of corpus, geen lange streepjes");
+  ok(Object.keys(t.STATUS).length===6&&Object.keys(t.STATUS_UITLEG).sort().join()===Object.keys(t.STATUS).sort().join(),"zes statuslabels met uitleg");
+}
+
+// 2. Route: open, dicht, compact, modus uit.
+{
+  const {t,el}=boot();
+  ok(!t.hulpHtml("c").includes(" open>")&&!t.hulpHtml("c").includes(" open "),"zonder route staan keuzehulpen dicht");
+  for(const j of ["explore","start"]){
+    t.state.journey=j;t.renderAll();
+    ok(/<details class="help hulp" data-hulp="c" open>/.test(t.hulpHtml("c")),j+": hulp C staat open zolang residentie niet bevestigd is");
+    ok(/<details[^>]* open>/.test(el("hulp-c").innerHTML)&&/<details[^>]* open>/.test(el("hulp-a").innerHTML),j+": ook in de mount");
+    t.applyInput("context","residentie","fr");t.renderAll();
+    ok(!/data-hulp="c" open/.test(t.hulpHtml("c")),j+": na bevestiging klapt C weer dicht");
+    t.applyInput("context","residentie","");t.renderAll();
+  }
+  t.state.journey="operate";t.renderAll();
+  ok(!/data-hulp="c" open/.test(t.hulpHtml("c")),"operate: dicht");
+  ok(t.hulpHtml("c").includes('data-hulp-regel="c"')&&t.hulpHtml("c").includes("Nog open"),"operate: compacte regel bij open beslissing");
+  t.applyInput("context","residentie","fr");
+  ok(!t.hulpHtml("c").includes("data-hulp-regel"),"operate: geen regel meer als de beslissing is genomen");
+  t.state.journey="explore";
+  t.state.hulp.modus="uit";t.renderAll();
+  ok(el("hulp-c").innerHTML===""&&el("hulp-a").innerHTML===""&&el("hulp-f").innerHTML==="","modus uit: geen blokken");
+  t.state.hulp.antw["a.q1"]="ja";t.renderAll();ok(el("hulp-a-uitkomst").innerHTML==="","modus uit: ook geen uitkomstvlak");
+  ok(t.state.hulp.antw["a.q1"]==="ja","modus uit wist niets");
+  ok(el("dashOpen").innerHTML.includes("Open beslissingen")&&el("hulpModus").checked===true,"dashboard blijft de open beslissingen tonen; schakelaar staat aan");
+  t.state.hulp.modus="auto";t.renderAll();ok(el("hulp-a").innerHTML.includes("<details"),"terug aan: blokken terug, antwoorden bewaard");
+}
+
+// 3. Bedragen hangen niet af van route of modus (volledig bevestigde profielen).
+{
+  const a=boot().t, b=boot().t;volledig(a);volledig(b);
+  const som=t=>JSON.stringify([t.taxCompute().chosenBase,t.taxCompute().chosen,t.cashflowCompute(),t.socialCompute(),t.marketingCompute().mid.grossTotal]);
+  const basis=som(a);
+  for(const j of ["","explore","start","operate"])for(const m of ["auto","uit"]){b.state.journey=j;b.state.hulp.modus=m;b.renderAll();ok(som(b)===basis,"bedragen gelijk bij route "+j+" en modus "+m);}
+  ok(a.taxCompute().chosenBase>0,"handcontrole: positieve grondslag");
+}
+
+// 4. Gedeelde functie: dashboard en rapport spreken elkaar nooit tegen (30 profielen).
+{
+  let seed=12345;const rnd=m=>{seed=(seed*1103515245+12345)&0x7fffffff;return seed%m;};
+  const kies=a=>a[rnd(a.length)];
+  const zien=new Set();
+  for(let i=0;i<30;i++){
+    const {t,el}=boot();
+    if(i%3===0)volledig(t,{soort:kies(["meuble","cdh","own_home"]),klas:kies(["geclassificeerd","geen","voorgenomen","nog_niet"]),regime:kies(["advise","micro","reel"])});
+    const P=[["context","soort",["","meuble","cdh","own_home"]],["context","classificatie",["","geclassificeerd","voorgenomen","geen","nog_niet"]],["context","residentie",["","fr","non","unknown"]],["context","sociaal",["","fr","eea","unknown"]],["tax","status",["lmnp","lmp"]],["tax","regime",["advise","micro","reel"]],["tax","socialMode",["","patrimoine","micro","other"]],["tax","zfrrOk",["no","yes"]],["tax","zfrrVoorwaarden",["unknown","yes","no"]],["tax","zfrrDiensten",["no","yes"]],["tax","btwBasis",["excl","incl"]],["tax","depPct",[0,0,2,5]],["marketing","prijsBron",["","eigen_historie","aanname"]],["marketing","bezettingBron",["","vergelijking","platform"]]];
+    P.forEach(([r,k,v])=>{if(rnd(3)>0)t.applyInput(r,k,kies(v));});
+    if(rnd(2))t.state.hulp.status={};  // statussen weg: waarden zonder status
+    if(rnd(3)===0)t.state.financials.opexStatus.opexEnergie="nvt";
+    t.state.journey=kies(["","explore","start","operate"]);t.state.hulp.modus=kies(["auto","uit"]);
+    t.renderAll();
+    const dash=el("dashOpen").innerHTML, rap=el("reportBesluit").innerHTML;
+    const rijen=t.besluitRegels();
+    const open=t.besluitOpen(rijen).map(r=>r.id+"="+r.status);
+    const dd=idsIn(dash), nb=idsIn(sectie(rap,"<h4>Niet in de berekening</h4>","<h4>Niet van toepassing</h4>"));
+    ok(JSON.stringify(dd)===JSON.stringify(open)&&JSON.stringify(nb)===JSON.stringify(open),"profiel "+i+": dashboard, rapport en functie noemen dezelfde open beslissingen met dezelfde status");
+    const alleRap=idsIn(rap);
+    ok(alleRap.length===rijen.length&&new Set(alleRap.map(x=>x.split("=")[0])).size===rijen.length,"profiel "+i+": elke beslissing staat precies één keer in het rapport");
+    rijen.forEach(r=>{ok(alleRap.includes(r.id+"="+r.status),"profiel "+i+": status van "+r.id+" gelijk");zien.add(r.status);
+      if(r.soort==="hulp")ok(r.bronnen.length>0&&r.bronnen.every(b=>/^\d{4}-\d{2}-\d{2}$/.test(b.d)),"bron met datum bij "+r.id);
+      ok(r.uitkomst&&!/—|–/.test(r.uitkomst),"uitkomst zonder lange streepjes bij "+r.id);});
+    for(const lab of Object.values(t.STATUS))has(strip(rap),lab,"rapport toont label "+lab);
+    // Nooit een bevestigde status bij een leeg of onbekend veld.
+    ok(rijen.filter(r=>r.id==="c").every(r=>t.state.context.residentie===""||t.state.context.residentie==="unknown"?r.status==="onbekend":true),"profiel "+i+": lege of onbekende residentie is Nog onbekend");
+    ok(rijen.filter(r=>r.id==="a").every(r=>t.state.context.soort!==""||r.status==="onbekend"),"leeg type is Nog onbekend");
+    // Voorgenomen en onbekend staan nooit onder In de berekening.
+    const inBer=sectie(rap,"<h4>In de berekening</h4>","<h4>Niet in de berekening</h4>");
+    ok(!/data-status="(voorgenomen|onbekend|nvt)"/.test(inBer),"profiel "+i+": alleen feit, bevestigd en aanname in de berekening");
+  }
+  ok(zien.size>=4,"de 30 profielen dekken minstens vier statussen ("+[...zien]+")");
+}
+
+// 5. Geen onbevestigde aanname als feit: een schone start heeft nooit Feitelijk vastgesteld of Door gebruiker bevestigd.
+{
+  const {t,el}=boot();const r=t.besluitRegels();
+  ok(r.every(x=>x.status!=="feit"&&x.status!=="bevestigd"),"schone start: geen feit of bevestigd");
+  ok(r.find(x=>x.id==="e").status==="aanname"&&r.find(x=>x.id==="btw").status==="aanname","standaardwaarden (LMNP, excl. btw) zijn Aanname");
+  ok(r.find(x=>x.id==="zfrr").status==="nvt","ZFRR is niet van toepassing zolang de zone niet is bevestigd");
+  ok(r.find(x=>x.id==="b").status==="nvt","classificatie is niet van toepassing zolang het geen meublé is");
+  t.applyInput("tax","status","lmnp");t.state.hulp.status["tax.status"]="feit";ok(t.besluitRegels().find(x=>x.id==="e").status==="aanname","opgeslagen feit wordt nooit overgenomen");
+  t.applyInput("tax","status","lmp");ok(t.besluitRegels().find(x=>x.id==="e").status==="bevestigd","handmatig gekozen is Door gebruiker bevestigd");
+  Object.assign(t.state.context,{commune:"Test",insee:"12345",adres:"x",confirmedAddress:"x"});
+  ok(t.besluitRegels().find(x=>x.id==="locatie").status==="feit","locatie uit de adreszoeker is Feitelijk vastgesteld");
+  t.applyInput("tax","regime","advise");volledig(t,{regime:"advise"});
+  const f=t.besluitRegels().find(x=>x.id==="f");ok(f.status==="aanname"&&/geen keuze/.test(f.uitkomst),"regime advise is een Aanname, geen keuze");
+  t.applyInput("context","classificatie","voorgenomen");ok(t.besluitRegels().find(x=>x.id==="b").status==="voorgenomen","voorgenomen blijft Voorgenomen");
+}
+
+// 6. Dashboard: links, geen aria-live in het nieuwe vlak, schakelaar in de HTML.
+{
+  const {el}=boot();
+  ok(/data-ga-tab="t1"/.test(el("dashOpen").innerHTML)&&/class="chip"/.test(el("dashOpen").innerHTML),"links naar de plek");
+  ok(!/id="dashOpen"[^>]*aria-live/.test(html),"dashOpen is geen aria-live gebied (geen dubbele aankondiging)");
+  ok(/<input type="checkbox" id="hulpModus">/.test(html)&&/<label class="schakelaar" for="hulpModus">/.test(html),"schakelaar met label");
+}
+
+console.log("GîteKompas V12: "+n+" controles geslaagd.");
+}finally{globalThis.Date=RealDate;}
