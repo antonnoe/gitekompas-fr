@@ -22,3 +22,11 @@ jobs:
         run: node tests/v2.test.mjs
       - name: V2 dashboard en init
         run: node tests/ui.test.mjs
+      - name: Installeer gepinde browser-testdependency
+        run: npm install --no-save --no-package-lock playwright@1.56.1
+      - name: Chromium en PDF-tekstextractie
+        run: |
+          npx playwright install --with-deps chromium
+          sudo apt-get install -y poppler-utils
+      - name: Gerichte audit in Chromium met PDF-test
+        run: node tests/audit-browser.test.mjs
