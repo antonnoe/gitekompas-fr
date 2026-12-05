@@ -28,6 +28,8 @@ Niet in de repo vastgelegd.
 - tests/v11.test.mjs: controlelijsten ZFRR en btw, bron van prijs en bezetting, afschrijving en financiering
 - tests/v12.test.mjs: route per gebruiker, begeleiding uit, Open beslissingen en Beslissingen en status uit één gedeelde functie (30 profielen)
 - tests/browser.test.mjs: echte-browsertest met Playwright (Chromium); draait in CI na `npm install --no-save playwright@1.63.0` (vastgezet op de lokale versie) en `npx playwright install --with-deps chromium`
+- tests/v13.test.mjs: btw-grenzen uit één bron (HULP_DREMPELS, elk getal één keer in index.html), uitleg prélèvements sociaux (PS_UITLEG)
+- tests/iframe.test.mjs: Playwright, de tool als iframe van 390 en 1280 px (geen horizontale scroll, sticky, localStorage geblokkeerd in sandbox-iframe, rel=noopener)
 - fonts/: Poppins en Mulish als woff2 (latin en latin-ext) met OFL-licentieteksten; zelf gehost
 - .github/workflows/peil-controle.yml: draait de Node-tests bij elke push, wekelijks (maandag) en handmatig
 - LICENSE
