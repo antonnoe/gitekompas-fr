@@ -650,8 +650,8 @@
               </div>
               <div>
                 <label for="huurwaardeNacht">Huurwaarde per nacht tijdens eigen gebruik (€)</label>
-                <input id="huurwaardeNacht" type="number" min="0" step="1" placeholder="standaard uw gemiddelde nachtprijs" />
-                <div class="mini">Alleen bij LMNP in het régime réel: de huurwaarde van de periode van eigen gebruik telt als opbrengst (BOFiP BOI-BIC-CHAMP-40-20 § 59). Leeg laten is uw gemiddelde nachtprijs.</div>
+                <input id="huurwaardeNacht" type="number" min="0" step="1" placeholder="standaard je gemiddelde nachtprijs" />
+                <div class="mini">Alleen bij LMNP in het régime réel: de huurwaarde van de periode van eigen gebruik telt als opbrengst (BOFiP BOI-BIC-CHAMP-40-20 § 59). Leeg laten is je gemiddelde nachtprijs.</div>
               </div>
               <div>
                 <label for="strategieNote">Korte positioneringsnotitie</label>
@@ -999,6 +999,7 @@
             </div>
 
             <div id="btwWarn" aria-live="polite"></div>
+            <div id="btwPoort"></div>
             <div id="hulp-btw" class="hulp-mount"></div>
             <div id="hulp-btw-uitkomst" class="hulp-uitkomst" role="status" aria-live="polite"></div>
 
@@ -1184,7 +1185,7 @@
     classementJaren:{waarde:5,bron:"Code du tourisme art. D324-4 (Légifrance LEGIARTI000025846064)",datum:"2026-12-05"},
     vrijstellingKamer:{waarde:760,bron:"Service-Public F32744 (vérifié 15-4-2026) en art. 35 bis CGI",datum:"2026-12-05"},
     // WP5 (alleen tekst, nooit in een berekening). Verzoek aan de Peil-agent: p.fr.gite.zfrr_voorwaarden, p.fr.tva.parahotel_criteria, p.fr.tva.franchise_logies en p.fr.tva.taux_logies.
-    zfrrWerknemers:{waarde:11,bron:"BOFiP BOI-BIC-CHAMP-80-10-75-10 § 250 (minder dan elf werknemers)",datum:"2026-12-04"},
+    zfrrWerknemers:{waarde:11,bron:"BOFiP BOI-BIC-CHAMP-80-10-75-10 § 260 (minder dan elf werknemers)",datum:"2026-12-04"},
     btwParaNachten:{waarde:30,bron:"BOFiP BOI-TVA-CHAMP-10-10-50-20 § 40",datum:"2026-12-05"},
     btwParaDiensten:{waarde:3,bron:"BOFiP BOI-TVA-CHAMP-10-10-50-20 § 60 tot 100",datum:"2026-12-05"},
     btwParaDienstenTotaal:{waarde:4,bron:"BOFiP BOI-TVA-CHAMP-10-10-50-20 § 60 tot 100",datum:"2026-12-05"},
@@ -1424,7 +1425,7 @@
       vragen:[
         {id:"z1",type:"jnw",tekst:"Staat je gemeente op de officiële lijst van de zones France Ruralités Revitalisation (FRR of FRR+)?",waarom:"De vrijstelling is zonegebonden: alleen gemeenten op de lijst tellen.",controle:"Zoek je gemeente op in de officiële zonecheck, of in de arrêtés op Légifrance (FRR: arrêté van 19 juni 2024, gewijzigd op 14 april 2025; FRR+: arrêté van 9 juli 2025). De tool toetst de lijst niet; zet daarna bovenaan \"ZFRR bevestigd via officiële simulator\" op Ja.",bron:"BOI-BIC-CHAMP-80-10-75-20 § 40 tot 50"},
         {id:"z2",type:"jnw",tekst:"Is je onderneming tussen 1 juli 2024 en 31 december 2029 opgericht of overgenomen?",waarom:"Alleen oprichting of overname binnen dit tijdvak geeft recht op de vrijstelling. Voor FRR+ gelden eigen perioden.",controle:"Kijk naar de datum van je eerste handelingen als ondernemer, niet naar de datum van inschrijving. De startmaand in Tab 1 moet hierbij passen; de tool controleert die maand.",bron:"BOI-BIC-CHAMP-80-10-75-10 § 1 en 30"},
-        {id:"z3",type:"jnw",tekst:"Heeft je onderneming minder dan {{d.zfrrWerknemers}} werknemers?",waarom:"De vrijstelling is voor kleine ondernemingen. Voor FRR+ geldt de definitie van kleine en middelgrote ondernemingen.",controle:"Kijk in je eigen personeelsadministratie.",bron:"BOI-BIC-CHAMP-80-10-75-10 § 250"},
+        {id:"z3",type:"jnw",tekst:"Heeft je onderneming minder dan {{d.zfrrWerknemers}} werknemers?",waarom:"De vrijstelling is voor kleine ondernemingen. Voor FRR+ geldt de definitie van kleine en middelgrote ondernemingen.",controle:"Kijk in je eigen personeelsadministratie.",bron:"BOI-BIC-CHAMP-80-10-75-10 § 260"},
         {id:"z4",type:"jnw",tekst:"Zit je zetel en de gehele activiteit met alle middelen binnen de zone, zonder tweede vestiging buiten de zone in dezelfde onderneming?",waarom:"De activiteit moet volledig in de zone worden uitgeoefend.",controle:"Controleer of je onderneming geen andere vestiging of woning buiten de zone gebruikt voor dezelfde activiteit.",bron:"BOI-BIC-CHAMP-80-10-75-20 § 130"},
         {id:"z5",type:"jnw",tekst:"Heb je vanaf de start gekozen voor het régime réel (niet later overgestapt van micro-BIC)?",waarom:"Bij gewone FRR is de vrijstelling gebonden aan het réel-regime dat bij de oprichting is gekozen. Een latere overstap van micro naar réel geeft geen recht.",controle:"Kijk of je in de eerste aangifteperiode schriftelijk voor régime réel hebt gekozen bij het SIE.",bron:"BOI-BIC-CHAMP-80-10-75-10 § 80 tot 100"},
         {id:"z6",type:"jnw",tekst:"Is het een echt nieuwe activiteit, geen voortzetting, herstructurering of vormwijziging van een bestaande activiteit?",waarom:"Dit voorkomt misbruik: een bestaande activiteit in een nieuw jasje geeft geen recht.",controle:"Controleer of je niet een activiteit voortzet die al eerder (door jou of een ander) werd uitgeoefend.",bron:"BOI-BIC-CHAMP-80-10-75-10"},
@@ -1480,7 +1481,7 @@
         para_open:{kop:"Niet vastgesteld: para-hôtellerie onbekend",tekst:"Je weet niet of je verhuur aan de voorwaarden voldoet, dus gaat de tool niet uit van geen btw-plicht. Zoek op welke diensten je aanbiedt en hoe lang gasten maximaal blijven, of vraag een comptable.",status:"onbekend",onzeker:false,doorgifte:[{pad:"tax.btwBasis",waarde:"excl",veld:"Prijsbasis (btw)"}]},
         open:{kop:"Nog geen uitkomst",tekst:"Beantwoord de vraag hierboven om een voorstel te krijgen.",status:"onbekend",onzeker:false,doorgifte:[]}
       },
-      poort:{code:"btwbasis",tekst:"niet bekend of prijzen en omzet incl. of excl. btw zijn (btw-hulp, Tab 5)",als:{v:"q1",is:"weet_niet"}},
+      poort:{code:"btwbasis",tekst:"niet bekend of prijzen en omzet incl. of excl. btw zijn (btw-hulp, Tab 5)",als:{v:"q1",is:"weet_niet"},vrij:{pad:"tax.btwBasis",status:"bevestigd"}},
       uitleg:[
         {kop:"Para-hôtellerie",tekst:"Verhuur die per nacht of kort verblijf mogelijk maakt, met een maximumduur van {{d.btwParaNachten}} nachten, en minstens {{d.btwParaDiensten}} van de {{d.btwParaDienstenTotaal}} diensten (ontbijt, regelmatige schoonmaak, linnen, receptie) biedt, is btw-plichtig. Een classement of RCS-inschrijving speelt daarbij geen rol. Bij een chambre d’hôtes telt het ontbijt mee; er is geen aparte regeling."},
         {kop:"Franchise",tekst:"Blijft je omzet exclusief btw in het vorige jaar en in het lopende jaar onder de grenzen, dan ben je niet btw-plichtig (franchise en base, art. 293 B CGI). Voor logies zijn die grenzen {{d.btwFranchiseLogies}} euro en {{d.btwFranchiseLogiesLopend}} euro in het lopende jaar. De grenzen voor andere diensten dan logies heeft de tool nog niet geverifieerd en noemt ze daarom niet."},
@@ -1810,6 +1811,8 @@
   bind("startjaar","tax.startjaar");
   bind("verhuurStatus","tax.status");
   bind("btwBasis","tax.btwBasis");
+  // Bevestigen van de al getoonde btw-keuze (de standaard excl. is anders niet 'gekozen'): zet alleen de status, geen waarde.
+  $("btwPoort").addEventListener("click",e=>{ if(e&&e.target&&e.target.id==="btwBevestig"){ zetStatus("tax.btwBasis","bevestigd"); renderAll(); try{ $("btwBasis").focus(); }catch(err){} } });
   bind("prijsBron","marketing.prijsBron");
   bind("bezettingBron","marketing.bezettingBron");
   // Korte notitie bij de bron (maximaal 300 tekens, altijd geëscaped getoond); opgeslagen onder hulp.notitie.
@@ -2411,12 +2414,19 @@
   // Geeft de redenen terug waarom ze 'Niet vastgesteld' zijn (lege lijst = vastgesteld). Prognoses (omzet, kosten, financiering, cashflow) vallen hier buiten.
   const GATE_BTW = "Omzet incl. btw is niet omgerekend naar omzet excl. btw: voer prijzen excl. btw in en kies excl. btw";
   const GATE_STARTJAAR = "Tegenstrijdige startjaarinstelling: los dit op in Tab 4";
+  // Een poort uit een keuzehulp is dicht zolang het hulp-antwoord erom vraagt, tenzij de gebruiker het veld zelf bewust heeft gezet (poort.vrij: veld met de opgeslagen status Door gebruiker bevestigd). De hulp is er alleen voor begeleiding; het veld gaat voor.
+  function hulpPoortDicht(id){
+    const p=Object.hasOwn(HULP,id)?HULP[id].poort:null;
+    if(!p||!hulpCond(p.als,hulpAntwoorden(id).antw)) return false;
+    if(p.vrij&&STATUSVELDEN.includes(p.vrij.pad)&&Object.hasOwn(state.hulp.status,p.vrij.pad)&&state.hulp.status[p.vrij.pad]===p.vrij.status) return false;
+    return true;
+  }
   function fiscalGate(){
     const reasons = [];
     const add = (code,text)=>reasons.push({code,text});
     if(!hasTab1()) add("tab1","profiel (Tab 1) is niet afgerond");
     // Extra redenen uit de keuzehulpen (data in HULP.<id>.poort), bijvoorbeeld een nog niet besloten classificatie.
-    Object.keys(HULP).forEach(id=>{ const p=HULP[id].poort; if(p&&hulpCond(p.als,hulpAntwoorden(id).antw)) add(p.code,p.tekst); });
+    Object.keys(HULP).forEach(id=>{ if(hulpPoortDicht(id)) add(HULP[id].poort.code,HULP[id].poort.tekst); });
     if(!hasLocation()) add("locatie","locatie (gemeente en INSEE) is niet bevestigd");
     if(!hasTab2()) add("tab2","project (Tab 2) is niet bevestigd");
     if(!hasTab3()) add("tab3","kosten en financiering (Tab 3) zijn niet bevestigd");
@@ -2854,7 +2864,7 @@
     e:{naam:"Verhuurstatus (LMNP of LMP)",tab:"t4",velden:["tax.status"]},
     f:{naam:"Fiscaal regime (micro-BIC of régime réel)",tab:"t4",velden:["tax.regime"]},
     zfrr:{naam:"ZFRR-voorwaarden",tab:"t4",velden:["tax.zfrrVoorwaarden","tax.zfrrDiensten"]},
-    btw:{naam:"Btw: prijsbasis",tab:"t4",velden:["tax.btwBasis"]},
+    btw:{naam:"Btw: prijsbasis",tab:"t5",velden:["tax.btwBasis"]},
     prijs:{naam:"Bron van de prijsaanname",tab:"t5",velden:["marketing.prijsBron"]},
     bezetting:{naam:"Bron van de bezettingsaanname",tab:"t5",velden:["marketing.bezettingBron"]},
     afschr:{naam:"Afschrijving",tab:"t4",velden:["tax.depPct"]}
@@ -2905,6 +2915,8 @@
     else{
       status=besluitCombineer(b.velden.map(besluitStatusVeld));
       uitkomst=b.velden.map(besluitWaarde).join("; ");
+      // Staat de fiscale poort door dit hulp-antwoord dicht (bijvoorbeeld btw Weet ik niet), dan is de beslissing nog onbekend, ook al staat het veld op de standaardwaarde.
+      if(hulpPoortDicht(id)){ status="onbekend"; uitkomst="Niet vastgesteld: "+HULP[id].poort.tekst.replace(/ \(.*\)$/,"")+". Kies zelf een waarde in het veld"; }
       if(id==="f"&&state.tax.regime==="advise"){
         const t=taxCompute();
         if(t.gate.ok){ status="aanname"; uitkomst="Nog niet gekozen. De tool rekent voorlopig met "+(t.chosen==="micro"?"micro-BIC":"régime réel")+" op grond van de vergelijking van de grondslag; dat is een vergelijking en geen keuze."; }
@@ -2926,7 +2938,7 @@
       uitkomst:kos.length?kos.map(k=>OPEX_LABEL[k]).join(", ")+" staan op Dat weet ik nog niet en tellen als € 0 mee":(hasTab3()?"Alle kostenposten zijn ingevuld, nul of niet van toepassing":"Alle kostenposten hebben een status, maar de kosten zijn nog niet bevestigd"),
       bronnen:[{t:"Eigen invoer in Tab 3",d:""}]});
     const dg=proratieDagen();
-    if(dg!==null) rijen.push({id:"dagen",soort:"feit",naam:"Exploitatiedagen in het startjaar",tab:"t1",mount:"",veldId:"start",status:"feit",uitkomst:dg+" dagen, afgeleid van de startmaand",bronnen:[{t:"Rekenregel op basis van de startmaand in Tab 1",d:nowISO()}]});
+    if(dg!==null) rijen.push({id:"dagen",soort:"feit",naam:"Exploitatiedagen in het startjaar",tab:"t1",mount:"",veldId:"start",status:"bevestigd",uitkomst:dg+" dagen, afgeleid uit je eigen startmaand",bronnen:[{t:"Afgeleid uit je invoer: de startmaand in Tab 1",d:nowISO()}]});
     return rijen;
   }
   const besluitOpen=rijen=>rijen.filter(r=>r.status==="onbekend"||r.status==="voorgenomen");
@@ -3170,7 +3182,7 @@
       ${onb?`<span class="mini" id="opexOnvolledig"><strong>${escapeHtml(onb)}</strong></span><br>`:""}
       ${pe.length?`<span class="mini" id="opexPerEenheid">Per eenheid ingevoerd: ${escapeHtml(pe.map(k=>OPEX_LABEL[k]).join(", "))}. Eén keer vermenigvuldigd met ${unitCount()} eenheden.</span><br>`:""}
       ${pr ? `<strong>OPEX startjaar (naar rato):</strong> ${fmtEUR(opex)}<br><span class="mini">${escapeHtml(pr)}</span><br>` : ""}
-      <span class="mini">Kostenratio op huidige omzet (Tab 4): <b>${ratio.toFixed(1)}%</b>. Vul minimaal de grote posten; anders wordt régime réel te rooskleurig of te somber.</span>
+      <span class="mini">Kostenratio op huidige omzet (Tab 4): <b>${ratio.toFixed(1).replace(".",",")}%</b>. Vul minimaal de grote posten; anders wordt régime réel te rooskleurig of te somber.</span>
     `;
   }
 
@@ -3217,8 +3229,8 @@
     let txt = `Het tarief is ${(GK.MINHEFFING.laag*100).toFixed(0)}% tot ${g} en ${(GK.MINHEFFING.hoog*100).toFixed(0)}% over het deel daarboven (${fmtEUR(m.minimum)}); het barème over het Franse inkomen geeft ${fmtEUR(m.baremaFr)} en het hoogste van beide geldt. Berekend met één part en zonder décote.`;
     if(m.worldUsed){
       txt += m.viaTauxMoyen
-        ? ` Uw wereldinkomen geeft een gemiddeld tarief van ${(m.tauxMoyen*100).toFixed(2)}%, lager dan het minimum; dat lagere tarief is toegepast, op voorwaarde dat u het kunt aantonen.`
-        : ` Uw wereldinkomen geeft een gemiddeld tarief van ${(m.tauxMoyen*100).toFixed(2)}%, niet lager dan het minimum, dus het minimum blijft gelden.`;
+        ? ` Je wereldinkomen geeft een gemiddeld tarief van ${(m.tauxMoyen*100).toFixed(2).replace(".",",")}%, lager dan het minimum; dat lagere tarief is toegepast, op voorwaarde dat je het kunt aantonen.`
+        : ` Je wereldinkomen geeft een gemiddeld tarief van ${(m.tauxMoyen*100).toFixed(2).replace(".",",")}%, niet lager dan het minimum, dus het minimum blijft gelden.`;
     }
     txt += " " + minTaxBeperkingen();
     return escapeHtml(txt);
@@ -3243,6 +3255,7 @@
   }
   function renderBtw(t){
     $("btwWarn").innerHTML=btwWaarschuwingenHtml(t);
+    { const bp=hulpPoortDicht("btw")?`<div class="alert warn"><strong>Niet vastgesteld:</strong> je hebt in de btw-hulp Weet ik niet gekozen, dus de fiscale bedragen blijven dicht. Kies hierboven zelf of je prijzen incl. of excl. btw zijn; dat gaat voor op de hulp. Staat het veld al goed? <button type="button" class="btn" id="btwBevestig">Bevestig: ${state.tax.btwBasis==="incl"?"incl.":"excl."} btw</button></div>`:""; if($("btwPoort").innerHTML!==bp) $("btwPoort").innerHTML=bp; }
     const incl = state.tax.btwBasis==="incl";
     $("btwBox").innerHTML=`<h3>Btw</h3><div class="mini">${escapeHtml(BTW_REGEL)}</div><div class="mini"><b>Jouw keuze (Tab 5):</b> prijzen en omzet zijn ${incl?"incl. btw (zie waarschuwing)":"excl. btw"}.</div>${btwWaarschuwingenHtml(t)}`;
     $("omzetLabel").textContent = "Eigen brutojaaromzet (incl. doorberekende schoonmaak), "+(incl?"incl. btw, zie waarschuwing":"excl. btw");
@@ -3366,7 +3379,7 @@
       $("mixNote").className="alert danger";
     } else {
       const normalized = Math.round(sumShares);
-      const feePct = (r.weightedFeePct*100).toFixed(1);
+      const feePct = (r.weightedFeePct*100).toFixed(1).replace(".",",");
       mixMsg = `<strong>Kanalenmix:</strong> som aandelen = ${normalized}%. Gewogen commissie ≈ <b>${feePct}%</b> (genormaliseerd indien geen 100%).`;
       $("mixNote").className="alert ok";
     }
@@ -3515,7 +3528,7 @@
     const k3 = costOk ? `${fmtEUR(opex)} OPEX · ${fmtEUR(capex)} CAPEX` : "Nog open";
     $("reportKPIs").innerHTML = `
       <div class="kv">
-        <div><b>Omzet (jaar)</b>${k1}</div>
+        <div><b>${proratieDagen()!==null?"Omzet (exploitatiedagen)":"Omzet (jaar)"}</b>${k1}</div>
         <div><b>Belastbare basis (gekozen)</b>${k2}</div>
         <div><b>Kosten & investeringen</b>${k3}</div>
         <div><b>Leninglast (scenario)</b>${costOk ? `${fmtEUR(loanM)} / maand (${fmtEUR(loanY)} / jaar)` : "Nog open"}</div>
@@ -3599,7 +3612,7 @@
     $("reportMkt").innerHTML = `
       ${bronRegelHtml()}
       <div class="mini">
-        <b>Beschikbare eenheidsnachten:</b> ${mktOk?mkt.availableDays:"Nog open"} · <b>Gewogen kanaalfee:</b> ${mktOk?(mkt.weightedFeePct*100).toFixed(1)+"%":"Nog open"} · <b>Prijs/nacht:</b> ${eur(mktOk,Number(state.marketing.avgPrice||0))}
+        <b>Beschikbare eenheidsnachten:</b> ${mktOk?mkt.availableDays:"Nog open"} · <b>Gewogen kanaalfee:</b> ${mktOk?(mkt.weightedFeePct*100).toFixed(1).replace(".",",")+"%":"Nog open"} · <b>Prijs/nacht:</b> ${eur(mktOk,Number(state.marketing.avgPrice||0))}
       </div>
       <table style="margin-top:10px">
         <thead><tr><th>Scenario</th><th class="r">Omzet</th><th class="r">Kanaalkosten</th><th class="r">Netto na fees</th></tr></thead>
