@@ -1998,23 +1998,29 @@
       return [{naam:"Omzet voor de berekening",tekst:t.omzetBron?rev.label+(revenueReady()?": "+fmtEUR(rev.gross)+" per jaar":""):"Nog niet gekozen",leeg:!t.omzetBron}];
     }
   };
-  function stapSamenHtml(n,ctx){
+  // De gegevens van "Dit hebben we gedaan" per stap: open beslissingen, poortredenen en per vraag de regels met status. Het scherm (stapSamenHtml) en het dossier lezen precies deze functie.
+  function stapSamenData(n,ctx){
     ctx=ctx||stapCtx();
     const gen=(leeg)=>leeg?"onbekend":(stapBevestigd(n)?"bevestigd":"aanname");
-    // Heet de regel hetzelfde als de kop van de vraag, dan staat alleen het antwoord er (geen herhaling).
-    const rij=(naam,tekst,code,kop)=>`<li><span class="sam-antw">${naam.toLowerCase()===String(kop).toLowerCase()?"":`<span class="muted">${escapeHtml(naam)}${/\?$/.test(naam)?"":":"}</span> `}<strong>${escapeHtml(tekst)}</strong></span> ${statusBadgeCode(code)}</li>`;
     const open=ctx.open.filter(r=>stapVanRij(r)===n), gate=ctx.gate.reasons.filter(r=>GATE_STAP[r.code]===n);
-    let h="";
-    if(open.length||gate.length){
-      h+=`<div class="alert warn stap-open"><strong>Nog open in deze stap:</strong><ul>`+open.map(r=>`<li>${besluitKortHtml(r)}</li>`).join("")+gate.map(r=>`<li><strong>Niet vastgesteld:</strong> ${escapeHtml(r.text)}</li>`).join("")+`</ul></div>`;
-    }
+    const vragen=[];
     STAPPEN[n].vragen.forEach(q=>{
-      const regels=(q.rijen||[]).map(id=>ctx.regels.find(r=>r.id===id)).filter(Boolean).map(r=>rij(r.naam,r.uitkomst.replace(/\.$/,""),r.status,q.kop));
+      const regels=(q.rijen||[]).map(id=>ctx.regels.find(r=>r.id===id)).filter(Boolean).map(r=>({naam:r.naam,tekst:r.uitkomst.replace(/\.$/,""),code:r.status,kop:q.kop}));
       const f=Object.hasOwn(SAMEN_EXTRA,n+q.letter)?SAMEN_EXTRA[n+q.letter]():[];
-      f.forEach(x=>regels.push(rij(x.naam,x.tekst,x.pad?besluitStatusVeld(x.pad):gen(!!x.leeg))));
-      if(!regels.length) return;
-      h+=`<h3 class="sam-kop">${q.letter}. ${escapeHtml(q.kop)}</h3><ul class="sam">${regels.join("")}</ul>`;
+      f.forEach(x=>regels.push({naam:x.naam,tekst:x.tekst,code:x.pad?besluitStatusVeld(x.pad):gen(!!x.leeg),kop:q.kop}));
+      if(regels.length) vragen.push({letter:q.letter,kop:q.kop,regels});
     });
+    return {open,gate,vragen};
+  }
+  function stapSamenHtml(n,ctx){
+    const d=stapSamenData(n,ctx);
+    // Heet de regel hetzelfde als de kop van de vraag, dan staat alleen het antwoord er (geen herhaling).
+    const rij=(r)=>`<li><span class="sam-antw">${r.naam.toLowerCase()===String(r.kop).toLowerCase()?"":`<span class="muted">${escapeHtml(r.naam)}${/\?$/.test(r.naam)?"":":"}</span> `}<strong>${escapeHtml(r.tekst)}</strong></span> ${statusBadgeCode(r.code)}</li>`;
+    let h="";
+    if(d.open.length||d.gate.length){
+      h+=`<div class="alert warn stap-open"><strong>Nog open in deze stap:</strong><ul>`+d.open.map(r=>`<li>${besluitKortHtml(r)}</li>`).join("")+d.gate.map(r=>`<li><strong>Niet vastgesteld:</strong> ${escapeHtml(r.text)}</li>`).join("")+`</ul></div>`;
+    }
+    d.vragen.forEach(q=>{ h+=`<h3 class="sam-kop">${q.letter}. ${escapeHtml(q.kop)}</h3><ul class="sam">${q.regels.map(rij).join("")}</ul>`; });
     return h;
   }
   const kaderCache={};
@@ -3142,30 +3148,42 @@
     if(t.zP>0) onzeker.reel.push("ZFRR is toegepast en vraagt een afzonderlijke toetsing van de voorwaarden.");
     return {ok:t.gate.ok,reden:t.gate.ok?"":gateTekst(t.gate),t,mi,re,onzeker,kostenOnvolledig:onbekend.length>0};
   }
-  function regimeVergelijkingHtml(){
-    const v=regimeVergelijking(), t=v.t, NV="Niet vastgesteld", ok=v.ok, mp=t.mp;
+  // De tabel van de regimevergelijking als gewone tekst: per rij een naam en per regime een of meer regels. Het scherm (regimeVergelijkingHtml) en het dossier lezen dezelfde rijen.
+  function regimeRijen(v){
+    v=v||regimeVergelijking();
+    const t=v.t, NV="Niet vastgesteld", ok=v.ok, mp=t.mp;
     const bedrag=(x,extra)=>ok?fmtEUR(x)+(extra?" "+extra:""):NV;
     const soc=r=>r.soc.amount!==null?fmtEUR(r.soc.amount)+" (indicatief)":"Geen bedrag: "+r.soc.reason.replace(/^Niet vastgesteld: /,"");
     const microTekst=!t.microAllowed?"Niet toegestaan volgens je omzetgegevens.":t.microAccess.startjaar?"Toegestaan: startjaar of jaar na het startjaar.":t.microAccess.uncertain?"Onzeker, zie de melding.":"Lijkt toegestaan (omzet vorig jaar of twee jaar geleden binnen de grens).";
     const rc=t.rc;
     const aftrekReel=`Werkelijke kosten: kosten incl. kanaalkosten ${fmtEUR(t.opex)}, rente ${fmtEUR(rc.interest)}, afschrijving ${fmtEUR(rc.depAllowed)}${rc.depCarry>0?" (plus "+fmtEUR(rc.depCarry)+" die doorschuift)":""}${v.kostenOnvolledig?" (onvolledig)":""}.`;
-    const lijst=a=>a.length?a.map(x=>escapeHtml(x)).join("<br>"):"Geen bijzonderheden bekend.";
+    const lijst=a=>a.length?a:["Geen bijzonderheden bekend."];
     const rows=[
-      ["Belastbare grondslag",`<td class="r" data-label="Micro-BIC">${escapeHtml(v.mi.toegestaan?bedrag(t.microBase):"Niet toegestaan")}</td>`,`<td class="r" data-label="Régime réel">${escapeHtml(bedrag(t.realBase,v.kostenOnvolledig?"(onvolledig)":""))}</td>`],
-      ["Aftrek",`<td data-label="Micro-BIC">${escapeHtml(mp?`Forfaitair abattement ${Math.round(mp.abatt*100)}% (minimaal ${fmtEUR(GK.MICRO_MIN_ABATT)}); geen werkelijke kosten.`:"Micro-parameters ontbreken.")}</td>`,`<td data-label="Régime réel">${escapeHtml(aftrekReel)}</td>`],
-      ["Administratie",`<td data-label="Micro-BIC">Beperkt: je houdt je ontvangsten bij en geeft de omzet aan.</td>`,`<td data-label="Régime réel">Volledige boekhouding met bewijsstukken; een comptable of CGA is gebruikelijk. De kosten daarvan staan alleen in de berekening als je ze invult.</td>`],
-      ["Toegankelijkheid",`<td data-label="Micro-BIC">${escapeHtml(microTekst)}</td>`,`<td data-label="Régime réel">Altijd mogelijk, via een schriftelijke optie bij het SIE; die geldt een jaar en wordt stilzwijgend verlengd.</td>`],
-      ["Bekende onzekerheden",`<td data-label="Micro-BIC">${lijst(v.onzeker.micro)}</td>`,`<td data-label="Régime réel">${lijst(v.onzeker.reel)}</td>`],
-      ["Sociale lasten (indicatief)",`<td data-label="Micro-BIC">${escapeHtml(v.mi.toegestaan?soc(v.mi):"Niet toegestaan")}</td>`,`<td data-label="Régime réel">${escapeHtml(soc(v.re))}</td>`]
+      {naam:"Belastbare grondslag",r:true,micro:[v.mi.toegestaan?bedrag(t.microBase):"Niet toegestaan"],reel:[bedrag(t.realBase,v.kostenOnvolledig?"(onvolledig)":"")]},
+      {naam:"Aftrek",micro:[mp?`Forfaitair abattement ${Math.round(mp.abatt*100)}% (minimaal ${fmtEUR(GK.MICRO_MIN_ABATT)}); geen werkelijke kosten.`:"Micro-parameters ontbreken."],reel:[aftrekReel]},
+      {naam:"Administratie",micro:["Beperkt: je houdt je ontvangsten bij en geeft de omzet aan."],reel:["Volledige boekhouding met bewijsstukken; een comptable of CGA is gebruikelijk. De kosten daarvan staan alleen in de berekening als je ze invult."]},
+      {naam:"Toegankelijkheid",micro:[microTekst],reel:["Altijd mogelijk, via een schriftelijke optie bij het SIE; die geldt een jaar en wordt stilzwijgend verlengd."]},
+      {naam:"Bekende onzekerheden",micro:lijst(v.onzeker.micro),reel:lijst(v.onzeker.reel)},
+      {naam:"Sociale lasten (indicatief)",micro:[v.mi.toegestaan?soc(v.mi):"Niet toegestaan"],reel:[soc(v.re)]}
     ];
-    if(state.context.residentie==="non") rows.push(["Minimumheffing niet-residenten (art. 197 A CGI)",`<td class="r" data-label="Micro-BIC">${escapeHtml(v.mi.toegestaan&&ok&&v.mi.t.minTax?fmtEUR(v.mi.t.minTax.amount):v.mi.toegestaan?NV:"Niet toegestaan")}</td>`,`<td class="r" data-label="Régime réel">${escapeHtml(ok&&v.re.t.minTax?fmtEUR(v.re.t.minTax.amount):NV)}</td>`]);
-    const reden=ok?"":`<p class="mini">${escapeHtml("Bedragen niet vastgesteld: "+v.reden+".")}</p>`;
-    return `<div id="regimeVergelijking"><h4>Vergelijking micro-BIC en régime réel</h4><table><caption class="mini" style="text-align:left">Zelfde aannames, alleen het regime verschilt. Geen advies.</caption><thead><tr><th scope="col">Onderdeel</th><th scope="col">Micro-BIC</th><th scope="col">Régime réel</th></tr></thead><tbody>${rows.map(r=>`<tr><th scope="row" style="text-align:left;font-weight:600">${escapeHtml(r[0])}</th>${r[1]}${r[2]}</tr>`).join("")}</tbody></table>${reden}<p class="mini"><strong>Kanttekeningen:</strong></p><ul class="mini">${REGIME_KANTTEKENINGEN.map(x=>`<li>${escapeHtml(x)}</li>`).join("")}</ul><p class="mini">Bij Laat tool adviseren rekent de tool met het regime met de laagste grondslag. Dat is een rekenregel om een uitkomst te tonen, geen advies. Beslissingen horen bij een comptable.</p></div>`;
+    if(state.context.residentie==="non") rows.push({naam:"Minimumheffing niet-residenten (art. 197 A CGI)",r:true,micro:[v.mi.toegestaan&&ok&&v.mi.t.minTax?fmtEUR(v.mi.t.minTax.amount):v.mi.toegestaan?NV:"Niet toegestaan"],reel:[ok&&v.re.t.minTax?fmtEUR(v.re.t.minTax.amount):NV]});
+    return {rijen:rows,reden:ok?"":"Bedragen niet vastgesteld: "+v.reden+"."};
   }
-  function socialHtml(t=taxCompute()){
+  const REGIME_SLOT = "Bij Laat tool adviseren rekent de tool met het regime met de laagste grondslag. Dat is een rekenregel om een uitkomst te tonen, geen advies. Beslissingen horen bij een comptable.";
+  function regimeVergelijkingHtml(){
+    const d=regimeRijen();
+    const cel=(r,lijst,naam)=>`<td${r.r?' class="r"':""} data-label="${naam}">${lijst.map(x=>escapeHtml(x)).join("<br>")}</td>`;
+    const reden=d.reden?`<p class="mini">${escapeHtml(d.reden)}</p>`:"";
+    return `<div id="regimeVergelijking"><h4>Vergelijking micro-BIC en régime réel</h4><table><caption class="mini" style="text-align:left">Zelfde aannames, alleen het regime verschilt. Geen advies.</caption><thead><tr><th scope="col">Onderdeel</th><th scope="col">Micro-BIC</th><th scope="col">Régime réel</th></tr></thead><tbody>${d.rijen.map(r=>`<tr><th scope="row" style="text-align:left;font-weight:600">${escapeHtml(r.naam)}</th>${cel(r,r.micro,"Micro-BIC")}${cel(r,r.reel,"Régime réel")}</tr>`).join("")}</tbody></table>${reden}<p class="mini"><strong>Kanttekeningen:</strong></p><ul class="mini">${REGIME_KANTTEKENINGEN.map(x=>`<li>${escapeHtml(x)}</li>`).join("")}</ul><p class="mini">${escapeHtml(REGIME_SLOT)}</p></div>`;
+  }
+  function socialRegels(t=taxCompute()){
     const s=socialCompute(t),l=lmpCheck(t);
     const check=l?"LMNP/LMP-toets: "+l.toUpperCase()+(l!==state.tax.status?", wijkt af van gekozen status; controleer.":"."):"LMNP/LMP-toets: niet vastgesteld of niet van toepassing.";
-    return "<strong>"+escapeHtml(check)+"</strong><br>"+(s.amount===null?"Sociale lasten: niet vastgesteld.":(s.kind==="micro"?"Cotisations (indicatief): ":"Prélèvements sociaux (indicatief): ")+fmtEUR(s.amount)+" ("+(s.rate*100).toLocaleString("nl-NL")+"%)")+"<br><span class=\"mini\">"+escapeHtml(s.reason)+"</span>";
+    return {check,bedrag:s.amount===null?"Sociale lasten: niet vastgesteld.":(s.kind==="micro"?"Cotisations (indicatief): ":"Prélèvements sociaux (indicatief): ")+fmtEUR(s.amount)+" ("+(s.rate*100).toLocaleString("nl-NL")+"%)",reden:s.reason};
+  }
+  function socialHtml(t=taxCompute()){
+    const r=socialRegels(t);
+    return "<strong>"+escapeHtml(r.check)+"</strong><br>"+escapeHtml(r.bedrag)+"<br><span class=\"mini\">"+escapeHtml(r.reden)+"</span>";
   }
   function budgetCompute(){
     const f=state.financials,total=f.purchase+f.purchaseCosts+f.reserve+sumCapex(),sources=f.finEigen+f.finLening;
@@ -3209,7 +3227,8 @@
     $("dashNext").textContent=(state.journey?"Aanbevolen volgende stap: ":"Kies hierboven je situatie of begin bij stap 1. ")+copy[nextStap];
     $("dashGo").textContent=nextStap===7?"Open het dossier (stap 7)":"Ga verder met stap "+nextStap;
   }
-  function cashflowHtml(){
+  // De cashflow met break-even als gegevens: het scherm (cashflowHtml) en het dossier lezen dezelfde functie.
+  function cashflowData(){
     const rev=revenueCompute(), c=cashflowCompute(rev), m=marketingCompute();
     const ready=revenueReady()&&hasTab3();
     const social=socialCompute();
@@ -3218,24 +3237,43 @@
     const rows=[["Brutoomzet",c.gross,rOk],["Kanaalkosten",-c.fees,rOk],[proratieDagen()!==null?"Overige kosten startjaar (naar rato)":"Overige jaarlijkse kosten",-c.opex,kOk],["Exploitatieoverschot vóór financiering",c.operating,ready],[proratieDagen()!==null?"Aflossing en rente startjaar (naar rato)":"Aflossing en rente eerste volledige leningjaar",-c.debt,kOk],["Cashflow vóór inkomstenbelasting en sociale lasten",c.cash,ready]];
     if(social.amount!==null){rows.push(["Berekende sociale heffing (indicatief)",-social.amount,true],["Cashflow na berekende sociale heffing, vóór IR en overige heffingen",c.cash-social.amount,ready]);}
     const be=breakEvenCompute();
-    const breakEven=be?'<p class="mini"><strong>Break-even (indicatief, vóór heffingen):</strong> '+be.nights+' verkochte eenheidsnachten · '+be.occ.toFixed(1).replace(".",",")+'% bezetting'+(be.possible?'.':', niet haalbaar binnen beschikbare nachten.')+' Kosten constant; variabele schoonmaakkosten en afronding per verblijf kunnen afwijken.</p>':'<p class="mini">Break-even: eerst marketing en kosten bevestigen.</p>';
-    const prTxt=proratieTekst();
-    return '<div class="alert '+(ready?'':'warn')+'"><strong>'+escapeHtml(rev.label)+'</strong> · '+(ready?'Bevestigde invoer; uitkomst blijft indicatief.':'Voorbeeld / onvolledige invoer; geen besluit op baseren.')+'</div>'+
-      (prTxt?'<div class="alert warn" id="proratieNoteCash"><strong>Startjaar:</strong> '+escapeHtml(prTxt)+'</div>':'')+
-      '<table><tbody>'+rows.map(([k,v,ok])=>'<tr><td>'+escapeHtml(k)+'</td><td class="r">'+(ok?fmtEUR(v):'Nog open')+'</td></tr>').join('')+'</tbody></table>'+
-      '<p class="mini"><strong>Netto na alle fiscale en sociale lasten: niet vastgesteld.</strong> Geen investeringsuitgaven, btw-afdracht of wijzigingen in werkkapitaal in deze jaarlijkse kasstroom. Kosten zijn constant in de drie scenario’s; pas ze bij afwijkende bezetting aan.</p>'+
-      '<table><thead><tr><th>Marketing-scenario</th><th class="r">Cashflow vóór heffingen</th></tr></thead><tbody>'+
-      [["Conservatief",m.low],["Realistisch",m.mid],["Optimistisch",m.high]].map(([k,s])=>'<tr><td>'+k+'</td><td class="r">'+(mOk?fmtEUR(cashflowCompute({gross:s.grossTotal,fees:s.channelFees}).cash):'Nog open')+'</td></tr>').join('')+
-      '</tbody></table><p class="mini">Marketing-scenario’s zijn '+(marketingReady()&&hasTab2()&&hasTab3()?'bevestigde aannames, geen voorspellingen.':'nog niet volledig bevestigd.')+'</p>'+breakEven;
+    return {
+      label:rev.label,ready,
+      melding:ready?"Bevestigde invoer; uitkomst blijft indicatief.":"Voorbeeld / onvolledige invoer; geen besluit op baseren.",
+      proratie:proratieTekst(),
+      rijen:rows.map(([k,v,ok])=>[k,ok?fmtEUR(v):"Nog open"]),
+      nettoTekst:"Netto na alle fiscale en sociale lasten: niet vastgesteld.",
+      nettoToelichting:" Geen investeringsuitgaven, btw-afdracht of wijzigingen in werkkapitaal in deze jaarlijkse kasstroom. Kosten zijn constant in de drie scenario’s; pas ze bij afwijkende bezetting aan.",
+      scenarioKop:["Marketing-scenario","Cashflow vóór heffingen"],
+      scenarios:[["Conservatief",m.low],["Realistisch",m.mid],["Optimistisch",m.high]].map(([k,s])=>[k,mOk?fmtEUR(cashflowCompute({gross:s.grossTotal,fees:s.channelFees}).cash):"Nog open"]),
+      scenarioNoot:"Marketing-scenario’s zijn "+(marketingReady()&&hasTab2()&&hasTab3()?"bevestigde aannames, geen voorspellingen.":"nog niet volledig bevestigd."),
+      breakEven:be?{kop:"Break-even (indicatief, vóór heffingen):",tekst:be.nights+" verkochte eenheidsnachten · "+be.occ.toFixed(1).replace(".",",")+"% bezetting"+(be.possible?".":", niet haalbaar binnen beschikbare nachten.")+" Kosten constant; variabele schoonmaakkosten en afronding per verblijf kunnen afwijken."}:null,
+      breakEvenOpen:"Break-even: eerst marketing en kosten bevestigen."
+    };
+  }
+  function cashflowHtml(){
+    const d=cashflowData();
+    const be=d.breakEven?'<p class="mini"><strong>'+escapeHtml(d.breakEven.kop)+'</strong> '+escapeHtml(d.breakEven.tekst)+'</p>':'<p class="mini">'+escapeHtml(d.breakEvenOpen)+'</p>';
+    return '<div class="alert '+(d.ready?'':'warn')+'"><strong>'+escapeHtml(d.label)+'</strong> · '+d.melding+'</div>'+
+      (d.proratie?'<div class="alert warn" id="proratieNoteCash"><strong>Startjaar:</strong> '+escapeHtml(d.proratie)+'</div>':'')+
+      '<table><tbody>'+d.rijen.map(([k,v])=>'<tr><td>'+escapeHtml(k)+'</td><td class="r">'+v+'</td></tr>').join('')+'</tbody></table>'+
+      '<p class="mini"><strong>'+d.nettoTekst+'</strong>'+escapeHtml(d.nettoToelichting)+'</p>'+
+      '<table><thead><tr><th>'+d.scenarioKop[0]+'</th><th class="r">'+d.scenarioKop[1]+'</th></tr></thead><tbody>'+
+      d.scenarios.map(([k,v])=>'<tr><td>'+k+'</td><td class="r">'+v+'</td></tr>').join('')+
+      '</tbody></table><p class="mini">'+escapeHtml(d.scenarioNoot)+'</p>'+be;
   }
 
   // Bron van de prijs- en bezettingsaanname met statuslabel en notitie (stap 5 en rapport). Alleen etiketten, nooit een cijfer.
-  function bronRegelHtml(){
+  function bronRegels(){
     const deel=(naam,pad,sleutel)=>{
       const v=state.marketing[sleutel], n=Object.hasOwn(state.hulp.notitie,pad)?state.hulp.notitie[pad]:"";
-      return `<b>${naam}:</b> ${escapeHtml(v?label(sleutel,v):"Nog onbekend")} ${statusBadge(pad)}${n?" ("+escapeHtml(n)+")":""}`;
+      return {naam,waarde:v?label(sleutel,v):"Nog onbekend",status:statusVan(pad),notitie:n};
     };
-    return `<div class="mini">${deel("Bron van de prijsaanname","marketing.prijsBron","prijsBron")}<br>${deel("Bron van de bezettingsaanname","marketing.bezettingBron","bezettingBron")}</div>`;
+    return [deel("Bron van de prijsaanname","marketing.prijsBron","prijsBron"),deel("Bron van de bezettingsaanname","marketing.bezettingBron","bezettingBron")];
+  }
+  function bronRegelHtml(){
+    const [a,b]=bronRegels().map(x=>`<b>${x.naam}:</b> ${escapeHtml(x.waarde)} ${statusBadgeCode(x.status)}${x.notitie?" ("+escapeHtml(x.notitie)+")":""}`);
+    return `<div class="mini">${a}<br>${b}</div>`;
   }
 
   // --- Keuzehulp: evaluatie (pure functies) en renderer ---
@@ -3745,13 +3783,22 @@
   // Zichtbare melding op de plek van het veld als een eerder gekozen waarde is teruggezet door een wijziging elders; met een knop naar de hulp (of naar het veld bij begeleiding uit).
   const RESET_PLEK = {socialMode:{mount:"resetSocialMode",hulp:"d2",veld:"socialMode",naam:"Je sociaal regime voor de verhuur",werkwoord:"is"},zfrrVoorwaarden:{mount:"resetZfrr",hulp:"zfrr",veld:"zfrrVoorwaarden",naam:"Je ZFRR-voorwaarden",werkwoord:"zijn"}};
   const ZFRR_VRAAG_NAAM={z1:"de zone",z2:"de oprichtingsperiode",z4:"de vestiging in de zone",z6:"de nieuwe activiteit",d1:"de hotelachtige diensten"};
-  function resetMeldingHtml(k){
+  // De zin van een resetmelding als gewone tekst met kop; de kaart (resetMeldingHtml) en het dossier lezen dezelfde functie.
+  function resetMeldingZin(k){
     const m=Object.hasOwn(resetMeldingen,k)?resetMeldingen[k]:null, p=RESET_PLEK[k];
-    if(!m) return "";
+    if(!m) return null;
+    if(m.afwijking) return {kop:"Let op:",tekst:`je opgeslagen ZFRR-gegevens (voorwaarden: ${besluitWaarde("tax.zfrrVoorwaarden",m.oud)}; diensten: ${besluitWaarde("tax.zfrrDiensten",m.dienstenOud)}) komen niet overeen met je antwoorden op de controlelijst (voorwaarden: ${besluitWaarde("tax.zfrrVoorwaarden",m.nieuw)}; diensten: ${besluitWaarde("tax.zfrrDiensten",m.dienstenNieuw)}). De tool rekent met de opgeslagen gegevens; er is niets overschreven.`};
+    if(m.gewist&&m.gewist.length) return {kop:"Teruggezet:",tekst:`je antwoorden op de ZFRR-controlelijst over ${m.gewist.map(q=>ZFRR_VRAAG_NAAM[q]||q).join(", ")} zijn gewist omdat ${m.reden}; je ZFRR-voorwaarden staan nu op ${besluitWaarde(m.pad,state.tax.zfrrVoorwaarden)}.${m.zone?" De zonebevestiging bovenaan is ook teruggezet.":""} Beantwoord die vragen opnieuw.`};
+    return {kop:"Teruggezet:",tekst:`${p.naam} (${besluitWaarde(m.pad,m.oud)}) ${p.werkwoord} teruggezet omdat ${m.reden}; kies opnieuw.${m.zone?" De zonebevestiging bovenaan is ook teruggezet.":""}`};
+  }
+  function resetMeldingHtml(k){
+    const z=resetMeldingZin(k), m=Object.hasOwn(resetMeldingen,k)?resetMeldingen[k]:null, p=RESET_PLEK[k];
+    if(!z) return "";
     const uit=state.hulp.modus==="uit"&&!HULP[p.hulp].invoer;
-    if(m.afwijking) return `<strong>Let op:</strong> je opgeslagen ZFRR-gegevens (voorwaarden: ${escapeHtml(besluitWaarde("tax.zfrrVoorwaarden",m.oud))}; diensten: ${escapeHtml(besluitWaarde("tax.zfrrDiensten",m.dienstenOud))}) komen niet overeen met je antwoorden op de controlelijst (voorwaarden: ${escapeHtml(besluitWaarde("tax.zfrrVoorwaarden",m.nieuw))}; diensten: ${escapeHtml(besluitWaarde("tax.zfrrDiensten",m.dienstenNieuw))}). De tool rekent met de opgeslagen gegevens; er is niets overschreven. <button type="button" class="btn" data-zfrr-gebruik="1">Gebruik de controlelijst</button> <button type="button" class="btn" data-reset-hulp="${p.hulp}" data-reset-veld="${p.veld}">Naar de controlelijst</button>`;
-    if(m.gewist&&m.gewist.length) return `<strong>Teruggezet:</strong> je antwoorden op de ZFRR-controlelijst over ${escapeHtml(m.gewist.map(q=>ZFRR_VRAAG_NAAM[q]||q).join(", "))} zijn gewist omdat ${escapeHtml(m.reden)}; je ZFRR-voorwaarden staan nu op ${escapeHtml(besluitWaarde(m.pad,state.tax.zfrrVoorwaarden))}.${m.zone?" De zonebevestiging bovenaan is ook teruggezet.":""} Beantwoord die vragen opnieuw. <button type="button" class="btn" data-reset-hulp="${p.hulp}" data-reset-veld="${p.veld}">Naar de controlelijst</button>`;
-    return `<strong>Teruggezet:</strong> ${escapeHtml(p.naam)} (${escapeHtml(besluitWaarde(m.pad,m.oud))}) ${p.werkwoord} teruggezet omdat ${escapeHtml(m.reden)}; kies opnieuw.${m.zone?" De zonebevestiging bovenaan is ook teruggezet.":""} <button type="button" class="btn" data-reset-hulp="${p.hulp}" data-reset-veld="${p.veld}">${uit?"Naar het veld":HULP[p.hulp].invoer?"Naar de controlelijst":"Help mij kiezen"}</button>`;
+    const kop=`<strong>${z.kop}</strong> ${escapeHtml(z.tekst)} `;
+    if(m.afwijking) return kop+`<button type="button" class="btn" data-zfrr-gebruik="1">Gebruik de controlelijst</button> <button type="button" class="btn" data-reset-hulp="${p.hulp}" data-reset-veld="${p.veld}">Naar de controlelijst</button>`;
+    if(m.gewist&&m.gewist.length) return kop+`<button type="button" class="btn" data-reset-hulp="${p.hulp}" data-reset-veld="${p.veld}">Naar de controlelijst</button>`;
+    return kop+`<button type="button" class="btn" data-reset-hulp="${p.hulp}" data-reset-veld="${p.veld}">${uit?"Naar het veld":HULP[p.hulp].invoer?"Naar de controlelijst":"Help mij kiezen"}</button>`;
   }
   // Een veld dat in een andere stap wordt ingevuld, staat hier alleen als tekst met een knop naar de plek: één invoerplek per beslissing.
   function renderLeesRegels(){
@@ -3905,7 +3952,8 @@
     if(ok) note.innerHTML += extra;
   }
 
-  function minTaxUitleg(m){
+  function minTaxUitleg(m){ return escapeHtml(minTaxUitlegTekst(m)); }
+  function minTaxUitlegTekst(m){
     const g = fmtEUR(GK.MINHEFFING.grens);
     let txt = `Het tarief is ${(GK.MINHEFFING.laag*100).toFixed(0)}% tot ${g} en ${(GK.MINHEFFING.hoog*100).toFixed(0)}% over het deel daarboven (${fmtEUR(m.minimum)}); het barème over het Franse inkomen geeft ${fmtEUR(m.baremaFr)} en het hoogste van beide geldt. Berekend met één part en zonder décote.`;
     if(m.worldUsed){
@@ -3914,7 +3962,7 @@
         : ` Je wereldinkomen geeft een gemiddeld tarief van ${(m.tauxMoyen*100).toFixed(2).replace(".",",")}%, niet lager dan het minimum, dus het minimum blijft gelden.`;
     }
     txt += " " + minTaxBeperkingen();
-    return escapeHtml(txt);
+    return txt;
   }
   // Barème en beperkingen zonder bedragen; ook zichtbaar als de minimumheffing 'Niet vastgesteld' is.
   function minTaxBeperkingen(){
@@ -3928,11 +3976,14 @@
     return `Barème inkomsten ${jr-1}; voor inkomsten ${jr} nog niet vastgesteld op 4 december 2026.`;
   }
   // Btw-waarschuwingen (GK-002): keuze incl. btw en de extra opvallende waarschuwing bij hotelachtige diensten of hoge omzet.
+  function btwWaarschuwingen(t){
+    const r=[];
+    if(state.tax.btwBasis==="incl") r.push({soort:"warn",kop:"Prijzen incl. btw:",tekst:BTW_INCL_TEKST});
+    if(state.tax.zfrrDiensten==="yes" || state.context.activiteit==="cdh" || (t && Number.isFinite(t.omzet) && t.omzet>=BTW_SIGNAAL_OMZET)) r.push({soort:"danger",kop:"Btw:",tekst:BTW_OPVALLEND_TEKST});
+    return r;
+  }
   function btwWaarschuwingenHtml(t){
-    let h="";
-    if(state.tax.btwBasis==="incl") h+=`<div class="alert warn"><strong>Prijzen incl. btw:</strong> ${escapeHtml(BTW_INCL_TEKST)}</div>`;
-    if(state.tax.zfrrDiensten==="yes" || state.context.activiteit==="cdh" || (t && Number.isFinite(t.omzet) && t.omzet>=BTW_SIGNAAL_OMZET)) h+=`<div class="alert danger"><strong>Btw:</strong> ${escapeHtml(BTW_OPVALLEND_TEKST)}</div>`;
-    return h;
+    return btwWaarschuwingen(t).map(w=>`<div class="alert ${w.soort}"><strong>${w.kop}</strong> ${escapeHtml(w.tekst)}</div>`).join("");
   }
   function renderBtw(t){
     $("btwWarn").innerHTML=btwWaarschuwingenHtml(t);
