@@ -561,7 +561,7 @@
             <h3>Gebruiksmix</h3>
             <div class="grid2">
               <div>
-                <label for="eigenGebruik">Eigen gebruik (% van dagen per verhuureenheid)</label>
+                <label for="eigenGebruik">Eigen gebruik (% van exploitatiedagen per verhuureenheid)</label>
                 <input id="eigenGebruik" type="number" min="0" max="100" step="1" value="10" />
               </div>
               <div>
@@ -657,7 +657,7 @@
 
             <div class="alert" id="budgetSummary" style="margin-top:12px"></div>
             <details class="help">
-              <summary>Fiscale nuance (V1)</summary>
+              <summary>Fiscale nuance</summary>
               <div class="muted">
                 In régime réel kunnen bepaalde investeringen via afschrijving doorwerken. De tool rekent dit alleen indicatief (Tab 4) op basis van de bestaande renovatie- en inrichtingsposten. Aankoopprijs, aankoopkosten en reserve worden niet automatisch fiscaal afgeschreven.
               </div>
@@ -705,7 +705,7 @@
         <!-- TAB 4 -->
         <div id="t4" class="tabpane" role="tabpanel" style="display:none">
           <h2>Tab 4 — Fiscaal (micro vs réel) — indicatief</h2>
-          <p class="muted">V1 werkt met eenvoudige regels en jouw kosteninput. Voor aangifte-zekerheid blijft een accountant leidend.</p>
+          <p class="muted">Deze tool werkt met indicatieve regels en jouw kosteninput. Voor aangifte-zekerheid blijft een accountant leidend.</p>
 
           <div class="alert warn" id="gate4" style="display:none"></div>
 
@@ -716,26 +716,25 @@
                 <label for="omzetBron">Omzetbron voor fiscaliteit en rapport</label>
                 <select id="omzetBron"><option value="">Nog niet bevestigd (voorbeeld)</option><option value="manual">Eigen jaaromzet</option><option value="low">Marketing: conservatief</option><option value="mid">Marketing: realistisch</option><option value="high">Marketing: optimistisch</option></select>
               </div><div>
-                <label for="omzet">Eigen brutojaaromzet (incl. doorberekende schoonmaak)</label>
+                <label for="omzet">Eigen omzet in het gekozen inkomstenjaar (incl. doorberekende schoonmaak, excl. btw)</label>
                 <input id="omzet" type="number" min="0" step="100" value="20000">
+                <label for="vatBasis">Btw-basis van eigen omzet</label><select id="vatBasis"><option value="">Nog niet bevestigd</option><option value="excl">Exclusief btw / geen btw verschuldigd</option><option value="incl">Inclusief btw (eerst omrekenen)</option></select>
+                <label for="manualKind">Soort eigen omzet</label><select id="manualKind"><option value="forecast">Verwachting voor de exploitatieperiode in dit inkomstenjaar</option><option value="actual">Werkelijk gerealiseerde omzet over die periode</option></select>
               </div>
               <div>
-                <label for="kanaalKosten">Eigen jaarlijkse kanaalkosten (niet reeds in Tab 3)</label><input id="kanaalKosten" type="number" min="0" step="50" value="0">
+                <label for="kanaalKosten">Eigen kanaalkosten voor deze periode (excl. aftrekbare btw; niet reeds in Tab 3)</label><input id="kanaalKosten" type="number" min="0" step="50" value="0">
               </div><div>
-                <label for="omzetVorig">Omzet vorig jaar</label>
+                <label for="omzetVorig">Omzet vorig jaar (excl. btw; zo nodig tijdsevenredig aangepast)</label>
                 <input id="omzetVorig" type="number" min="0" step="100" placeholder="Onbekend = leeg; geen omzet = 0">
               </div>
               <div>
-                <label for="omzetVorig2">Omzet twee jaar geleden (optioneel)</label>
+                <label for="omzetVorig2">Omzet twee jaar geleden (excl. btw; zo nodig tijdsevenredig aangepast)</label>
                 <input id="omzetVorig2" type="number" min="0" step="100" placeholder="Onbekend = leeg; geen omzet = 0">
               </div>
               <div>
-                <label for="startjaar">Is dit het startjaar van de verhuur?</label>
-                <select id="startjaar">
-                  <option value="nee" selected>Nee</option>
-                  <option value="start">Ja, dit is het startjaar</option>
-                  <option value="na">Nee, het jaar na het startjaar</option>
-                </select>
+                <label>Inkomstenjaar en startperiode</label>
+                <div id="periodInfo" class="mini"></div>
+                <p class="mini">Afgeleid van startmaand in Tab 1 en het inkomstenjaar van de PEIL-parameters. Geen tweede startjaarinstelling.</p>
               </div>
               <div>
                 <label for="verhuurStatus">Verhuurstatus</label>
@@ -755,7 +754,7 @@
             </div>
 
             <details class="help">
-              <summary>Parameters (V1)</summary>
+              <summary>Parameters</summary>
               <div class="muted">
                 Micro-BIC gebruikt vaste abattements en omzetplafonds per activiteitstype (set in de config).
                 Régime réel gebruikt jouw OPEX-totaal uit Tab 3 (en een optionele indicatieve afschrijving).
@@ -814,6 +813,7 @@
               <div>
                 <label for="worldIncome">Niet-resident: wereldinkomen (optioneel)</label>
                 <input id="worldIncome" type="number" min="0" step="1000" value="0" placeholder="Alleen voor scenario’s">
+                <label for="tauxMoyen">Taux moyen als alternatief berekenen?</label><select id="tauxMoyen"><option value="no">Nee, standaardminimum</option><option value="yes">Ja, wereldinkomen onderbouwen bij aangifte</option></select>
               </div>
             </div>
             <div class="muted">Let op: de afschrijving geldt alleen in het régime réel. Het wereldinkomen gebruikt de tool alleen om bij de minimumheffing voor niet-residenten het gemiddelde tarief te vergelijken (geen aanslag-garantie).</div>
@@ -831,6 +831,7 @@
 <select id="socialMode"><option value="">Nog te bepalen</option><option value="patrimoine">Geen cotisations; prélèvements sociaux op verhuurinkomen</option><option value="micro">Franse micro-social aangesloten (classé / chambre d’hôtes)</option><option value="other">Ander / complex regime (Urssaf of adviseur raadplegen)</option></select>
 <div id="socialResult" class="alert warn" style="margin-top:12px"></div>
 <p class="mini">Bronnen: <a href="https://entreprendre.service-public.gouv.fr/vosdroits/F39451" target="_blank" rel="noopener">Service Public, 6 november 2026</a> · <a href="https://www.impots.gouv.fr/particulier/questions/je-donne-un-bien-en-location-dois-je-payer-des-prelevements-sociaux" target="_blank" rel="noopener">DGFiP, 17 juli 2026</a>.</p></div>
+          <div id="taxVatNotice" class="alert warn"></div>
           <div class="card ok" id="taxResult"></div>
         </div>
 
@@ -886,8 +887,9 @@
 
             <div class="grid2">
               <div>
-                <label for="avgPrice">Gemiddelde prijs per verhuureenheid per nacht (€)</label>
+                <label for="avgPrice">Gemiddelde prijs per verhuureenheid per nacht (€ excl. btw)</label>
                 <input id="avgPrice" type="number" min="0" step="1" value="120">
+                <label for="marketingVatBasis">Btw-basis van nachtprijs en schoonmaakopbrengst</label><select id="marketingVatBasis"><option value="">Nog niet bevestigd</option><option value="excl">Exclusief btw / geen btw verschuldigd</option><option value="incl">Inclusief btw (eerst omrekenen)</option></select>
               </div>
               <div>
                 <label for="cleaningPerStay">Schoonmaak per verblijf (€) (optioneel)</label>
@@ -903,7 +905,7 @@
 
             <div class="grid2">
               <div><label for="avgStayNights">Gemiddelde verblijfsduur (nachten)</label><input id="avgStayNights" type="number" min="1" step="1" value="5"></div>
-              <div><label for="blockDays">Geblokkeerde dagen per eenheid (exclusief reeds opgegeven eigen gebruik)</label><input id="blockDays" type="number" min="0" step="1" value="0"></div>
+              <div><label for="blockDays">Geblokkeerde dagen per eenheid in de exploitatieperiode (exclusief eigen gebruik)</label><input id="blockDays" type="number" min="0" step="1" value="0"></div>
             </div>
           </div>
 
@@ -941,9 +943,10 @@
                 <div class="title">GîteKompas FR — Projectrapport</div>
                 <div class="muted" id="reportMeta"></div>
               </div>
-              <div class="pill"><b>Versie</b> <span id="ver">V1</span></div>
+              <div class="pill"><b>Versie</b> <span id="ver"></span></div>
             </div>
 
+            <div id="reportStatus"></div>
             <div class="kv" id="reportKV"></div>
 
             <h3>Samenvatting (kerncijfers)</h3>
@@ -997,7 +1000,9 @@
 <script>
 (function(){
   const GK = window.GK_CONFIG;
-  const VERSION = "V2-ontwikkeling.3";
+  const VERSION = "V2-ontwikkeling.4";
+  const INCOME_YEAR = Number(GK.MICRO_JAAR.match(/\d{4}/)?.[0]);
+  if(!Number.isInteger(INCOME_YEAR)) throw new Error("Ongeldig PEIL-inkomstenjaar");
   const fmtEUR = (n) => {
     const x = Number.isFinite(n) ? n : 0;
     return "€ " + x.toLocaleString("nl-NL",{maximumFractionDigits:0});
@@ -1005,7 +1010,7 @@
   const clamp = (n,min,max)=>Math.max(min,Math.min(max,n));
   const nowISO = ()=>new Date().toISOString().slice(0,10);
 
-  // --- Config (V1) ---
+  // --- Config ---
   // Micro-BIC, minimumheffing, ZFRR-afbouw en het Peil-label staan in peil-config.js (met bron en datum).
   const MICRO = GK.MICRO;
 
@@ -1026,10 +1031,10 @@
       finEigen:0, finLening:0, finRente:3.5, finJaren:20, confirmed:"no"
     },
     tax: {
-      omzet:20000, regime:"advise", omzetBron:"", kanaalKosten:0, socialMode:"", householdScope:"no", otherIncome:null,
+      omzet:20000, regime:"advise", omzetBron:"", kanaalKosten:0, vatBasis:"", manualKind:"forecast", tauxMoyen:"no", socialMode:"", householdScope:"no", otherIncome:null,
       omzetVorig:null, omzetVorig2:null,
       zfrrOk:"no", zfrrDiensten:"no", zfrrVoorwaarden:"unknown", zfrrYear:1, zfrrConfirmedV2:false,
-      startjaar:"nee", status:"lmnp", huurwaardeNacht:null,
+      status:"lmnp", huurwaardeNacht:null,
       depPct:0, worldIncome:0
     },
     marketing: {
@@ -1038,7 +1043,7 @@
       shareDirect:20, feeDirect:2,
       avgPrice:120, cleaningPerStay:0,
       occLow:25, occMid:40, occHigh:55,
-      avgStayNights:5, blockDays:0, confirmed:"no"
+      avgStayNights:5, blockDays:0, confirmed:"no", vatBasis:""
     }
   };
 
@@ -1072,10 +1077,13 @@
     state[root][key]=value;
     if(["project","financials","marketing"].includes(root) && key!=="confirmed") state[root].confirmed="no";
     if(root==="project" && ["unitCount","eigenGebruik","jaarrond"].includes(key)) state.marketing.confirmed="no";
-    if(root==="tax" && ["omzet","kanaalKosten"].includes(key) && state.tax.omzetBron==="manual") state.tax.omzetBron="";
+    if(root==="tax" && ["omzet","kanaalKosten","vatBasis","manualKind"].includes(key) && state.tax.omzetBron==="manual") state.tax.omzetBron="";
     if(root==="tax" && key==="zfrrVoorwaarden") state.tax.zfrrConfirmedV2=value==="yes";
     if(root==="context" && ["residentie","sociaal","activiteit","start"].includes(key)) state.tax.socialMode="";
-    if(root==="tax" && ["omzetBron","householdScope","status","regime","startjaar"].includes(key)) state.tax.socialMode="";
+    if(root==="tax" && ["omzetBron","householdScope","status","regime","vatBasis","manualKind"].includes(key)) state.tax.socialMode="";
+    if(root==="context" && key==="start"){
+      state.marketing.confirmed="no";state.financials.confirmed="no";state.tax.omzetBron="";
+    }
     if(root==="context" && ["start","activiteit"].includes(key)){
       state.tax.zfrrVoorwaarden="unknown";state.tax.zfrrConfirmedV2=false;
     }
@@ -1097,6 +1105,10 @@
   bind("costsConfirmed","financials.confirmed");
   bind("marketingConfirmed","marketing.confirmed");
   bind("omzetBron","tax.omzetBron");
+  bind("vatBasis","tax.vatBasis");
+  bind("manualKind","tax.manualKind");
+  bind("marketingVatBasis","marketing.vatBasis");
+  bind("tauxMoyen","tax.tauxMoyen");
   bind("socialMode","tax.socialMode");
   bind("householdScope","tax.householdScope");
   bind("otherIncome","tax.otherIncome",v=>v===""?null:Number(v));
@@ -1148,7 +1160,7 @@
   bind("zfrrOk","tax.zfrrOk");
   bind("zfrrDiensten","tax.zfrrDiensten");
   bind("zfrrVoorwaarden","tax.zfrrVoorwaarden");
-  bind("startjaar","tax.startjaar");
+
   bind("verhuurStatus","tax.status");
   bind("zfrrYear","tax.zfrrYear", v=>Number(v||1));
   bind("depPct","tax.depPct", v=>Number(v||0));
@@ -1231,6 +1243,40 @@
   function save(){
     try{ localStorage.setItem("gitekompas_v1", JSON.stringify(state)); }catch(e){}
   }
+  // Accept only known state fields, types and allowed enum values; never merge arbitrary storage objects.
+  const allowedValues={
+    "context.residentie":["","fr","non"],"context.sociaal":["","fr","eea","unknown"],
+    "context.activiteit":["","meuble_non","meuble_classe","cdh","own_home"],"context.groep8":["yes","no"],
+    "project.jaarrond":["seasonal","mixed","yearround"],"project.zwembad":["yes","no"],"project.ev":["yes","no"],"project.toeg":["yes","no"],"project.huisdieren":["yes","no"],"project.confirmed":["yes","no"],
+    "financials.confirmed":["yes","no"],"marketing.confirmed":["yes","no"],"marketing.vatBasis":["","excl","incl"],
+    "tax.regime":["advise","micro","reel"],"tax.omzetBron":["","manual","low","mid","high"],"tax.vatBasis":["","excl","incl"],
+    "tax.manualKind":["forecast","actual"],"tax.tauxMoyen":["yes","no"],"tax.socialMode":["","patrimoine","micro","other"],"tax.householdScope":["yes","no"],"tax.status":["lmnp","lmp"],
+    "tax.zfrrOk":["yes","no"],"tax.zfrrDiensten":["yes","no"],"tax.zfrrVoorwaarden":["unknown","yes","no"]
+  };
+  function validMonth(v){return typeof v==="string"&&/^\d{4}-(0[1-9]|1[0-2])$/.test(v);}
+  function restoreGroup(root,data){
+    if(!data||typeof data!=="object"||Array.isArray(data))return;
+    const target=state[root];let rejected=false;
+    for(const k of Object.keys(target)){
+      if(!Object.hasOwn(data,k))continue;
+      const v=data[k],d=target[k],key=root+"."+k,allowed=allowedValues[key];
+      let ok;
+      if(allowed)ok=allowed.includes(v);
+      else if(key==="context.start")ok=v===""||validMonth(v);
+      else if(key==="context.insee")ok=typeof v==="string"&&/^(?:\d{5}|2[AB]\d{3})?$/.test(v);
+      else if(key==="context.dep")ok=typeof v==="string"&&/^(?:\d{2,3}|2[AB])?$/.test(v);
+      else if(key==="tax.zfrrYear")ok=[1,6,7,8,9].includes(v);
+      else if(d===null)ok=v===null||(typeof v==="number"&&Number.isFinite(v)&&v>=0&&v<=Number.MAX_SAFE_INTEGER);
+      else if(typeof d==="number")ok=typeof v==="number"&&Number.isFinite(v)&&v>=0&&v<=Number.MAX_SAFE_INTEGER;
+      else if(typeof d==="boolean")ok=typeof v==="boolean";
+      else ok=typeof v==="string"&&v.length<=5000;
+      if(ok)target[k]=v;else rejected=true;
+    }
+    if(rejected){
+      if(Object.hasOwn(target,"confirmed"))target.confirmed="no";
+      state.tax.omzetBron="";state.tax.socialMode="";
+    }
+  }
   function load(){
     try{
       const raw = localStorage.getItem("gitekompas_v1");
@@ -1238,11 +1284,9 @@
       const s = JSON.parse(raw);
       if(s && s.context && s.project && s.financials && s.tax && s.marketing){
         if(["explore","start","operate"].includes(s.journey)) state.journey=s.journey;
-        Object.assign(state.context, s.context);
-        Object.assign(state.project, s.project);
-        Object.assign(state.financials, s.financials);
-        Object.assign(state.tax, s.tax);
-        Object.assign(state.marketing, s.marketing);
+        for(const root of ["tax","context","project","financials","marketing"]) restoreGroup(root,s[root]);
+        if(state.tax.vatBasis!=="excl"&&state.tax.omzetBron==="manual")state.tax.omzetBron="";
+        if(state.marketing.vatBasis!=="excl")state.marketing.confirmed="no";
         if(!state.tax.zfrrConfirmedV2) state.tax.zfrrVoorwaarden="unknown";
         if(!state.context.confirmedAddress || state.context.confirmedAddress!==state.context.adres) clearLocation();
       }
@@ -1251,7 +1295,7 @@
 
   // --- Quality / prerequisites ---
   function hasTab1(){
-    return !!(state.context.residentie && ["fr","eea"].includes(state.context.sociaal) && state.context.activiteit && state.context.start);
+    return ["fr","non"].includes(state.context.residentie) && ["fr","eea","unknown"].includes(state.context.sociaal) && Object.hasOwn(MICRO,state.context.activiteit) && validMonth(state.context.start);
   }
   function hasLocation(){
     return !!(state.context.commune && state.context.insee && state.context.confirmedAddress && state.context.confirmedAddress===state.context.adres);
@@ -1265,7 +1309,7 @@
   }
   function marketingReady(){
     const m=state.marketing;
-    return m.confirmed==="yes" && m.avgPrice>=0 && m.avgStayNights>=1 &&
+    return m.confirmed==="yes" && m.vatBasis==="excl" && validMonth(state.context.start) && periodDays()>0 && Number.isFinite(m.avgPrice) && m.avgPrice>=0 && m.avgStayNights>=1 &&
       m.occLow>=0 && m.occLow<=m.occMid && m.occMid<=m.occHigh && m.occHigh<=100 &&
       m.blockDays>=0 && m.blockDays<=365 &&
       [m.shareAirbnb,m.shareBooking,m.shareDirect,m.feeAirbnb,m.feeBooking,m.feeDirect].every(v=>Number.isFinite(v)&&v>=0&&v<=100) &&
@@ -1273,7 +1317,8 @@
   }
   function revenueReady(){
     const t=state.tax;
-    if(t.omzetBron==="manual") return Number.isFinite(t.omzet)&&t.omzet>=0&&Number.isFinite(t.kanaalKosten)&&t.kanaalKosten>=0&&t.kanaalKosten<=t.omzet;
+    if(!validMonth(state.context.start)||periodDays()===0)return false;
+    if(t.omzetBron==="manual") return t.vatBasis==="excl"&&Number.isFinite(t.omzet)&&t.omzet>=0&&Number.isFinite(t.kanaalKosten)&&t.kanaalKosten>=0&&t.kanaalKosten<=t.omzet;
     return ["low","mid","high"].includes(t.omzetBron)&&marketingReady()&&hasTab2();
   }
   function qualityScore(){
@@ -1429,13 +1474,24 @@
   }
 
   // Toegang tot micro-BIC: de omzet van N-1 of van N-2 mag niet boven de grens liggen (art. 50-0, 1 CGI; BOFiP BOI-BIC-DECLA-10-10-10 § 30).
-  // Leeg veld "omzet vorig jaar" = gelijk aan de omzet van dit jaar.
+  // Ontbrekende historische omzet blijft onbekend.
   // Aantal exploitatiedagen in het startjaar, vanaf de eerste dag van de startmaand (tab 1) tot en met 31 december; null als de startmaand ontbreekt.
+  function startYearStatus(){
+    if(!validMonth(state.context.start))return "unknown";
+    const y=Number(state.context.start.slice(0,4));
+    return y>INCOME_YEAR?"future":y===INCOME_YEAR?"start":y===INCOME_YEAR-1?"na":"nee";
+  }
+  function fullYearDays(){return Math.round((Date.UTC(INCOME_YEAR+1,0,1)-Date.UTC(INCOME_YEAR,0,1))/864e5);}
   function startjaarDagen(){
-    const m = /^(\d{4})-(\d{2})$/.exec(String(state.context.start||""));
-    if(!m) return null;
-    const y = Number(m[1]), mo = Number(m[2]);
-    return Math.round((Date.UTC(y,11,31) - Date.UTC(y,mo-1,1))/864e5) + 1;
+    if(startYearStatus()!=="start")return null;
+    const mo=Number(state.context.start.slice(5,7));
+    return Math.round((Date.UTC(INCOME_YEAR+1,0,1)-Date.UTC(INCOME_YEAR,mo-1,1))/864e5);
+  }
+  function periodDays(){const status=startYearStatus();return status==="future"?0:status==="start"?startjaarDagen():fullYearDays();}
+  function periodLabel(){
+    const status=startYearStatus();
+    return status==="start"?INCOME_YEAR+": "+periodDays()+" exploitatiedagen vanaf de eerste dag van de startmaand. Kosten en geblokkeerde dagen invoeren voor deze periode; leninglast blijft het eerste volledige leningjaar (niet tijdsevenredig).":
+      status==="future"?"Start ligt na "+INCOME_YEAR+". Geen uitkomst voor dit inkomstenjaar.":status==="unknown"?"Startmaand nog niet bevestigd; inkomstenjaar "+INCOME_YEAR+".":INCOME_YEAR+": volledig kalenderjaar.";
   }
 
   function microAccess(omzet, mp){
@@ -1443,8 +1499,10 @@
     const t = state.tax;
     // Startjaar en het jaar daarna: micro-BIC geldt altijd (art. 50-0, 1 CGI; BOFiP BOI-BIC-DECLA-10-10-20 § 35).
     // De omzet van het startjaar wordt naar 365 dagen omgerekend (art. 50-0, 1: "ajusté s'il y a lieu au prorata du temps d'exploitation"; BOFiP § 30), behalve bij een seizoensbedrijf (§ 50).
-    if(t.startjaar === "start" || t.startjaar === "na"){
-      if(t.startjaar === "na"){
+    const startStatus=startYearStatus();
+    if(startStatus==="future")return {allowed:false,uncertain:true,note:"Geen exploitatie in dit inkomstenjaar."};
+    if(startStatus === "start" || startStatus === "na"){
+      if(startStatus === "na"){
         return { allowed:true, uncertain:false, startjaar:true, omgerekend:null,
           note:"In het jaar na het startjaar geldt micro-BIC altijd, ongeacht de omzet (art. 50-0, 1 CGI; BOFiP BOI-BIC-DECLA-10-10-20 § 35). De grens telt weer vanaf het jaar daarna." };
       }
@@ -1453,11 +1511,11 @@
       let omgerekend = null, uitleg;
       if(seizoen){
         uitleg = "Bij een seizoensbedrijf wordt de omzet niet naar een vol jaar omgerekend (BOFiP BOI-BIC-DECLA-10-10-20 § 50).";
-      } else if(dagen === null){
-        uitleg = "Vul in tab 1 de startmaand in; dan rekent de tool de omzet van het startjaar om naar een vol jaar van 365 dagen.";
+      } else if(t.omzetBron==="manual"&&t.manualKind==="actual"&&t.vatBasis==="excl"){
+        omgerekend=omzet*fullYearDays()/dagen;
+        uitleg = "Werkelijke deelomzet omgerekend naar een vol jaar ("+dagen+" van "+fullYearDays()+" dagen): "+fmtEUR(omgerekend)+". Alleen voor latere micro-BIC-grenstoets; niet voor de huidige belastbare basis.";
       } else {
-        omgerekend = dagen < 365 ? omzet*365/dagen : omzet;
-        uitleg = `Omgerekend naar een vol jaar (${dagen} van 365 dagen in exploitatie) is de omzet ${fmtEUR(omgerekend)}; dat bedrag telt later als omzet van dit jaar bij de toetsing van de grens van ${fmtEUR(mp.limit)}.`;
+        uitleg = "De verwachting geldt uitsluitend voor de "+dagen+" exploitatiedagen; geen omrekening naar een jaaromzet voor de huidige belastingberekening. Alleen werkelijke deelomzet kan later als referentie worden omgerekend.";
       }
       return { allowed:true, uncertain:false, startjaar:true, omgerekend,
         note:`In het startjaar en het jaar daarna geldt micro-BIC altijd, ongeacht de omzet (art. 50-0, 1 CGI; BOFiP BOI-BIC-DECLA-10-10-20 § 35). ${uitleg}` };
@@ -1485,7 +1543,7 @@
     const interest = loanInterestYear1(f.finLening, f.finRente, f.finJaren);
     const dep = sumCapex() * (Number(state.tax.depPct||0)/100);
     const lmnp = state.tax.status !== "lmp";
-    const eigenDagen = 365*unitCount()*u;
+    const eigenDagen = periodDays()*unitCount()*u;
     const valeurLocative = lmnp ? eigenDagen * huurwaardePerNacht() : 0;
     const biz = lmnp ? 1 : 1-u;
     const beforeDep = omzet + valeurLocative - (opex+interest)*biz;
@@ -1576,7 +1634,7 @@
 
     // Niet-resident: minimumheffing als één bedrag (art. 197 A).
     const isNon = state.context.residentie==="non";
-    const minTax = isNon ? minimumheffing(chosenBase, state.tax.worldIncome) : null;
+    const minTax = isNon ? minimumheffing(chosenBase, state.tax.tauxMoyen==="yes"?state.tax.worldIncome:0) : null;
 
     return {
       omzet, mp, opex, capex, dep, rev,
@@ -1593,7 +1651,8 @@
     const m = state.marketing;
     const ownUsePct = clamp(Number(state.project.eigenGebruik||0),0,100);
     const blocked = clamp(Number(m.blockDays||0),0,365);
-    const availableDays = unitCount()*clamp(Math.round(365*(1-ownUsePct/100) - blocked),0,365);
+    const days=periodDays();
+    const availableDays = unitCount()*clamp(Math.round(days*(1-ownUsePct/100) - blocked),0,days);
 
     const avgPrice = Math.max(0, Number(m.avgPrice||0));
     const avgStay = Math.max(1, Number(m.avgStayNights||1));
@@ -1645,7 +1704,8 @@
   }
   function lmpCheck(t=taxCompute()){
     const x=state.tax,p=GK.SOCIAL;
-    if(!["meuble_non","meuble_classe"].includes(state.context.activiteit)||x.householdScope!=="yes"||x.startjaar==="start")return null;
+    if(!["meuble_non","meuble_classe"].includes(state.context.activiteit)||x.householdScope!=="yes"||startYearStatus()==="start")return null;
+    if(!revenueReady())return null;
     if(t.omzet<=p.lmpThreshold)return "lmnp";
     if(x.otherIncome===null||!Number.isFinite(x.otherIncome)||x.otherIncome<0)return null;
     return t.omzet>x.otherIncome?"lmp":"lmnp";
@@ -1653,9 +1713,10 @@
   function socialCompute(t=taxCompute()){
     const a=state.context.activiteit,s=state.context.sociaal,x=state.tax,p=GK.SOCIAL;
     const unknown=reason=>({amount:null,reason,kind:"unknown"});
+    if(s==="unknown")return unknown("Sociaal stelsel onbekend; sociale lasten niet vastgesteld.");
     if(!hasTab1()||!hasTab2()||!hasTab3()||!revenueReady()||x.householdScope!=="yes")return unknown("Bevestig profiel, project, kosten, omzet en de totale ontvangsten van het fiscale huishouden.");
     if(!["meuble_non","meuble_classe","cdh"].includes(a))return unknown("Eigenwoningverhuur en gemengde activiteiten vereisen aparte toetsing.");
-    if(x.startjaar==="start")return unknown("Startjaar: laat tijdsevenredigheid en sociale aansluiting eerst beoordelen.");
+    if(startYearStatus()==="start")return unknown("Startjaar: laat tijdsevenredigheid en sociale aansluiting eerst beoordelen.");
     if(t.zP>0)return unknown("ZFRR en sociale grondslag vereisen afzonderlijke toetsing.");
     if(t.chosen==="micro"&&(!t.microAllowed||t.microAccess.uncertain))return unknown("Micro-BIC-toegang niet vastgesteld.");
     const status=lmpCheck(t);
@@ -1700,13 +1761,13 @@
   function renderDashboard(){
     journeyButtons.forEach(b=>b.setAttribute("aria-pressed",String(state.journey===b.dataset.journey)));
     const ready=revenueReady()&&hasTab3(),cf=cashflowCompute(),sc=socialCompute(),be=breakEvenCompute();
-    const metrics=[["Brutojaaromzet",revenueReady()?cf.gross:null],["Jaarlijkse bedrijfskosten incl. kanalen",ready?cf.opex+cf.fees:null],["Financieringslast (jaar)",hasTab3()?cf.debt:null],["Cashflow vóór heffingen",ready?cf.cash:null]];
+    const metrics=[["Omzet excl. btw (periode)",revenueReady()?cf.gross:null],["Jaarlijkse bedrijfskosten incl. kanalen",ready?cf.opex+cf.fees:null],["Financieringslast (jaar)",hasTab3()?cf.debt:null],["Cashflow vóór heffingen",ready?cf.cash:null]];
     $("dashMetrics").innerHTML=metrics.map(([k,v])=>'<div class="dash-metric"><span>'+escapeHtml(k)+'</span><strong'+(v!==null&&v<0?' class="dash-negative"':'')+'>'+(v===null?'Nog open':fmtEUR(v))+'</strong></div>').join("");
     const n=[];
     if(ready)n.push("Omzetbron: "+revenueCompute().label+".");
     if(sc.amount!==null)n.push("Na berekende sociale heffing, vóór inkomstenbelasting en overige heffingen: "+fmtEUR(cf.cash-sc.amount)+".");
     if(be)n.push("Indicatieve break-evenbezetting vóór heffingen: "+be.occ.toFixed(1).replace(".",",")+"%"+(be.possible?".":" — niet haalbaar binnen de beschikbare nachten."));
-    n.push("Netto na alle heffingen is niet vastgesteld.");
+    n.push(periodLabel());n.push("Btw niet gemodelleerd; netto na alle heffingen is niet vastgesteld.");
     $("dashNote").textContent=n.join(" ");
     const needs={t1:!hasTab1()||!hasLocation(),t2:!hasTab2(),t3:!hasTab3(),t4:!revenueReady()||state.tax.socialMode==="",t5:!marketingReady(),t6:true};
     const orders={explore:["t1","t2","t5","t3","t4","t6"],start:["t1","t2","t3","t4","t5","t6"],operate:["t1","t3","t2","t5","t4","t6"]};
@@ -1719,19 +1780,21 @@
     const rev=revenueCompute(), c=cashflowCompute(rev), m=marketingCompute();
     const ready=revenueReady()&&hasTab3();
     const social=socialCompute();
-    const rows=[["Brutoomzet",c.gross],["Kanaalkosten",-c.fees],["Overige jaarlijkse kosten",-c.opex],["Exploitatieoverschot vóór financiering",c.operating],["Aflossing en rente eerste volledige leningjaar",-c.debt],["Cashflow vóór inkomstenbelasting en sociale lasten",c.cash]];
+    const rows=[["Omzet excl. btw (periode)",c.gross],["Kanaalkosten",-c.fees],["Overige jaarlijkse kosten",-c.opex],["Exploitatieoverschot vóór financiering",c.operating],["Aflossing en rente eerste volledige leningjaar",-c.debt],["Cashflow vóór inkomstenbelasting en sociale lasten",c.cash]];
     if(social.amount!==null){rows.push(["Berekende sociale heffing (indicatief)",-social.amount],["Cashflow na berekende sociale heffing, vóór IR en overige heffingen",c.cash-social.amount]);}
     const be=breakEvenCompute();
     const breakEven=be?'<p class="mini"><strong>Break-even (indicatief, vóór heffingen):</strong> '+be.nights+' verkochte eenheidsnachten · '+be.occ.toFixed(1).replace(".",",")+'% bezetting'+(be.possible?'.':' — niet haalbaar binnen beschikbare nachten.')+' Kosten constant; variabele schoonmaakkosten en afronding per verblijf kunnen afwijken.</p>':'<p class="mini">Break-even: eerst marketing en kosten bevestigen.</p>';
     return '<div class="alert '+(ready?'':'warn')+'"><strong>'+escapeHtml(rev.label)+'</strong> · '+(ready?'Bevestigde invoer; uitkomst blijft indicatief.':'Voorbeeld / onvolledige invoer; geen besluit op baseren.')+'</div>'+
       '<table><tbody>'+rows.map(([k,v])=>'<tr><td>'+escapeHtml(k)+'</td><td class="r">'+fmtEUR(v)+'</td></tr>').join('')+'</tbody></table>'+
       '<p class="mini"><strong>Netto na alle fiscale en sociale lasten: niet vastgesteld.</strong> Geen investeringsuitgaven, btw-afdracht of wijzigingen in werkkapitaal in deze jaarlijkse kasstroom. Kosten zijn constant in de drie scenario’s; pas ze bij afwijkende bezetting aan.</p>'+
-      '<table><thead><tr><th>Marketing-scenario</th><th class="r">Cashflow vóór heffingen</th></tr></thead><tbody>'+
+      (marketingReady()&&hasTab2()?'<table><thead><tr><th>Marketing-scenario</th><th class="r">Cashflow vóór heffingen</th></tr></thead><tbody>'+
       [["Conservatief",m.low],["Realistisch",m.mid],["Optimistisch",m.high]].map(([k,s])=>'<tr><td>'+k+'</td><td class="r">'+fmtEUR(cashflowCompute({gross:s.grossTotal,fees:s.channelFees}).cash)+'</td></tr>').join('')+
-      '</tbody></table><p class="mini">Marketing-scenario’s zijn '+(marketingReady()&&hasTab2()&&hasTab3()?'bevestigde aannames, geen voorspellingen.':'nog niet volledig bevestigd.')+'</p>'+breakEven;
+      '</tbody></table><p class="mini">Marketing-scenario’s zijn bevestigde aannames, geen voorspellingen.</p>':'<p class="mini">Marketing-scenario’s: nog open.</p>')+breakEven;
   }
 
   // --- Render ---
+  function socialLabel(v){return ({fr:"Frans stelsel",eea:"Ander EU/EER-stelsel, niet ten laste van Frankrijk",unknown:"Onbekend"})[v]||"Nog open";}
+  function projectLabel(v){return ({seasonal:"Sterk seizoensgebonden",mixed:"Gemengd",yearround:"Jaarrond"})[v]||"Nog open";}
   function renderContextCard(){
     const c = state.context;
     const ok = hasTab1();
@@ -1747,9 +1810,9 @@
       <h3>Contextkaart</h3>
       <div class="mini">
         <b>Residentie:</b> ${c.residentie==="fr"?"FR-resident":"Niet-resident"}<br>
-        <b>Sociaal stelsel:</b> ${c.sociaal||"—"}<br>
-        <b>Activiteit:</b> ${actLabel}<br>
-        <b>Start:</b> ${c.start||"—"}<br>
+        <b>Sociaal stelsel:</b> ${escapeHtml(socialLabel(c.sociaal))}<br>
+        <b>Activiteit:</b> ${escapeHtml(actLabel)}<br>
+        <b>Start:</b> ${escapeHtml(c.start||"—")}<br>
         <b>Locatie:</b> ${escapeHtml(loc)}<br>
         <b>Groepsverhuur:</b> ${c.groep8==="yes"?"Ja":"Nee"}
       </div>
@@ -1771,8 +1834,8 @@
     box.innerHTML = `
       <h3>Strategiekaart</h3>
       <div class="mini">
-        <b>Capaciteit:</b> ${p.pax} pax, ${p.kamers} kamers, ${p.badkamers} badkamers<br>
-        <b>Profiel:</b> ${p.jaarrond}<br>
+        <b>Capaciteit:</b> ${escapeHtml(p.pax)} pax, ${escapeHtml(p.kamers)} kamers, ${escapeHtml(p.badkamers)} badkamers<br>
+        <b>Profiel:</b> ${escapeHtml(projectLabel(p.jaarrond))}<br>
         <b>Eigen gebruik:</b> ${clamp(Number(p.eigenGebruik||0),0,100)}%<br>
       </div>
       ${msg}
@@ -1786,7 +1849,7 @@
     const ratio = omzet>0 ? (opex/omzet)*100 : 0;
     $("opexSummary").innerHTML = `
       <strong>OPEX totaal:</strong> ${fmtEUR(opex)}<br>
-      <span class="mini">Kostenratio op huidige omzet (Tab 4): <b>${ratio.toFixed(1)}%</b>. Vul minimaal de grote posten; anders wordt régime réel te rooskleurig of te somber.</span>
+      <span class="mini">Kostenratio op huidige omzet (Tab 4): <b>${revenueReady()?ratio.toFixed(1)+"%":"Nog open"}</b>. Vul minimaal de grote posten; anders wordt régime réel te rooskleurig of te somber.</span>
     `;
   }
 
@@ -1826,9 +1889,17 @@
     }
   }
 
+  function vatNoticeHtml(){
+    const t=state.tax, basis=["low","mid","high"].includes(t.omzetBron)?state.marketing.vatBasis:t.vatBasis;
+    const warning=t.zfrrDiensten==="yes"?" Extra aandacht: de opgegeven hotelachtige diensten kunnen btw-plicht veroorzaken.":"";
+    return '<div class="alert warn"><strong>Btw niet gemodelleerd.</strong> Omzet en schoonmaakopbrengst exclusief btw invoeren; kosten exclusief aftrekbare btw (niet-aftrekbare btw hoort bij kosten). '+(basis==="incl"?"Je bedragen zijn inclusief btw: zet ze eerst om naar bedragen exclusief btw; geen fiscale uitkomst bevestigd.":basis==="excl"?"Btw-basis van de gekozen omzet bevestigd.":"Btw-basis van de gekozen omzet nog niet bevestigd.")+warning+'<br>Bij hotelachtige logies (onder meer minimaal drie van vier aangeboden diensten: ontbijt, regelmatige schoonmaak, linnengoed, ontvangst) kan btw verschuldigd zijn. Voor de Franse franchise gelden in 2026 voor kwalificerende logiesactiviteiten € 85.000 (N−1) / € 93.500 (N), en voor andere diensten € 37.500 / € 41.250. Dit zijn geen automatische vrijstellingsbesluiten: check omzetcategorie, totaalomzet, jaar van oprichting en eventuele grensoverschrijdende voorwaarden. <a href="https://entreprendre.service-public.gouv.fr/vosdroits/F21746" target="_blank" rel="noopener">Service Public, 1 januari 2026</a> · <a href="https://bofip.impots.gouv.fr/bofip/124-PGP.html/identifiant=BOI-TVA-CHAMP-10-10-50-20-20250326" target="_blank" rel="noopener">BOFiP, 26 maart 2025</a>.</div>';
+  }
+  function nonResidentNoticeHtml(){
+    return '<div class="alert warn"><strong>Niet-resident: voorlopige Franse IR-indicatie.</strong> Barème inkomsten 2025 (aangifte 2026); barème inkomsten 2026 nog niet vastgesteld. Eén part, alleen deze activiteit, zonder overige Franse inkomsten, geen décote of bijzondere situatie (bijvoorbeeld Schumacker). Een lager taux moyen is een optie die je zelf moet aanvragen en onderbouwen. Aangifte in je woonstaat is afzonderlijk nodig en niet gemodelleerd. Franse vastgoedinkomsten kunnen afhankelijk van het woonland en de toepasselijke regeling meetellen voor de belastingberekening of het tarief; de tool berekent geen woonlandbelasting. Zie <a href="https://www.impots.gouv.fr/les-conventions-internationales" target="_blank" rel="noopener">DGFiP, belastingverdragen Frankrijk–Nederland (art. 6 en 24) en Frankrijk–België (art. 3 en 19)</a>.</div>';
+  }
   function minTaxUitleg(m){
     const g = fmtEUR(GK.MINHEFFING.grens);
-    let txt = `Het tarief is ${(GK.MINHEFFING.laag*100).toFixed(0)}% tot ${g} en ${(GK.MINHEFFING.hoog*100).toFixed(0)}% over het deel daarboven (${fmtEUR(m.minimum)}); het barème over het Franse inkomen geeft ${fmtEUR(m.baremaFr)} en het hoogste van beide geldt. Berekend met één part en zonder décote.`;
+    let txt = `Het tarief is ${(GK.MINHEFFING.laag*100).toFixed(0)}% tot ${g} en ${(GK.MINHEFFING.hoog*100).toFixed(0)}% over het deel daarboven (${fmtEUR(m.minimum)}); het barème over het Franse inkomen geeft ${fmtEUR(m.baremaFr)} en het hoogste van beide geldt. Berekend met het barème inkomsten 2025 (aangifte 2026), één part, zonder décote; barème inkomsten 2026 nog niet vastgesteld.`;
     if(m.worldUsed){
       txt += m.viaTauxMoyen
         ? ` Uw wereldinkomen geeft een gemiddeld tarief van ${(m.tauxMoyen*100).toFixed(2)}%, lager dan het minimum; dat lagere tarief is toegepast, op voorwaarde dat u het kunt aantonen.`
@@ -1910,8 +1981,9 @@
       warnHtml += `<div class="alert warn"><strong>Datakwaliteit:</strong><ul>${qualityWarn.map(x=>`<li>${escapeHtml(x)}</li>`).join("")}</ul></div>`;
     }
 
+    $("taxVatNotice").innerHTML=vatNoticeHtml();
     $("socialResult").innerHTML=socialHtml(t);
-    $("taxResult").innerHTML = `
+    $("taxResult").innerHTML = (inputReady?`
       <div class="mini"><b>Activiteit:</b> ${escapeHtml(actLabel)}<br>${escapeHtml(microLine)}<br><b>Micro status:</b> ${escapeHtml(microAllowedTxt)}<br><b>${escapeHtml(zTxt)}</b></div>
       ${adviceBox}
       ${warnHtml}
@@ -1920,7 +1992,7 @@
       ${verliesTxt}
       ${eigenTxt}
       ${nonResTxt}
-    `;
+    `:'<div class="alert warn">Nog open — bevestig profiel, kosten, project en omzet exclusief btw.</div>')+(c.residentie==="non"?nonResidentNoticeHtml():"");
   }
 
   function renderMarketing(){
@@ -1963,10 +2035,10 @@
     if(state.project.jaarrond==="yearround") noteFlags.push("Jaarrond: direct boekbaarheidsbeleid + minimumverblijven per seizoen is cruciaal om gaten te beperken.");
     const adv = noteFlags.length ? `<div class="alert warn"><strong>Marketing-aandachtspunten:</strong><ul>${noteFlags.map(x=>`<li>${escapeHtml(x)}</li>`).join("")}</ul></div>` : "";
 
-    $("mktResult").innerHTML = `
+    $("mktResult").innerHTML = (m.vatBasis==="excl"&&validMonth(state.context.start)&&periodDays()>0?`
       ${adv}
       <div class="mini">
-        <b>Beschikbare eenheidsnachten:</b> ${r.availableDays} (na eigen gebruik en geblokkeerde dagen)<br>
+        <b>Beschikbare eenheidsnachten:</b> ${r.availableDays} (na eigen gebruik en geblokkeerde dagen)<br>${escapeHtml(periodLabel())}<br>
         <b>Prijs per nacht:</b> ${fmtEUR(Number(m.avgPrice||0))} · <b>Gem. verblijf:</b> ${Math.max(1,Number(m.avgStayNights||1))} nachten
       </div>
       <table style="margin-top:10px">
@@ -1985,7 +2057,7 @@
       <div class="muted" style="margin-top:8px">
         Opmerking: “Netto na fees” is vóór je overige OPEX (Tab 3). Dit is bewust: marketing is je omzetmotor; kosten bewaak je apart.
       </div>
-    `;
+    `:'<div class="alert warn">Nog open — bevestig de startmaand en voer prijs en schoonmaakopbrengst exclusief btw in.</div>');
   }
 
   function renderCompliance(){
@@ -2050,30 +2122,34 @@
     const loanM = loanMonthlyPayment(Number(f.finLening||0), Number(f.finRente||0), Number(f.finJaren||1));
     const loanY = loanM*12;
 
-    $("reportMeta").textContent = `Datum: ${nowISO()} · Toolversie: ${VERSION}`;
+    $("reportMeta").textContent = "Datum: "+nowISO()+" · "+GK.MICRO_JAAR;
+    $("ver").textContent=VERSION;
+    $("reportStatus").innerHTML=qualityScore()<100?'<div class="alert warn"><strong>VOORLOPIG — ONBEVESTIGDE INVOER.</strong> Geen definitieve financiële of fiscale uitkomst.</div>':'<div class="alert warn"><strong>Indicatief scenario.</strong> Bevestigde invoer is geen fiscale validatie.</div>';
 
     const actLabel = MICRO[c.activiteit]?.label || (c.activiteit||"—");
     const loc = (c.commune && c.insee) ? `${c.commune} (INSEE ${c.insee}, dep ${c.dep||"-"})` : "—";
 
     $("reportKV").innerHTML = `
-      <div><b>Profiel</b>${c.residentie==="fr"?"FR-resident":c.residentie==="non"?"Niet-resident":"Niet vastgesteld"} · ${escapeHtml(c.sociaal||"—")}</div>
+      <div><b>Profiel</b>${c.residentie==="fr"?"FR-resident":c.residentie==="non"?"Niet-resident":"Niet vastgesteld"} · ${escapeHtml(socialLabel(c.sociaal))}</div>
       <div><b>Activiteit</b>${escapeHtml(actLabel)} · Start: ${escapeHtml(c.start||"—")}</div>
       <div><b>Locatie</b>${escapeHtml(loc)}</div>
-      <div><b>Capaciteit</b>${unitCount()} verhuureenheid/heden · ${Number(p.pax||0)} personen per eenheid · ${Number(p.kamers||0)} kamers · ${Number(p.badkamers||0)} badkamers</div>
-      <div><b>Kenmerken</b>Zwembad: ${p.zwembad==="yes"?"Ja":"Nee"} · Groep≥8: ${c.groep8==="yes"?"Ja":"Nee"} · EV: ${p.ev==="yes"?"Ja":"Nee"}</div>
-      <div><b>Gebruik</b>Eigen gebruik: ${clamp(Number(p.eigenGebruik||0),0,100)}% · Profiel: ${escapeHtml(p.jaarrond||"—")}</div>
+      <div><b>Capaciteit</b>${hasTab2()?unitCount()+" verhuureenheid/heden · "+Number(p.pax||0)+" personen per eenheid · "+Number(p.kamers||0)+" kamers · "+Number(p.badkamers||0)+" badkamers":"Nog open"}</div>
+      <div><b>Kenmerken</b>${hasTab2()?"Zwembad: "+(p.zwembad==="yes"?"Ja":"Nee")+" · Groep≥8: "+(c.groep8==="yes"?"Ja":"Nee")+" · EV: "+(p.ev==="yes"?"Ja":"Nee"):"Nog open"}</div>
+      <div><b>Gebruik</b>${hasTab2()?"Eigen gebruik: "+clamp(Number(p.eigenGebruik||0),0,100)+"% · Profiel: "+escapeHtml(projectLabel(p.jaarrond)):"Nog open"}</div>
+      <div><b>Periode</b>${escapeHtml(periodLabel())}</div>
     `;
 
     // KPIs
-    const k1 = fmtEUR(tax.omzet);
-    const k2 = fmtEUR(tax.chosenBase);
-    const k3 = `${fmtEUR(opex)} OPEX · ${fmtEUR(capex)} CAPEX`;
+    const fiscalReady=revenueReady()&&hasTab3()&&hasTab1()&&hasTab2()&&!tax.microAccess.uncertain;
+    const k1 = revenueReady()?fmtEUR(tax.omzet):"Nog open";
+    const k2 = fiscalReady?fmtEUR(tax.chosenBase):"Nog open";
+    const k3 = hasTab3()?fmtEUR(opex)+" OPEX · "+fmtEUR(capex)+" CAPEX":"Nog open";
     $("reportKPIs").innerHTML = `
       <div class="kv">
-        <div><b>Omzet (jaar)</b>${k1}</div>
+        <div><b>Omzet excl. btw (periode)</b>${k1}</div>
         <div><b>Belastbare basis (gekozen)</b>${k2}</div>
         <div><b>Kosten & investeringen</b>${k3}</div>
-        <div><b>Leninglast (scenario)</b>${fmtEUR(loanM)} / maand (${fmtEUR(loanY)} / jaar)</div>
+        <div><b>Leninglast (scenario)</b>${hasTab3()?fmtEUR(loanM)+" / maand ("+fmtEUR(loanY)+" / jaar)":"Nog open"}</div>
       </div>
     `;
 
@@ -2095,10 +2171,10 @@
       </div>
     `;
     $("reportAssumptions").innerHTML = ass;
-    $("reportCashflow").innerHTML = cashflowHtml();
+    $("reportCashflow").innerHTML = revenueReady()&&hasTab3()?cashflowHtml():'<p>Nog open — bevestig omzetbasis en kosten.</p>';
 
     // Financials
-    $("reportFin").innerHTML = `
+    $("reportFin").innerHTML = hasTab3()?`
       <table>
         <thead><tr><th>Post</th><th class="r">Bedrag</th></tr></thead>
         <tbody>
@@ -2110,12 +2186,12 @@
         </tbody>
       </table>
       ${p.strategieNote ? `<div class="mini" style="margin-top:8px"><b>Projectnotitie:</b> ${escapeHtml(p.strategieNote)}</div>` : ""}
-    `;
+    `:"<p>Nog open — bevestig kosten en financiering.</p>";
 
     // Tax
     const microLine = tax.mp ? `Micro: abattement ${(tax.mp.abatt*100).toFixed(0)}% · grens ${fmtEUR(tax.mp.limit)} (${GK.MICRO_JAAR})${tax.mp.aanname ? ". Aanname: verhuur van de eigen woning rekent met het tarief voor een niet-geclassificeerd meublé" : ""}` : "Micro parameters: —";
     const zLine = tax.zP>0 ? `ZFRR toegepast: ${(tax.zP*100).toFixed(0)}% vrijstelling (bedrag ${fmtEUR(tax.zExemptAmt)} op real-basis vóór vrijstelling).${(tax.zP>0 && tax.zP<1) ? " Afbouw 75, 50 en 25 procent volgens art. 44 quindecies A, I E CGI." : ""}` : "ZFRR: niet toegepast.";
-    $("reportTax").innerHTML = `
+    $("reportTax").innerHTML = vatNoticeHtml()+(fiscalReady?`
       <div class="alert warn">${socialHtml(tax)}</div>
       <div class="mini">
         <b>Vergelijking belastbare grondslag (geen definitief advies):</b> ${tax.advice.recommended==="micro"?"Micro-BIC":"Régime réel"} · <span class="muted">${escapeHtml(tax.advice.reason)}</span><br>
@@ -2135,7 +2211,7 @@
       ${tax.rc.depCarry>0 ? `<div class="mini" style="margin-top:8px"><b>Afschrijving die doorschuift:</b> ${fmtEUR(tax.rc.depCarry)} gaat niet verloren, maar schuift door naar volgende jaren (art. 39 C, II, 3 CGI).</div>` : ""}
       ${tax.microAccess.note ? `<div class="mini" style="margin-top:8px"><b>Micro-grens:</b> ${escapeHtml(tax.microAccess.note)}</div>` : ""}
       ${(c.residentie==="non") ? `<div class="mini" style="margin-top:8px"><b>Niet-resident, minimumheffing (art. 197 A CGI):</b> ${fmtEUR(tax.minTax.amount)}. ${minTaxUitleg(tax.minTax)}</div>` : ""}
-    `;
+    `:"<p>Nog open — bevestig profiel, project, kosten, omzet en fiscale toegang.</p>")+(c.residentie==="non"?nonResidentNoticeHtml():"");
 
     // Marketing
     const mkRows = [
@@ -2143,7 +2219,7 @@
       {n:"Realistisch", ...mkt.mid},
       {n:"Optimistisch", ...mkt.high},
     ];
-    $("reportMkt").innerHTML = `
+    $("reportMkt").innerHTML = marketingReady()&&hasTab2()?`
       <div class="mini">
         <b>Beschikbare eenheidsnachten:</b> ${mkt.availableDays} · <b>Gewogen kanaalfee:</b> ${(mkt.weightedFeePct*100).toFixed(1)}% · <b>Prijs/nacht:</b> ${fmtEUR(Number(state.marketing.avgPrice||0))}
       </div>
@@ -2159,7 +2235,7 @@
             </tr>`).join("")}
         </tbody>
       </table>
-    `;
+    `:"<p>Nog open — bevestig marketingaannames en btw-basis.</p>";
 
     // Peil-stempel direct onder de disclaimer, voettekstalinea onderaan
     $("reportPeil").innerHTML = GK.peilRegelHtml();
@@ -2189,7 +2265,7 @@
     const o = [f.opexEnergie,f.opexInternet,f.opexVerz,f.opexSchoon,f.opexOnderhoud,f.opexAdmin,f.opexCFE,f.opexOverig].filter(x=>Number(x||0)>0).length;
     items.push({k:"Kosten (Tab 3)", v:hasTab3()?"Bevestigd":"Nog niet bevestigd of ongeldig",cls:hasTab3()?"ok":"warn"});
 
-    items.push({k:"Omzet (Tab 4)",v:revenueCompute().label+" · "+fmtEUR(revenueCompute().gross),cls:revenueReady()?"ok":"warn"});
+    items.push({k:"Omzet (Tab 4)",v:revenueReady()?revenueCompute().label+" · "+fmtEUR(revenueCompute().gross):"Nog open",cls:revenueReady()?"ok":"warn"});
 
     const q = qualityScore();
     $("qualityLabel").textContent = `${q}/100`;
@@ -2267,7 +2343,13 @@
     setNum("omzetVorig2", state.tax.omzetVorig2);
     if($("zfrrDiensten").value !== state.tax.zfrrDiensten) $("zfrrDiensten").value = state.tax.zfrrDiensten;
     if($("zfrrVoorwaarden").value !== state.tax.zfrrVoorwaarden) $("zfrrVoorwaarden").value = state.tax.zfrrVoorwaarden;
-    if($("startjaar").value !== state.tax.startjaar) $("startjaar").value = state.tax.startjaar;
+    $("periodInfo").textContent=periodLabel();
+    $("vatBasis").value=state.tax.vatBasis;
+    $("manualKind").value=state.tax.manualKind;
+    $("vatBasis").disabled=$("omzet").disabled;
+    $("manualKind").disabled=$("omzet").disabled;
+    $("marketingVatBasis").value=state.marketing.vatBasis;
+    $("tauxMoyen").value=state.tax.tauxMoyen;
     if($("verhuurStatus").value !== state.tax.status) $("verhuurStatus").value = state.tax.status;
     if($("regime").value !== state.tax.regime) $("regime").value = state.tax.regime;
     if($("zfrrOk").value !== state.tax.zfrrOk) $("zfrrOk").value = state.tax.zfrrOk;
