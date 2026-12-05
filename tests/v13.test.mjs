@@ -7,7 +7,7 @@ const script=html.match(/<script>\s*([\s\S]*?)<\/script>/)[1];
 const ids=new Set([...html.matchAll(/\bid="([^"]+)"/g)].map(x=>x[1]));
 const init='  load();\n  setTab("t1");\n  renderAll();';
 if(!script.includes(init))throw Error("test hook missing");
-const expose=script.replace(init,init+'\n  window.test={HULP,HULP_DREMPELS,BTW_REGEL,BTW_SIGNAAL_OMZET,BTW_OPVALLEND_TEKST,hulpTekst,vulTokens};');
+const expose=script.replace(init,init+'\n  window.test={PS_UITLEG,psUitlegHtml,hulpHtml,HULP,HULP_DREMPELS,BTW_REGEL,BTW_SIGNAAL_OMZET,BTW_OPVALLEND_TEKST,hulpTekst,vulTokens};');
 function boot(){
   const win={};new Function("window",config)(win);
   const make=()=>({value:"",innerHTML:"",textContent:"",hidden:false,style:{},classList:{add(){},remove(){}},addEventListener(){},setAttribute(){},appendChild(){}});
@@ -36,5 +36,13 @@ for(const [re,naam] of [[/(?<![\d.#])(?:85\.000|85000)(?![\d])/g,"85.000"],[/(?<
 ok(!/\b10 ?%|\b10 procent/.test(html.replace(/\{\{d\.btwTarief\}\}/g,"")),"het btw-tarief staat niet als vast getal in teksten");
 ok((html.match(/btwTarief:\{waarde:10,/g)||[]).length===1,"btwTarief eenmalig gedefinieerd");
 
-// 3. Prélèvements sociaux: één uitleg, op de plek waar de term eerst verschijnt, zonder vaste getallen.
+// 3. Prélèvements sociaux: één uitleg in Tab 4 en keuzehulp D, 2 tot 5 zinnen, zonder getallen, met label nog te verifiëren.
+const ps=t.PS_UITLEG;
+ok(ps.kop==="Wat zijn prélèvements sociaux?","kop van de uitleg");
+ok(!/\d/.test(ps.tekst.replace(/\b[SA]1\b/g,""))&&!/%|€/.test(ps.tekst),"geen percentage of bedrag in de uitleg");
+ok(/CSG/.test(ps.tekst)&&/CRDS/.test(ps.tekst)&&/S1/.test(ps.tekst)&&/A1/.test(ps.tekst)&&/[Mm]icro-social/.test(ps.tekst),"CSG, CRDS, S1/A1 en micro-social genoemd");
+ok(/nog te verifiëren/.test(ps.tekst)&&!/vérifié|gelezen op/.test(ps.tekst),"bron met label nog te verifiëren");
+ok(t.HULP.d.uitleg[0]===ps,"keuzehulp D gebruikt dezelfde uitleg");
+ok(/<details class="help"><summary>Wat zijn prélèvements sociaux\?<\/summary>/.test(t.psUitlegHtml()),"inklapbare details in Tab 4");
+ok((html.match(/id="ps-uitleg"/g)||[]).length===1,"één mount in Tab 4");
 console.log("GîteKompas V13: "+n+" controles geslaagd.");

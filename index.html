@@ -917,6 +917,7 @@
           <div class="card">
 <h3>Sociale lasten, inkomsten 2026</h3>
 <p class="mini">Micro-BIC (belasting) en micro-social (Urssaf) zijn verschillende regimes. De berekening is beperkt tot bevestigde, enkelvoudige verhuursituaties; geen automatische vaststelling van grensoverschrijdende verzekeringsplicht.</p>
+<div id="ps-uitleg"></div>
 <label for="householdScope">Omvat de gekozen jaaromzet alle gemeubileerde verhuurontvangsten van het fiscale huishouden, in deze ene activiteit?</label>
 <select id="householdScope"><option value="no">Nee / onbekend</option><option value="yes">Ja</option></select>
 <label for="otherIncome">Overige beroepsinkomsten van het fiscale huishouden (salaris, winst uit onderneming, vrij beroep; art. 155 IV CGI)</label>
@@ -1208,6 +1209,8 @@
   const BRON_A = [{t:"Code du tourisme art. D324-13 (Légifrance LEGIARTI000006813408)",d:"2026-12-05"},{t:"Service-Public F17452 (vérifié 21-5-2026)",d:"2026-12-05"},{t:"Code du tourisme art. L324-1-1 IV (Légifrance LEGIARTI000042070525)",d:"2026-12-05"},{t:"Service-Public F32744 (vérifié 15-4-2026)",d:"2026-12-05"}];
   const BRON_B = [{t:"Code du tourisme art. D324-4 (Légifrance LEGIARTI000025846064)",d:"2026-12-05"},{t:"Service-Public F23267 (vérifié 13-5-2026)",d:"2026-12-05"},{t:"Arrêté van 2 augustus 2010 (Légifrance JORFTEXT000022719076)",d:"2026-12-05"}];
   const BRON_C = [{t:"Art. 4 B CGI en BOFiP BOI-IR-CHAMP-10",d:"2026-12-05"},{t:"Verdrag Nederland-Frankrijk van 16 maart 1973 (Trb. 1973, 83), art. 4 en 6",d:"2026-12-04"}];
+  // Uitleg van prélèvements sociaux: één tekst voor Tab 4 (inklapbaar) en keuzehulp D. Bron nog niet door de tool zelf gelezen: label "nog te verifiëren". Geen percentages of bedragen.
+  const PS_UITLEG = {kop:"Wat zijn prélèvements sociaux?",tekst:"Prélèvements sociaux zijn Franse sociale heffingen op inkomen uit vermogen, waaronder verhuurinkomen; ze bestaan onder meer uit de CSG en de CRDS. Ze zijn vooral relevant als je verhuur niet onder een Franse bijdrageplicht valt; welk stelsel voor jou geldt hangt af van je sociale aansluiting (zie de hulp over je sociaal stelsel). Ben je verzekerd in een ander EU-land (S1 of A1), dan ligt dit vaak anders. Micro-social is iets anders: dat is de vereenvoudigde manier om cotisations aan de Urssaf te betalen als je verhuur wel een Franse bijdrageplicht heeft. Bron: service-public.gouv.fr (nog te verifiëren; niet door de tool zelf gelezen)."};
   const BRON_D = [{t:"Verordening (EG) nr. 883/2004, titel II (EUR-Lex niet gelezen; nog te verifiëren)",d:"2026-12-05"},{t:"SVB, Zelfstandige in meerdere EU-landen (zoekfragment; nog te verifiëren)",d:"2026-12-05"},{t:"Drempels en tarieven uit Peil (peil-config.js)",d:"2026-12-05"}];
   const BRON_D2 = [{t:"Drempels en tarieven uit Peil (peil-config.js)",d:"2026-12-05"},{t:"BOFiP BOI-BIC-CHAMP-40-10",d:"2026-12-05"},{t:"Verordening (EG) nr. 883/2004, titel II (nog te verifiëren)",d:"2026-12-05"}];
   const BRON_E = [{t:"BOFiP BOI-BIC-CHAMP-40-10",d:"2026-12-05"},{t:"Art. 155 IV CGI",d:"2026-12-05"},{t:"Service-Public F32744 (vérifié 15-4-2026)",d:"2026-12-05"},{t:"Drempel uit Peil (peil-config.js)",d:"2026-12-05"}];
@@ -1339,6 +1342,7 @@
         open:{kop:"Nog geen uitkomst",tekst:"Beantwoord de vragen hierboven om een voorstel te krijgen.",status:"onbekend",onzeker:false,doorgifte:[]}
       },
       uitleg:[
+        PS_UITLEG,
         {kop:"Twee aparte vragen",tekst:"Je bestaande verzekering (waar ben je nu aangesloten) is iets anders dan een mogelijke verzekeringsplicht door de verhuur zelf. De tweede vraag stel je pas in Tab 4, bij het sociale regime van de verhuur."},
         {kop:"EU-regels, nog te verifiëren",tekst:"Welke wetgeving geldt bij werk in een of meerdere lidstaten, of zonder werk, staat in titel II van Verordening (EG) nr. 883/2004 (onder meer art. 11 en 13). Deze artikelen zijn in deze ronde niet aan de brontekst getoetst en gelden daarom als nog te verifiëren. Of verhuur zelf als werkzaamheid als zelfstandige telt, is niet vastgesteld; vraag het Urssaf, CLEISS of de SVB. Voor werk als zelfstandige in meerdere lidstaten noemt de SVB een substantieel deel in het woonland als maatstaf; die drempel is nog te verifiëren en de tool toont er geen getal van."}
       ],
@@ -3680,7 +3684,9 @@
     `;
   }
 
+  function psUitlegHtml(){ return `<details class="help"><summary>${escapeHtml(PS_UITLEG.kop)}</summary><div class="muted">${escapeHtml(PS_UITLEG.tekst)}</div></details>`; }
   function renderAll(){
+    $("ps-uitleg").innerHTML=psUitlegHtml();
     // persist
     save();
 
