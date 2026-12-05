@@ -51,7 +51,7 @@ try {
   const report = await page.locator("#report").innerText();
   ok(report.includes("Nog open") && !/€\s?\d/.test(await page.locator("#reportKPIs").innerText()), "geen bedrag als kerncijfer");
   ok(!/\b(mixed|seasonal|yearround|eea)\b/.test(report), "geen ruwe enumwaarden");
-  ok((report.match(/V2-ontwikkeling/g) || []).length === 1, "één versievermelding");
+  ok((report.match(/1\.0 \(stappenmodel\)/g) || []).length === 1, "één versievermelding (1.0 (stappenmodel))");
   await page.emulateMedia({ media: "screen" });
 
   // 3. Invullen: Stap 1 en 2 met sociaal Onbekend telt als afgerond.
