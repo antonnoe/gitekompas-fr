@@ -14,11 +14,13 @@ Niet in de repo vastgelegd.
 - peil/waarden.json: kopie van de waarden uit Peil, het parameterregister van Communities Abroad
 - tests/peil.test.mjs: vergelijkt peil-config.js met peil/waarden.json
 - tests/rekenregels.test.mjs: rekentest van taxCompute() en marketingCompute()
-- .github/workflows/peil-controle.yml: draait tests/peil.test.mjs bij elke push, wekelijks (maandag) en handmatig
+- tests/v3.test.mjs: regressietests (startjaar, sociaal Onbekend, rapport zonder invoer, kwaadaardige localStorage, V1-migratie)
+- tests/browser.test.mjs: echte-browsertest met Playwright (Chromium); niet in CI, zie Techniek
+- .github/workflows/peil-controle.yml: draait de Node-tests bij elke push, wekelijks (maandag) en handmatig
 - LICENSE
 
 ## Techniek
-Statisch, zonder framework, zonder package.json en zonder bouwstap. Tests zijn Node-scripts zonder afhankelijkheden (Node 22 in de workflow). Toestand staat in localStorage (sleutel gitekompas_v1).
+Statisch, zonder framework, zonder package.json en zonder bouwstap. Tests zijn Node-scripts zonder afhankelijkheden (Node 22 in de workflow). Alleen tests/browser.test.mjs heeft het pakket playwright en een Chromium nodig; die draait niet in CI (geen npm install in de workflow) maar lokaal met `node tests/browser.test.mjs` (de pagina wordt als bestand geladen, externe verzoeken worden geblokkeerd). Opgeslagen toestand heeft schemaversie 2 (sleutel gitekompas_v1); load() accepteert alleen bekende sleutels en waarden. Toestand staat in localStorage (sleutel gitekompas_v1).
 
 ## Externe diensten en namen van omgevingsvariabelen
 - Adreszoeker api-adresse.data.gouv.fr

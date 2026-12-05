@@ -22,3 +22,5 @@ jobs:
         run: node tests/v2.test.mjs
       - name: V2 dashboard en init
         run: node tests/ui.test.mjs
+      - name: V3 regressiecontroles (startjaar, sociaal, rapport, localStorage)
+        run: node tests/v3.test.mjs
