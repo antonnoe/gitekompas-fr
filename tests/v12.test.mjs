@@ -47,7 +47,7 @@ zetJaar(2026);
   const {t}=boot();
   ok(JSON.stringify(Object.keys(t.HULP_BESLUIT).sort())===JSON.stringify(Object.keys(t.HULP).sort()),"HULP_BESLUIT heeft precies de ids van HULP");
   for(const [id,b] of Object.entries(t.HULP_BESLUIT)){
-    ok(b.naam&&Number.isInteger(b.stap)&&b.stap>=1&&b.stap<=7&&b.stap===t.HULP_STAP[id]&&b.velden.length>0,"besluit "+id+" compleet");
+    ok(b.naam&&Number.isInteger(b.stap)&&b.stap>=1&&b.stap<=7&&(b.stap===t.HULP_STAP[id]||(id==="btw"&&b.stap===5&&t.HULP_STAP[id]===6))&& /* V18: de prijsbasis hoort bij het veld in stap 5, de uitleg staat in stap 6 */b.velden.length>0,"besluit "+id+" compleet");
     ok(b.velden.every(v=>t.HULP_ROUTE&&true),"velden aanwezig");
   }
   ok(Object.keys(t.HULP_ROUTE).sort().join()==="explore,operate,start","HULP_ROUTE voor de drie bestaande routes");
@@ -67,14 +67,14 @@ zetJaar(2026);
   for(const j of ["explore","start"]){
     t.state.journey=j;t.renderAll();
     ok(!/<details[^>]* open/.test(t.hulpHtml("c"))&&!/<details[^>]* open/.test(el("hulp-c").innerHTML)&&!/<details[^>]* open/.test(el("hulp-a").innerHTML),j+": hulp C en A staan dicht");
-    ok(t.hulpHtml("c").includes('data-hulp-regel="c"')&&/data-hulp-act="open" data-hulp="c"[^>]*>Help mij kiezen</.test(t.hulpHtml("c")),j+": compacte regel met knop Help mij kiezen zolang residentie niet bevestigd is");
+    ok(t.hulpHtml("c").includes('data-hulp-regel="c"')&&!t.hulpHtml("c").includes('data-hulp-act="open"')&&t.hulpHtml("c").includes("<summary"),j+": compacte regel zonder eigen knop (één knop: de samenvatting Help mij kiezen) zolang residentie niet bevestigd is");
     t.applyInput("context","residentie","fr");t.renderAll();
     ok(!t.hulpHtml("c").includes("data-hulp-regel"),j+": na bevestiging geen regel meer");
     t.applyInput("context","residentie","");t.renderAll();
   }
   t.state.journey="operate";t.renderAll();
   ok(!/data-hulp="c" open/.test(t.hulpHtml("c")),"operate: dicht");
-  ok(t.hulpHtml("c").includes('data-hulp-regel="c"')&&t.hulpHtml("c").includes("Nog open")&&t.hulpHtml("c").includes("Help mij kiezen"),"operate: compacte regel met knop bij open beslissing");
+  ok(t.hulpHtml("c").includes('data-hulp-regel="c"')&&t.hulpHtml("c").includes("Nog open")&&t.hulpHtml("c").includes("Help mij kiezen")&&!t.hulpHtml("c").includes('data-hulp-act="open"'),"operate: compacte regel zonder dubbele knop bij open beslissing");
   t.applyInput("context","residentie","fr");
   ok(!t.hulpHtml("c").includes("data-hulp-regel"),"operate: geen regel meer als de beslissing is genomen");
   t.state.journey="explore";
@@ -168,14 +168,14 @@ zetJaar(2026);
     ok(paneOf(t.HULP[id].mount)===t.HULP_STAP[id],"HULP_BESLUIT."+id+": mount staat in stap "+t.HULP_STAP[id]);
     ok(paneOf(VELD[b.velden[0]])===t.VELD_STAP[VELD[b.velden[0]]],"HULP_BESLUIT."+id+": veld staat in de stap van VELD_STAP");
   }
-  ok(t.HULP_BESLUIT.btw.stap===6,"btw verwijst naar stap 6 (de btw-hulp staat bij Belasting)");
+  ok(t.HULP_BESLUIT.btw.stap===5,"V18: btw verwijst naar stap 5 (het veld prijsbasis staat in stap 5; de uitleg in stap 6)");
   // 7b. btw-poort (pakket 3): de status Nog onbekend van het veld btwBasis sluit de poort, een keuze in het veld opent hem; incl blijft blokkeren.
   const b=boot();volledig(b.t);b.t.state.hulp.modus="uit";
   ok(b.t.fiscalGate().ok,"basis: poort open");
   b.t.state.hulp.status["tax.btwBasis"]="onbekend";b.t.renderAll();
   ok(b.t.fiscalGate().reasons.some(r=>r.code==="btwbasis"),"veld Dat weet ik nog niet: poort dicht");
   const bt=b.t.besluitRegels().find(x=>x.id==="btw");
-  ok(bt.status==="onbekend"&&bt.stap===6&&bt.veldId==="btwBasis","Open beslissingen: btw onbekend, met link naar stap 6 en het veld");
+  ok(bt.status==="onbekend"&&bt.stap===5&&bt.veldId==="btwBasis","Open beslissingen: btw onbekend, met link naar stap 5 en het veld");
   ok(b.el("dashOpen").innerHTML.includes('data-besluit="btw"')&&b.el("dashOpen").innerHTML.includes('data-ga-veld="btwBasis"'),"dashboard toont de btw-regel bij begeleiding uit");
   ok(b.el("btwPoort").innerHTML.includes('data-stap-terug="btwBasis"')&&!b.el("btwPoort").innerHTML.includes("btwBevestig"),"melding met knop naar het veld (de aparte bevestigknop is weg)");
   b.t.applyInput("tax","btwBasis","incl");

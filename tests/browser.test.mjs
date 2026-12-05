@@ -3,6 +3,7 @@
 // Zonder netwerk: alle externe verzoeken (lettertypen, adreszoeker) worden afgebroken; de pagina wordt als bestand geladen.
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
+import { readFileSync } from "node:fs";
 const require = createRequire(import.meta.url);
 const { chromium } = require("playwright");
 const url = new URL("../index.html", import.meta.url);
@@ -26,6 +27,7 @@ const uitLoc = (p, id) => ({
 
 // Na Gebruik dit klapt de uitleg dicht en staat de focus op het veld; wie verder wil met de hulp opent hem weer.
 const heropen = async (p, id) => { if (!(await p.locator(`#hulp-${id} details`).evaluate(d => d.open))) await p.click(`#hulp-${id} summary`); };
+const src18Vol = readFileSync(new URL(import.meta.url), "utf8").match(/const VOL = (\{.*\});/)[1];
 const browser = await chromium.launch();
 try {
   const ctx = await browser.newContext({ viewport: { width: 1100, height: 900 }, locale: "nl-NL" });
@@ -593,14 +595,15 @@ try {
     await px.click('[data-journey="explore"]');
     ok(!(await px.locator('details.hulp[data-hulp="c"]').evaluate(d => d.open)) && !(await px.locator('details.hulp[data-hulp="a"]').evaluate(d => d.open)), `${w}px: oriënterend ziet C en A dicht`);
     await gaNaarStap(px, 1);
-    ok(await px.locator('#hulp-c [data-hulp-regel="c"] button').count() === 1, `${w}px: compacte regel met knop bij C`);
-    await px.locator('#hulp-c [data-hulp-regel="c"] button').click();
+    ok(await px.locator('#hulp-c summary').count() === 1 && await px.locator('#hulp-c [data-hulp-regel="c"]').count() === 1 && await px.locator('#hulp-c [data-hulp-regel="c"] button').count() === 0, `${w}px: compacte regel zonder eigen knop; één knop Help mij kiezen bij C`);
+    await px.locator('#hulp-c summary').click();
     ok(await px.locator('details.hulp[data-hulp="c"]').evaluate(d => d.open) && !(await px.locator('details.hulp[data-hulp="a"]').evaluate(d => d.open)), `${w}px: knop opent C`);
     await gaNaarStap(px, 2);
-    await px.locator('#hulp-a [data-hulp-regel="a"] button').click();
+    await px.locator('#hulp-a summary').click();
+    await px.waitForFunction(() => document.querySelectorAll("details.hulp[open]").length === 1); // het toggle-event sluit de andere hulp asynchroon
     ok(await px.locator('details.hulp[data-hulp="a"]').evaluate(d => d.open) && !(await px.locator('details.hulp[data-hulp="c"]').evaluate(d => d.open)), `${w}px: A openen sluit C (één tegelijk)`);
     await gaNaarStap(px, 1);
-    await px.locator('#hulp-c [data-hulp-regel="c"] button').click();
+    await px.locator('#hulp-c summary').click();
     await gaNaarStap(px, 0);
     ok((await px.locator("#dashOpen").innerText()).includes("Open beslissingen"), `${w}px: dashboard toont Open beslissingen`);
     await schoon("stap 1 (oriënterend)");
@@ -670,9 +673,10 @@ try {
     // Alle hulpen dicht; compacte regel met knop; knop opent en sluit de andere (één tegelijk).
     ok(await px.locator("details.hulp[open]").count() === 0, "alle hulpen standaard dicht" + tag);
     await gaNaarStap(px, 2);
-    await px.locator('#hulp-a [data-hulp-regel="a"] button').click();
+    await px.locator('#hulp-a summary').click();
     await gaNaarStap(px, 1);
-    await px.locator('#hulp-c [data-hulp-regel="c"] button').click();
+    await px.locator('#hulp-c summary').click();
+    await px.waitForFunction(() => document.querySelectorAll("details.hulp[open]").length === 1); // het toggle-event sluit de andere hulp asynchroon
     ok(await px.locator("details.hulp[open]").count() === 1 && (await stand("c")).open, "één hulp tegelijk open" + tag);
     // Muis: native samenvatting openen en sluiten (a), dan eerste antwoord.
     await px.click("#hulp-c summary"); // sluit
@@ -710,7 +714,7 @@ try {
     await geenOverloop(" met open hulp" + tag);
     // Geen startantwoord en geen banner meer: het veld is de enige invoerplek.
     await px.selectOption("#sociaal", "eea");
-    await px.locator('#hulp-d [data-hulp-regel="d"] button, #hulp-d summary').first().click();
+    await px.locator('#hulp-d summary').first().click();
     if (!(await stand("d")).open) await px.click("#hulp-d summary");
     ok(!(await px.locator("#hulp-d").innerText()).includes("Je hebt dit al ingevuld") && await px.locator("#hulp-d input:checked").count() === 0, "hulp D leest het ingevulde veld niet in: geen banner, geen voorgevinkt antwoord" + tag);
     await gaNaarStap(px, 5);
@@ -951,6 +955,34 @@ try {
       if (process.env.DOSSIER_SCHERMAFDRUK) await px.screenshot({ path: `${process.env.DOSSIER_SCHERMAFDRUK}/dossier-print-${w}.png`, fullPage: true });
       await px.emulateMedia({ media: "screen" });
       ok(erk.length === 0, "geen scriptfouten" + tag + ": " + erk.join("; "));
+      await cx.close();
+    }
+  }
+  // V18: stap 7 en dashboard bij een dichte fiscale poort (btw incl.): geen compleet, geen geen-open-beslissingen, banner niet Alle invoer bevestigd; op 390 en 1280 px.
+  {
+    const VOL = JSON.parse(src18Vol);
+    VOL.tax.btwBasis = "incl";
+    for (const [w, h] of [[1280, 900], [390, 800]]) {
+      const cx = await browser.newContext({ viewport: { width: w, height: h }, locale: "nl-NL" });
+      await cx.addInitScript(([k, v]) => { try { if (!localStorage.getItem(k)) localStorage.setItem(k, v); } catch (e) {} }, [KEY, JSON.stringify(VOL)]);
+      const px = await cx.newPage();
+      await px.route(/^(?!file:)/, r => r.abort());
+      await px.goto(url.href);
+      const tag = ` (poort dicht, ${w}px)`;
+      if (w < 720 && !(await px.locator("#nav").isVisible())) await px.click("#barBtn");
+      const nav7 = await px.locator('#nav [data-stap="7"]').innerText();
+      ok(!/compleet\b/.test(nav7.replace("nog niet compleet", "")) && /nog niet volledig|nog niet compleet/.test(nav7), "stap 7 in de navigatie zegt niet compleet" + tag + ": " + nav7.replace(/\n/g, " "));
+      await gaNaarStap(px, 0);
+      const dash = await px.locator("#dashOpen").innerText();
+      ok(/Dossier: nog niet volledig, \d+ open punt/.test(dash) && !/geen onbekende of voorgenomen/.test(dash), "dashboard zegt Dossier: nog niet volledig" + tag + ": " + dash.replace(/\n/g, " ").slice(0, 120));
+      const link = px.locator('#dashOpen [data-ga-stap="5"]').first();
+      ok(await link.count() === 1, "dashboard heeft een link naar stap 5" + tag);
+      await link.click();
+      ok(await px.locator("#stap-5").isVisible(), "de link opent stap 5" + tag);
+      await gaNaarStap(px, 7);
+      const rep = await px.locator("#report").innerText();
+      ok(!rep.includes("Alle invoer bevestigd") && rep.includes("Dossier: nog niet volledig"), "dossierbanner: niet Alle invoer bevestigd" + tag);
+      if (process.env.DOSSIER_SCHERMAFDRUK) { await px.screenshot({ path: `${process.env.DOSSIER_SCHERMAFDRUK}/poort-dicht-stap7-${w}.png`, fullPage: true }); }
       await cx.close();
     }
   }

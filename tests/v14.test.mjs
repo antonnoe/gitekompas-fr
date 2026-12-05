@@ -42,7 +42,7 @@ zetJaar(2026);
     }
     for(const id of ["a","c","d"]){
       const h=t.hulpHtml(id), regel=j!==""&&/data-hulp-regel/.test(h);
-      ok(j===""?!/data-hulp-regel/.test(h):regel&&new RegExp('<button type="button" class="btn" data-hulp-act="open" data-hulp="'+id+'"[^>]*>Help mij kiezen</button>').test(h),j+": compacte regel met knop Help mij kiezen bij "+id);
+      ok(j===""?!/data-hulp-regel/.test(h):regel&&!h.includes('data-hulp-act="open"')&&(h.match(/Help mij kiezen/g)||[]).length===1,j+": compacte regel zonder eigen knop; precies één Help mij kiezen bij "+id);
     }
     ok(!/<details[^>]* open/.test(el("hulp-c").innerHTML)&&!/<details[^>]* open/.test(el("hulp-a").innerHTML),j+": ook in de mount geen open hulp");
   }

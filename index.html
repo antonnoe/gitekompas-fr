@@ -1124,7 +1124,7 @@
       <section id="stap-6" class="stap" aria-labelledby="stap-6-kop" hidden>
         <p class="eyebrow">Stap 6 van 7</p>
         <h1 id="stap-6-kop" tabindex="-1">Belasting</h1>
-        <div class="card stap-doel"><h2 class="vraagkop">Dit gaan we doen</h2><p id="stapDoel-6">We leggen je belastingkeuzes vast (btw, verhuurstatus en regime, ZFRR en sociale lasten) op basis van wat je in eerdere stappen invulde.</p></div>
+        <div class="card stap-doel"><h2 class="vraagkop">Dit gaan we doen</h2><p id="stapDoel-6">We leggen je belastingkeuzes vast (btw, verhuurstatus en regime, ZFRR (Zones France ruralités revitalisation) en sociale lasten) op basis van wat je in eerdere stappen invulde.</p></div>
           <div class="alert warn" id="gate4" style="display:none"></div>
 
         <div class="card">
@@ -1248,6 +1248,7 @@
           <button class="btn btn-primary" type="button" id="btnPrint">Print / PDF</button>
           <button class="btn" type="button" id="btnKopieer">Kopieer als tekst</button>
         </div>
+        <p class="mini muted no-print" id="kopieerUitleg">Plak de tekst in een document of in je dossier op DossierFrankrijk; er is geen automatische koppeling.</p>
         <p id="kopieerMelding" class="mini no-print" role="status" aria-live="polite"></p>
         <div class="card no-print" id="kopieerVal" hidden>
           <label for="kopieerTekst">Het dossier als tekst (markdown), om zelf te kopiëren</label>
@@ -1787,7 +1788,7 @@
         {letter:"c",kop:"Omzet voor de berekening",veldIds:["omzetBron","omzet","kanaalKosten","omzetVorig","omzetVorig2"],hulpen:[]}],
       extra:[]},
     {nr:6,naam:"Belasting",regel:"Welke btw, welk regime (LMNP of LMP, micro-BIC of réel), ZFRR en sociale lasten?",
-      doel:"We leggen je belastingkeuzes vast (btw, verhuurstatus en regime, ZFRR en sociale lasten) op basis van wat je in eerdere stappen invulde.",
+      doel:"We leggen je belastingkeuzes vast (btw, verhuurstatus en regime, ZFRR (Zones France ruralités revitalisation) en sociale lasten) op basis van wat je in eerdere stappen invulde.",
       controle:"Kloppen je belastingkeuzes? Dan ga je door naar je dossier. Anders pas je een antwoord aan.",
       vragen:[
         {letter:"a",kop:"Btw",veldIds:[],hulpen:["btw"],rijen:["btw"]},
@@ -1808,7 +1809,7 @@
   // De zachte aanbevelingen (renderGates) horen bij de inhoud van de stap; de sleutels zijn interne ids.
   const STAP_GATE = {0:null,1:null,2:"t1",3:"t2",4:"t3",5:"t5",6:"t4",7:"t6"};
   // Welke stap hoort bij welke reden van de fiscale poort (de stap waar de gebruiker het kan oplossen).
-  const GATE_STAP = {tab1:1,residentie:1,classificatie:2,locatie:2,startjaar:2,jaar:2,tab2:3,tab3:4,omzet:5,btw:5,micro:5,btwbasis:6};
+  const GATE_STAP = {tab1:1,residentie:1,classificatie:2,locatie:2,startjaar:2,jaar:2,tab2:3,tab3:4,omzet:5,btw:5,micro:5,btwbasis:5};
   const VELD_PAD = {adres:"context.adres"};   // veld-id naar toestandspad; bind() vult aan
   const STAND0 = JSON.parse(JSON.stringify(state));
   const TITEL0 = (()=>{ try{ return document.title; }catch(e){ return ""; } })();
@@ -1882,6 +1883,8 @@
       else if(v) stapMelding[n]={veld:eersteVeld(n),knop:"Controleer stap "+n,reden:"Je hebt "+kopKlein(v.q.kop)+" gewijzigd in stap "+v.n+", waar deze stap op rust; controleer en bevestig opnieuw."};
       else stapMelding[n]={veld:eersteVeld(n),knop:"Controleer stap "+n,reden:"Een eerdere keuze is gewijzigd na je bevestiging; controleer en bevestig opnieuw."};
     }
+    // De prijsbasis (btw) staat in stap 5 maar is een fiscaal veld (andere wortel): de bevestiging van stap 5 en de fiscale poort blijven zoals ze zijn, maar de wijziging krijgt dezelfde melding Teruggezet als elders.
+    if(pad==="tax.btwBasis"&&v&&v.n===5&&was[5]&&stapBevestigd(5)) stapMelding[5]={veld:"btwBasis",knop:"Terug naar "+kopKlein(v.q.kop),reden:"Je hebt de prijsbasis (incl. of excl. btw) gewijzigd na je bevestiging; controleer en bevestig opnieuw."};
   }
   // Stap klaar: bevestigd én de inhoud die de stap nodig heeft is er (stap 1 en 2: profiel en locatie; stap 3 tot en met 5: dezelfde voorwaarden als de poort).
   function stapKlaar(n,ctx){
@@ -1919,9 +1922,11 @@
     ["socialMode","zfrrVoorwaarden"].forEach(k=>{ if(Object.hasOwn(resetMeldingen,k)) p.push({stap:6,tekst:"waarde teruggezet"}); });
     return p.sort((a,b)=>a.stap-b.stap);
   }
-  function dossierOpenHtml(punten){
+  function dossierOpenHtml(punten,metLinks){
     const stappen=[...new Set(punten.map(x=>x.stap))];
-    return `<strong data-dossier-open="1">Dossier: nog niet volledig, ${punten.length} open ${punten.length===1?"punt":"punten"}.</strong> Ga naar: `+stappen.map(n=>`<button type="button" class="btn" data-ga-stap="${n}" data-ga-hulp="" data-ga-veld="">Stap ${n}</button>`).join(" ");
+    const kop=`<strong data-dossier-open="1">Dossier: nog niet volledig, ${punten.length} open ${punten.length===1?"punt":"punten"}.</strong>`;
+    if(!metLinks) return kop;
+    return kop+` Ga naar: `+stappen.map(n=>`<button type="button" class="btn" data-ga-stap="${n}" data-ga-hulp="" data-ga-veld="">Stap ${n}</button>`).join(" ");
   }
   function stapStatus(n,ctx){
     ctx=ctx||stapCtx();
@@ -2015,7 +2020,7 @@
     const rij=(r)=>`<li><span class="sam-antw">${r.naam.toLowerCase()===String(r.kop).toLowerCase()?"":`<span class="muted">${escapeHtml(r.naam)}${/\?$/.test(r.naam)?"":":"}</span> `}<strong>${escapeHtml(r.tekst)}</strong></span> ${statusBadgeCode(r.code)}</li>`;
     let h="";
     if(d.open.length||d.gate.length){
-      h+=`<div class="alert warn stap-open"><strong>Nog open in deze stap:</strong><ul>`+d.open.map(r=>`<li>${besluitKortHtml(r)}</li>`).join("")+d.gate.map(r=>`<li><strong>Niet vastgesteld:</strong> ${escapeHtml(r.text)}</li>`).join("")+`</ul></div>`;
+      h+=`<div class="alert warn stap-open"><strong>Nog open in deze stap:</strong><ul>`+d.open.map(r=>`<li>${besluitKortHtml(r)}</li>`).join("")+d.gate.map(r=>`<li><strong>Niet vastgesteld:</strong> ${escapeHtml(gateZin(r))}</li>`).join("")+`</ul></div>`;
     }
     d.vragen.forEach(q=>{ h+=`<h3 class="sam-kop">${q.letter}. ${escapeHtml(q.kop)}</h3><ul class="sam">${q.regels.map(rij).join("")}</ul>`; });
     return h;
@@ -2033,7 +2038,7 @@
       const mh=m?`<strong>Teruggezet:</strong> ${escapeHtml(m.reden)} <button type="button" class="btn" data-stap-terug="${escapeHtml(m.veld)}">${escapeHtml(m.knop)}</button>`:"";
       if(kaderCache["mel"+n]!==mh){ mel.innerHTML=mh; kaderCache["mel"+n]=mh; }
       mel.style.display=m?"block":"none";
-      const b=state.stappen.bevestigd[n], tekst=stapBevestigd(n)?"Je hebt deze stap bevestigd"+(b?" op "+datumNl(b):"")+".":"Deze stap is nog niet bevestigd.";
+      const b=state.stappen.bevestigd[n], tekst=stapBevestigd(n)&&!m?"Je hebt deze stap bevestigd"+(b?" op "+datumNl(b):"")+".":"Deze stap is nog niet bevestigd.";
       if(kaderCache["bev"+n]!==tekst){ $("stapBevStatus-"+n).textContent=tekst; kaderCache["bev"+n]=tekst; }
     }
   }
@@ -2176,6 +2181,8 @@
     const oud=state.tax.socialMode;
     if(oud!==""&&oud!==undefined) resetMeldingen.socialMode={pad:"tax.socialMode",oud,reden:Object.hasOwn(RESET_REDEN,reden)?RESET_REDEN[reden]:"je een andere keuze wijzigde"};
     state.tax.socialMode="";
+    // Een lege waarde kan niet bevestigd zijn: de status volgt de waarde (Nog onbekend), zodat label en veld niet tegenspreken.
+    if(oud!==""&&oud!==undefined&&Object.hasOwn(state.hulp.status,"tax.socialMode")) state.hulp.status["tax.socialMode"]="onbekend";
   }
   // Wat elke wijziging elders ongeldig maakt: de bijbehorende antwoorden op de controlelijst worden gewist (één opslagplaats), de velden volgen daarna uit wat er nog staat.
   const ZFRR_RESET_VRAGEN={adres:["z1","z4"],gemeentecontrole:["z1","z4"],start:["z2"],activiteit:["z6","d1"]};
@@ -2310,7 +2317,7 @@
   VELD_PAD["btwBasis"]="tax.btwBasis";
   $("btwBasis").addEventListener("change",()=>{
     const v=$("btwBasis").value;
-    if(v==="onbekend") zetStatus("tax.btwBasis","onbekend");
+    if(v==="onbekend"){ const was=stapWas(); zetStatus("tax.btwBasis","onbekend"); stapNaWijziging("tax.btwBasis",was); }
     else if(ENUMS.tax.btwBasis.includes(v)){ applyInput("tax","btwBasis",v); zetStatus("tax.btwBasis","bevestigd"); }
     renderAll();
   });
@@ -2984,9 +2991,12 @@
     return { ok: reasons.length===0, reasons };
   }
   // Rode melding met de redenen; één regel per reden.
+  // Bij sommige redenen staat hoe je ze oplost; de tekst van de reden zelf (en dus de bedragen en hun vingerafdruk) blijft ongewijzigd.
+  const GATE_ACTIE = {micro:"vul omzet vorig jaar in, stap 5"};
+  const gateZin = r=>r.text+(Object.hasOwn(GATE_ACTIE,r.code)?"; "+GATE_ACTIE[r.code]:"");
   function gateHtml(g){
     if(g.ok) return "";
-    return `<div class="alert danger" id="gateMelding">${g.reasons.map(r=>`<div><strong>Niet vastgesteld:</strong> ${escapeHtml(r.text)}</div>`).join("")}</div>`;
+    return `<div class="alert danger" id="gateMelding">${g.reasons.map(r=>`<div><strong>Niet vastgesteld:</strong> ${escapeHtml(gateZin(r))}</div>`).join("")}</div>`;
   }
   function gateTekst(g){ return g.reasons.map(r=>r.text).join("; "); }
 
@@ -3446,7 +3456,7 @@
     e:{naam:"Verhuurstatus (LMNP of LMP)",stap:6,velden:["tax.status"]},
     f:{naam:"Fiscaal regime (micro-BIC of régime réel)",stap:6,velden:["tax.regime"]},
     zfrr:{naam:"ZFRR-voorwaarden",stap:6,velden:["tax.zfrrVoorwaarden","tax.zfrrDiensten"]},
-    btw:{naam:"Btw: prijsbasis",stap:6,velden:["tax.btwBasis"]},
+    btw:{naam:"Btw: prijsbasis",stap:5,velden:["tax.btwBasis"]},
     prijs:{naam:"Bron van de prijsaanname",stap:5,velden:["marketing.prijsBron"]},
     bezetting:{naam:"Bron van de bezettingsaanname",stap:5,velden:["marketing.bezettingBron"]},
     afschr:{naam:"Afschrijving",stap:4,velden:["tax.depPct"]}
@@ -3537,9 +3547,10 @@
   const stapLabel = n=>"Stap "+n+": "+STAPPEN[n].naam;
   function besluitDashHtml(rijen,punten){
     const open=besluitOpen(rijen);
-    if(!open.length) return punten&&punten.length ? dossierOpenHtml(punten) : `<strong>Open beslissingen:</strong> geen onbekende of voorgenomen beslissingen.`;
+    if(!open.length) return punten&&punten.length ? dossierOpenHtml(punten,true) : `<strong>Open beslissingen:</strong> geen onbekende of voorgenomen beslissingen.`;
+    const dos=punten&&punten.length ? `<p class="dash-dossier">${dossierOpenHtml(punten,false)}</p>` : "";
     const groepen=STAPPEN.filter(s=>s.nr>0).map(s=>[s.nr,open.filter(r=>r.stap===s.nr)]).filter(g=>g[1].length);
-    return `<strong>Open beslissingen (${open.length}):</strong>`+groepen.map(([n,rs])=>`<h3 class="dash-stapkop">${escapeHtml(stapLabel(n))}</h3><ul class="dash-open">`+rs.map(r=>`<li data-besluit="${escapeHtml(r.id)}" data-status="${r.status}"><button type="button" class="chip" data-ga-stap="${r.stap}" data-ga-hulp="${r.soort==="hulp"?escapeHtml(r.id):""}" data-ga-veld="${escapeHtml(r.veldId)}">${besluitKortHtml(r)}<span class="chip-stap">Stap ${r.stap}</span></button></li>`).join("")+`</ul>`).join("");
+    return dos+`<strong>Open beslissingen (${open.length}):</strong>`+groepen.map(([n,rs])=>`<h3 class="dash-stapkop">${escapeHtml(stapLabel(n))}</h3><ul class="dash-open">`+rs.map(r=>`<li data-besluit="${escapeHtml(r.id)}" data-status="${r.status}"><button type="button" class="chip" data-ga-stap="${r.stap}" data-ga-hulp="${r.soort==="hulp"?escapeHtml(r.id):""}" data-ga-veld="${escapeHtml(r.veldId)}">${besluitKortHtml(r)}<span class="chip-stap">Stap ${r.stap}</span></button></li>`).join("")+`</ul>`).join("");
   }
   // Een keuzehulp staat alleen open na een eigen keuze van de gebruiker (hulpOpen); nooit standaard. Er is er hooguit één tegelijk open.
   function hulpIsOpen(id){ return !!hulpOpen[id]; }
@@ -3551,7 +3562,7 @@
     const r=Object.hasOwn(HULP_ROUTE,state.journey)?HULP_ROUTE[state.journey]:null;
     if(!r||hulpIsOpen(id)||!(r.regel==="alle"||(Array.isArray(r.regel)&&r.regel.includes(id)))) return "";
     const rij=besluitRij(id);
-    return rij&&(rij.status==="onbekend"||rij.status==="voorgenomen") ? `<p class="mini hulp-regel" data-hulp-regel="${id}">Nog open: ${besluitKortHtml(rij)} <button type="button" class="btn" data-hulp-act="open" data-hulp="${id}" data-hulp-focus="${id}.open">${HULP[id].invoer?"Naar de controlelijst":"Help mij kiezen"}</button></p>` : "";
+    return rij&&(rij.status==="onbekend"||rij.status==="voorgenomen") ? `<p class="mini hulp-regel" data-hulp-regel="${id}">Nog open: ${besluitKortHtml(rij)}</p>` : "";
   }
   // Het veld waar een hulp bij hoort (eerste veld van de beslissing).
   function hulpVeldPad(id){ const b=Object.hasOwn(HULP_BESLUIT,id)?HULP_BESLUIT[id]:null; return b?b.velden[0]:""; }
@@ -3756,7 +3767,8 @@
     const b=e&&e.target&&e.target.closest?e.target.closest("[data-ga-stap]"):null;
     if(!b) return;
     const hulp=b.dataset.gaHulp, veld=b.dataset.gaVeld;
-    const metHulp=!!(hulp&&Object.hasOwn(HULP,hulp)&&(state.hulp.modus!=="uit"||HULP[hulp].invoer));
+    // De prijsbasis (btw) hoort bij het veld in stap 5, de uitleg staat in stap 6: die link gaat naar het veld, niet naar de hulp.
+    const metHulp=!!(hulp&&Object.hasOwn(HULP,hulp)&&(state.hulp.modus!=="uit"||HULP[hulp].invoer)&&(!Object.hasOwn(HULP_STAP,hulp)||HULP_STAP[hulp]===Number(b.dataset.gaStap)));
     // De stap van de hulp (die opent), anders de stap van het veld, anders de stap uit de chip.
     const n=metHulp&&Object.hasOwn(HULP_STAP,hulp) ? HULP_STAP[hulp] : Object.hasOwn(VELD_STAP,veld) ? VELD_STAP[veld] : Number(b.dataset.gaStap);
     toonStap(n,{focus:false});
@@ -4255,7 +4267,7 @@
     const P=(tekst,mini)=>({t:"p",tekst,mini:!!mini});
     const K=(tekst,niveau)=>({t:"kop",tekst,niveau:niveau||4});
     const MEL=(soort,kop,tekst,items,id)=>({t:"melding",soort,kop:kop||"",tekst:tekst||"",items:items||[],id:id||""});
-    const gateRedenen=gate.reasons.map(r=>({l:"Niet vastgesteld",tekst:r.text}));
+    const gateRedenen=gate.reasons.map(r=>({l:"Niet vastgesteld",tekst:gateZin(r)}));
 
     const groepen=[];
     // Kop, datum en stand van Peil.
