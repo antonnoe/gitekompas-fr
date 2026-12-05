@@ -34,6 +34,7 @@ Het permanente productieadres is https://gitekompas-fr.vercel.app/ (productie = 
   - v15: één invoerplek per keuzehulp, Gebruik dit, btw-poort via status Nog onbekend, migratie van eerdere hulpantwoorden
   - v16: controlelijsten als invoer, afleiding ZFRR, Weet ik niet is Nog onbekend, links met rel=noopener
   - v17: dossier (dossierHtml en dossierTekst als pure weergaven van één dossierModel)
+  - v18: herstelronde na keuring (stap 7 en dashboard volgen open punten en fiscale poort, mobiele tabelbijschriften, versielabel, teruggezet-melding btwBasis)
   - stappen.test.mjs: bedragen byte-identiek aan de momentopname tests/fixtures/bedragen-38ea2a0.json (nooit herschrijven)
   - stapkaders.test.mjs: stapkaders, stapbevestiging, terugzetten met melding, schema 4 en migratie
   - browser.test.mjs: echte browser (Playwright, Chromium)
