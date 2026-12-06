@@ -184,7 +184,7 @@ zetJaar(2026);
   has(dos,zin,"dossierkop: dezelfde zin");
   // Bij invoervoortgang onder 100 geeft de dossierkop dezelfde zin; de voortgang staat er apart bij.
   hasNot(dos.split("Waar sta je")[0],"Dit dossier bevat nog niet alle bevestigde invoer","oude kopzin vervangen");
-  ok(/Invoervoortgang \d+\/100/.test(dos)||!/invoervoortgang/i.test(dos.split("Waar sta je")[0]),"voortgang als extra, apart");
+  ok(/Zelf ingevuld: \d+ van \d+ velden/.test(dos)||!/zelf ingevuld/i.test(dos.split("Waar sta je")[0]),"zelf-ingevuld-maat als extra, apart");
   hasNot(dash+dos.split("Waar sta je")[0],"open punten","geen 'open punten' meer die anders telt");
   has(dash,"Open beslissingen ("+nb+")","Open beslissingen: dezelfde aantal");
   has(dos,"nog "+nb+" open beslissing","dossier Waar sta je: dezelfde aantal");
@@ -199,8 +199,8 @@ zetJaar(2026);
   const dos=strip(t.dossierHtml()), kop=dos.split("Waar sta je")[0], dash=strip(el("dashOpen").innerHTML);
   const m=/Dossier: nog niet volledig, ([^.]*)\./.exec(dash);
   ok(m,"dashboard heeft de puntenzin");
-  const mk=/Invoervoortgang (\d+)\/100/.exec(kop);
-  ok(mk&&Number(mk[1])<100,"invoervoortgang onder 100 staat in de dossierkop");
+  const mk=/Zelf ingevuld: (\d+) van (\d+) velden/.exec(kop);
+  ok(mk&&Number(mk[1])<=Number(mk[2]),"de maat Zelf ingevuld staat in de dossierkop");
   has(kop,"Dossier: nog niet volledig, "+m[1]+".","dossierkop: dezelfde zin als het dashboard");
   has(t.dossierTekst(),"Dossier: nog niet volledig, "+m[1]+".","dossier tekst: dezelfde zin");
 }

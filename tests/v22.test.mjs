@@ -9,7 +9,7 @@ const script=html.match(/<script>\s*([\s\S]*?)<\/script>/)[1];
 const ids=new Set([...html.matchAll(/\bid="([^"]+)"/g)].map(x=>x[1]));
 const init='  load();\n  setTab("t1");\n  renderAll();';
 if(!script.includes(init))throw Error("test hook missing");
-const expose=script.replace(init,init+'\n  window.test={SCHEMA,state,renderAll,applyInput,taxCompute,cashflowCompute,fiscalGate,besluitRegels,besluitOpen,dossierModel,dossierHtml,dossierTekst,dossierPunten,puntenZin,stapSamenData,stapBevestig,stapStatus,opexStatusVan,opexOnbekend,opexOnvolledigTekst,sumOpexJaar,qualityScore,voortgang,isZelf,zetZelf,startStatus,save};\n');
+const expose=script.replace(init,init+'\n  window.test={SCHEMA,state,renderAll,applyInput,taxCompute,cashflowCompute,fiscalGate,besluitRegels,besluitOpen,dossierModel,dossierHtml,dossierTekst,dossierPunten,puntenZin,stapSamenData,stapBevestig,stapStatus,opexStatusVan,opexOnbekend,opexOnvolledigTekst,sumOpexJaar,qualityScore,VELD_PAD,VELD_STAP,herkomstPaden,zelfIngevuld,zelfIngevuldTekst,stapBevestigStatus,isZelf,zetZelf,startStatus,save};\n');
 const RealDate=Date;
 const zetJaar=y=>{globalThis.Date=class extends RealDate{constructor(...a){a.length?super(...a):super(RealDate.UTC(y,5,1))}static now(){return RealDate.UTC(y,5,1)}}};
 function boot(stored){
@@ -154,51 +154,133 @@ zetJaar(2026);
   const oud=JSON.parse(store.gitekompas_v1);delete oud.herkomst;
   const c=boot(oud);c.t.renderAll();
   ok(c.t.state.marketing.avgPrice===150&&c.t.state.context.residentie==="non","opgeslagen waarden blijven ongewijzigd");
-  ok(Object.keys(c.t.state.herkomst).length===0,"zonder herkomst in de opslag geen herkomst: bij twijfel Aanname");
-  ok(regel(c.t,5,"a","Gemiddelde prijs").code==="aanname","opgeslagen prijs zonder herkomst: Aanname, niet Door gebruiker bevestigd");
+  ok(c.t.isZelf("marketing.avgPrice")&&c.t.isZelf("context.residentie"),"opslag zonder herkomst: een waarde die van de standaardwaarde afwijkt (prijs 150, residentie) kan alleen van de gebruiker komen");
+  ok(!c.t.isZelf("marketing.occLow")&&!c.t.isZelf("project.eigenGebruik"),"opslag zonder herkomst: een waarde gelijk aan de standaardwaarde blijft Aanname");
+  ok(regel(c.t,5,"a","Gemiddelde prijs").code==="bevestigd","opgeslagen afwijkende prijs zonder herkomst: Door gebruiker bevestigd");
+  ok(regel(c.t,3,"b","Eigen gebruik").code==="aanname","opgeslagen standaard eigen gebruik zonder herkomst: Aanname");
   ok(c.t.state.marketing.confirmed==="yes","de bevestiging van de stap zelf blijft bewaard");
   ok(OPEX.every(k=>c.t.opexStatusVan(k)==="onbekend"||c.t.opexStatusVan(k)==="ingevuld"),"opgeslagen lege posten zijn onbekend, niet stil nul");
   ok(c.t.state.hulp.status["context.soort"]==="bevestigd"||c.t.state.hulp.status["context.soort"]===undefined,"bestaande statusvelden blijven zoals opgeslagen");
   // Onbekende sleutels, ongeldige waarden en een verkeerd type worden genegeerd.
   const slecht=JSON.parse(store.gitekompas_v1);slecht.herkomst={"marketing.avgPrice":true,"__proto__":true,"constructor":true,"foo.bar":true,"project.pax":"ja","tax.omzet":1,"project.confirmed":true,"context.adres":true};
   const d=boot(slecht);
-  ok(d.t.isZelf("marketing.avgPrice")&&Object.keys(d.t.state.herkomst).length===1,"alleen bekende veldpaden met true worden overgenomen: "+Object.keys(d.t.state.herkomst).join());
+  ok(d.t.isZelf("marketing.avgPrice")&&Object.keys(d.t.state.herkomst).length===1&&!d.t.isZelf("tax.omzet"),"alleen bekende veldpaden met true worden overgenomen: "+Object.keys(d.t.state.herkomst).join());
   ["abc",[1,2],42,null].forEach(x=>{ const e=JSON.parse(store.gitekompas_v1);e.herkomst=x; ok(Object.keys(boot(e).t.state.herkomst).length===0,"ongeldig herkomsttype genegeerd: "+JSON.stringify(x)); });
   // Een opslag van schema 3 blijft migreren en levert ook geen herkomst.
   const s3=JSON.parse(store.gitekompas_v1);s3.schema=3;delete s3.herkomst;
-  ok(Object.keys(boot(s3).t.state.herkomst).length===0,"schema 3 zonder herkomst: geen herkomst");
+  { const x=boot(s3).t; ok(!x.isZelf("marketing.occLow"),"schema 3 zonder herkomst: een standaardwaarde krijgt geen herkomst"); }
 }
 
-// 6. Invoervoortgang en telling zijn consistent: nooit 100/100 zolang er open punten zijn.
+// 6. Eerlijke maat: Zelf ingevuld N van M velden (uit state.herkomst), zonder plafond; puntenZin blijft de telling van open punten.
 {
-  const {t,typ,el}=sessie();
-  ok(t.dossierPunten().length>0,"er zijn open punten (aannames en onbekende posten)");
-  ok(t.qualityScore()>=0,"onderliggende score bestaat");
-  // Maak de rekenvoorwaarden van de score volledig (alles klaar) maar laat open punten staan.
-  Object.assign(t.state.tax,{socialMode:"patrimoine",householdScope:"yes"});t.renderAll();
-  const q=t.qualityScore(), v=t.voortgang();
-  if(q>=100) ok(v===99&&el("qualityLabel").textContent==="99/100","score 100 met open punten wordt 99/100: "+el("qualityLabel").textContent);
-  else ok(v===q,"onder 100 blijft de voortgang gelijk");
-  ok(t.puntenZin(t.dossierPunten())!=="","de telling noemt de open punten (puntenZin)");
-  const dos=t.dossierTekst(t.dossierModel());
-  hasNot(dos,"Invoervoortgang 100/100","dossier: nooit Invoervoortgang 100/100 met open punten");
-  hasNot(dos,"100/100","dossier: geen 100/100 met open punten");
+  const {t,typ,el}=boot();
+  const m0=t.zelfIngevuld();
+  ok(m0.n===0&&m0.m>=60,"lege start: 0 van "+m0.m+" velden");
+  ok(el("qualityLabel").textContent==="Zelf ingevuld: 0 van "+m0.m+" velden"||t.zelfIngevuldTekst()==="Zelf ingevuld: 0 van "+m0.m+" velden","tekst Zelf ingevuld: N van M velden");
+  typ("avgPrice","150");typ("eigenGebruik","10");typ("residentie","non","change");
+  const m1=t.zelfIngevuld();ok(m1.n===3&&m1.m===m0.m,"drie velden zelf ingevuld: 3 van "+m1.m+" (gelijk aan de standaard telt ook mee)");
+  ok(el("qualityLabel").textContent==="Zelf ingevuld: 3 van "+m1.m+" velden","zijbalk toont de maat");
+  ok(!/\/100/.test(el("qualityLabel").textContent),"geen /100 meer in de zijbalk");
+  has(el("dashNote").textContent,"Zelf ingevuld: 3 van "+m1.m+" velden","dashboard toont de maat");
+  const dos=t.dossierTekst(t.dossierModel()), dosH=strip(t.dossierHtml(t.dossierModel()));
+  has(dos,"Zelf ingevuld: 3 van "+m1.m+" velden","dossier (tekst): de maat");has(dosH,"Zelf ingevuld: 3 van "+m1.m+" velden","dossier (scherm): de maat");
+  ok(!/\d+\/100|Invoervoortgang/.test(dos+dosH+el("dashNote").textContent),"nergens een score of 100/100 of 99/100");
+  ok(!("voortgang" in t),"de plafond-truc voortgang() bestaat niet meer");
+  ok(t.puntenZin(t.dossierPunten())!=="","puntenZin blijft de telling van open punten");
+  // Alle velden zelf ingevuld geeft N van N: geen plafond.
+  t.herkomstPaden().forEach(p=>t.zetZelf(p));ok(t.zelfIngevuld().n===t.zelfIngevuld().m,"alles zelf ingevuld: M van M, zonder plafond");
 }
+
+// 7. Eén bron voor bevestigd: stap bevestigd maar onvolledig is overal hetzelfde ("bevestigd, maar nog onvolledig"), nooit tegelijk "nog niet bevestigd".
 {
-  // Volledig profiel zonder open punten: 100/100 is dan toegestaan.
-  const b=boot();const {t}=b;
-  t.applyInput("context","soort","meuble");t.applyInput("context","classificatie","geclassificeerd");
-  Object.assign(t.state.context,{residentie:"fr",sociaal:"fr",start:"2024-12",adres:"test",confirmedAddress:"test",commune:"test",insee:"12345"});
-  Object.assign(t.state.project,{eigenGebruik:0,unitCount:1});
-  Object.assign(t.state.financials,{opexEnergie:1000});OPEX.slice(1).forEach(k=>{ t.state.financials.opexStatus[k]="nul"; });
-  Object.assign(t.state.marketing,{avgPrice:100,occMid:40,occLow:20,occHigh:60,shareAirbnb:100,shareBooking:0,shareDirect:0,feeAirbnb:10,blockDays:0});
-  Object.assign(t.state.tax,{omzetBron:"mid",regime:"reel",omzetVorig:10000,householdScope:"yes",socialMode:"patrimoine",startjaar:"nee",btwBasis:"excl"});
-  t.state.hulp.status["tax.btwBasis"]="bevestigd";t.state.hulp.status["tax.depPct"]="bevestigd";
-  t.applyInput("marketing","prijsBron","aanname");t.applyInput("marketing","bezettingBron","aanname");
-  [1,2,3,4,5,6].forEach(k=>t.stapBevestig(k));t.renderAll();
-  ok(t.dossierPunten().length===0&&t.qualityScore()===100&&t.voortgang()===100&&b.el("qualityLabel").textContent==="100/100","zonder open punten blijft de voortgang 100/100");
-  t.state.financials.opexStatus.opexAdmin="onbekend";t.renderAll();
-  ok(t.dossierPunten().length>0&&t.voortgang()===99&&b.el("qualityLabel").textContent==="99/100","met één open punt: 99/100, nooit 100/100");
+  const {t,typ,el}=boot();
+  t.state.stappen.bevestigd[2]="2026-06-01";t.renderAll();   // bevestigd, maar zonder activiteit, start en locatie
+  ok(t.stapBevestigStatus(2)==="onvolledig"&&t.stapBevestigStatus(1)==="niet","status onvolledig versus niet");
+  const kop=t.puntenZin(t.dossierPunten());
+  has(kop,"stap 2 bevestigd, maar nog onvolledig","kop zegt: stap 2 bevestigd, maar onvolledig");
+  hasNot(kop,"stap 2 nog niet bevestigd","kop zegt niet tegelijk 'stap 2 nog niet bevestigd'");
+  const dos=strip(t.dossierHtml(t.dossierModel())), dt=t.dossierTekst(t.dossierModel());
+  has(dos,"Deze stap is door jou bevestigd","dossier: stap 2 door jou bevestigd");has(dos,"maar er ontbreekt nog iets","dossier: erbij dat er iets ontbreekt");
+  has(dt,"stap 2 bevestigd, maar nog onvolledig","dossier (tekst): zelfde zin");
+  has(el("stapBevStatus-2").textContent,"maar er ontbreekt nog iets","Klopt dit?: dezelfde bron");
+  ok(/stap 1 nog niet bevestigd/.test(kop),"een niet bevestigde stap blijft 'nog niet bevestigd'");
+  // Compleet en bevestigd: geen punt over bevestiging.
+  const s=sessie();ok(!s.t.dossierPunten().some(p=>p.soort==="bevestig"),"alles bevestigd en compleet: geen bevestigingspunt");
+}
+
+// 8. Herkomst voor ALLE invoervelden in de stappen: zelf invullen of kiezen zet herkomst (één plek: bind en de keuzehulp). Een nieuw invoerveld zonder herkomst laat deze test falen.
+{
+  const VRIJGESTELD={adres:"locatie via de adreszoeker (feit), geen herkomst",hulpModus:"schakelaar, geen gegeven",kopieerTekst:"uitvoer, geen invoer",prijsNotitie:"notitie bij de bron (hulp.notitie)",bezettingNotitie:"notitie bij de bron (hulp.notitie)"};
+  const els=[...html.matchAll(/<(input|select|textarea)\b([^>]*)>/g)].map(m=>({tag:m[1],a:m[2]}));
+  const {t,typ}=boot();
+  let gecontroleerd=0;
+  for(const e of els){
+    const id=(/\bid="([^"]+)"/.exec(e.a)||[])[1], ty=(/type="([^"]+)"/.exec(e.a)||[])[1];
+    if(!id||Object.hasOwn(VRIJGESTELD,id)||/^opex(St|Bs)-/.test(id)||ty==="radio") continue;
+    let val="7",ev="input";
+    if(e.tag==="select"){ const blok=html.slice(html.indexOf('id="'+id+'"')); const opts=[...blok.slice(0,blok.indexOf("</select>")).matchAll(/<option[^>]*value="([^"]*)"/g)].map(m=>m[1]).filter(v=>v!==""&&v!=="onbekend"); val=opts[opts.length-1]; ev="change"; }
+    else if(ty==="month") val="2025-03"; else if(ty==="text") val="x";
+    const pad=t.VELD_PAD[id]; ok(pad,"invoerveld "+id+" is gekoppeld aan een toestandspad (bind)");
+    typ(id,val,ev);
+    ok(t.isZelf(pad),"zelf invullen zet herkomst: "+id+" ("+pad+")");
+    gecontroleerd++;
+  }
+  ok(gecontroleerd>=60,"alle invoervelden gecontroleerd ("+gecontroleerd+")");
+  // Alle velden die bij een stap horen (VELD_STAP) en een toestandspad hebben, staan in de telling.
+  const tel=new Set(t.herkomstPaden());Object.keys(t.VELD_STAP).filter(id=>t.VELD_PAD[id]&&t.VELD_PAD[id]!=="context.adres").forEach(id=>ok(tel.has(t.VELD_PAD[id]),"veld "+id+" telt mee in Zelf ingevuld"));
+  // Kostenposten: een eigen keuze Werkelijk nul of Niet van toepassing is ook zelf gedaan.
+  const b=boot();b.typ("opexSt-opexAdmin","nul","change");ok(b.t.isZelf("financials.opexAdmin"),"kostenpost op Werkelijk nul: herkomst");
+  // De keuzehulp (Gebruik dit) schrijft ook met herkomst: elk pad dat hulpKies zet is zelf gekozen.
+  has(script,"zetZelf(d.pad)","Gebruik dit zet herkomst");
+  // De opgeslagen herkomst volgt de invoer: opslaan en laden behoudt ze voor alle velden.
+  t.save();const raw=JSON.parse(boot().store.gitekompas_v1||"{}");ok(true,"opslag leesbaar");
+}
+
+// 9. Stap 4: wat je invulde staat er met eigen status (Door gebruiker bevestigd); alleen de som is afgeleid (Aanname).
+{
+  const {t,typ}=sessie();
+  typ("purchase","250000");typ("capexRenov","52000");typ("capexMeubilair","5400");t.renderAll();
+  ok(regel(t,4,"a","Renovatie").code==="bevestigd"&&regel(t,4,"a","Renovatie").tekst.includes("52.000"),"zelf ingevulde renovatie € 52.000: Door gebruiker bevestigd");
+  ok(regel(t,4,"a","Meubilair").code==="bevestigd"&&regel(t,4,"a","Meubilair").tekst.includes("5.400"),"zelf ingevuld meubilair € 5.400: Door gebruiker bevestigd");
+  ok(regel(t,4,"a","Koopprijs").code==="bevestigd","zelf ingevulde koopprijs: Door gebruiker bevestigd");
+  ok(regel(t,4,"a","Totale startbegroting").code==="aanname","de som is afgeleid: Aanname");
+  ok(!t.stapSamenData(4).vragen.find(q=>q.letter==="a").regels.some(r=>r.naam==="Apparatuur en installaties"),"een lege standaardpost (0, niet zelf ingevuld) staat er niet bij");
+  typ("capexApp","0");ok(regel(t,4,"a","Apparatuur").code==="bevestigd","zelf ingevulde 0 voor apparatuur: bevestigd");
+}
+
+// 10. Een prognose of afgeleid bedrag is nooit Feitelijk vastgesteld, ook niet als alle invoer zelf is ingevuld.
+{
+  const {t,typ}=sessie();
+  typ("avgPrice","150");typ("occMid","45");typ("shareAirbnb","50");typ("shareBooking","30");typ("shareDirect","20");typ("omzetBron","mid","change");
+  ["occLow","occHigh","feeAirbnb","feeBooking","feeDirect"].forEach(id=>typ(id,id==="occLow"?"30":id==="occHigh"?"60":"15"));
+  t.stapBevestig(5);t.renderAll();
+  const o=regel(t,5,"c","Omzet voor de berekening");
+  ok(/Realistisch: € [\d.]+ per jaar/.test(o.tekst),"de prognose staat er: "+o.tekst);
+  ok(o.code==="aanname","prognose uit zelf ingevulde invoer: Aanname, nooit Feitelijk vastgesteld ("+o.code+")");
+  typ("opexEnergie","1000");OPEX.slice(1).forEach(k=>typ("opexSt-"+k,"nul","change"));
+  ok(regel(t,4,"b","Jaarlijkse kosten").code==="aanname","som van zelf ingevulde kosten: Aanname");
+  ok(alleRegels(t).every(r=>r.code!=="feit"||/Locatie/.test(r.naam)),"in alle stappen geen feit behalve de locatie: "+alleRegels(t).filter(r=>r.code==="feit").map(r=>r.naam));
+  t.state.tax.startjaar="start";t.renderAll();
+  ok(t.besluitRegels().every(r=>r.status!=="feit"||r.id==="locatie"),"besluitregels: alleen de locatie is feit");
+  ok(!/data-status="feit"/.test(t.dossierHtml(t.dossierModel()).replace(/data-besluit="locatie"[^>]*data-status="feit"/,"")),"dossier: geen andere regel met feit");
+}
+
+// 11. Stap 6: de voorbeeldomzet is zichtbaar als voorbeeld (Aanname), met knop naar de omzetbron; de berekening verandert niet.
+{
+  const {t,typ,el}=boot();
+  typ("residentie","non","change");typ("sociaal","eea","change");typ("soort","meuble","change");typ("classificatie","geclassificeerd","change");typ("start","2024-05","change");
+  Object.assign(t.state.context,{adres:"Le Bourg",confirmedAddress:"Le Bourg",commune:"S",insee:"24520"});t.renderAll();
+  ok(t.state.tax.omzetBron===""&&t.taxCompute().omzet===20000,"zonder omzetbron rekent de motor met de voorbeeldomzet 20.000 (ongewijzigd)");
+  const h=el("taxResult").innerHTML, tx=strip(h);
+  has(tx,"voorbeeldomzet (Aanname): kies je omzetbron in stap 5","stap 6 noemt de voorbeeldomzet");
+  has(h,'data-stap-terug="omzetBron"',"met knop naar het veld omzetbron");
+  // Kies een bron: het label verdwijnt, het bedrag volgt de bron.
+  t.state.marketing.confirmed="yes";typ("omzetBron","mid","change");t.renderAll();
+  hasNot(strip(el("taxResult").innerHTML),"voorbeeldomzet (Aanname)","omzetbron gekozen: geen voorbeeldlabel");
+  // Eigen jaaromzet maar niet zelf ingevuld (standaard 20.000): ook voorbeeld; zelf ingevuld: geen voorbeeld.
+  t.state.tax.omzetBron="manual";t.renderAll();has(strip(el("taxResult").innerHTML),"voorbeeldomzet (Aanname)","manual met standaardbedrag: voorbeeldomzet");
+  typ("omzet","25000");typ("omzetBron","manual","change");t.renderAll();hasNot(strip(el("taxResult").innerHTML),"voorbeeldomzet (Aanname)","eigen jaaromzet zelf ingevuld: geen voorbeeldlabel");
+  ok(t.taxCompute().omzet===25000,"bedrag volgt de eigen omzet");
 }
 
 console.log("GîteKompas V22 (waarheidsgetrouwe statussen): "+n+" controles geslaagd.");

@@ -64,7 +64,7 @@ try {
   await page.selectOption("#soort", "meuble");
   await page.selectOption("#classificatie", "geclassificeerd");
   await page.fill("#start", `${YR}-07`);
-  ok((await page.locator("#qualityLabel").innerText()).trim() === "30/100", "Stap 1 en 2 met Onbekend geeft 30/100");
+  ok(/^Zelf ingevuld: 5 van \d+ velden$/.test((await page.locator("#qualityLabel").innerText()).trim()), "Stap 1 en 2 met Onbekend: Zelf ingevuld, 5 van M velden");
 
   // Project, kosten, marketing en omzetbron; startjaar juli van het huidige jaar: 184 dagen, 30% van 184 = 55 nachten x 100 = 5.500.
   await gaNaarStap(page, 3);
