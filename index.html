@@ -2935,15 +2935,16 @@
     if(t.zfrrOk !== "yes") return "zone";
     if(t.zfrrVoorwaarden !== "yes" || !t.zfrrConfirmedV2 || !hasLocation() || !state.context.start) return "voorwaarden";
     const st = String(state.context.start||"");
-    if(/^\d{4}-\d{2}$/.test(st) && (st < zfrrVan() || st > GK.ZFRR.totEnMet)) return "periode";
+    if(/^\d{4}-\d{2}$/.test(st) && (st < GK.ZFRR.frr.van || st > GK.ZFRR.totEnMet)) return st < GK.ZFRR.frr.van ? "eerder" : "periode";
     if(t.zfrrDiensten !== "yes") return "diensten";
     return null;
   }
 
   // Begin van de oprichtingsperiode per soort zone (Peil: p.fr.gite.zfrr_voorwaarden): FRR+ begint later dan FRR; zonder gekozen zone geldt FRR.
-  function zfrrVan(){ return state.tax.zfrrZone==="frr_plus" ? GK.ZFRR.frrPlus.van : GK.ZFRR.frr.van; }
+  // Elke FRR+-gemeente ligt ook in een FRR-zone (art. 44 quindecies A, III CGI): een start tussen de begindatum van FRR en die van FRR+ valt onder de FRR-regels (alleen réel). Een start vóór de begindatum van FRR valt onder de eerdere regeling (ZRR): de tool geeft dan geen vrijstelling en laat het beoordelen.
+  function zfrrAlsFrrPlus(){ const st=String(state.context.start||""); return state.tax.zfrrZone==="frr_plus" && /^\d{4}-\d{2}$/.test(st) && st >= GK.ZFRR.frrPlus.van; }
   // Onder FRR+ geldt de vrijstelling ook bij micro-BIC (art. 44 quindecies A, I B; art. 50-0 CGI): het deel van de micro-grondslag dat vrijgesteld is. Onder FRR of zonder gekozen zone nooit bij micro.
-  function zfrrMicroPercent(){ return state.tax.zfrrZone==="frr_plus" ? zfrrPercent() : 0; }
+  function zfrrMicroPercent(){ return zfrrAlsFrrPlus() ? zfrrPercent() : 0; }
   const zfrrAfbouwTekst = [GK.ZFRR_REEKS.jaar6,GK.ZFRR_REEKS.jaar7,GK.ZFRR_REEKS.jaar8].map(x=>Math.round(x*100)).join(", ").replace(/, (\d+)$/," en $1");
   function zfrrPercent(){
     if(zfrrBlokkade()) return 0;
@@ -3668,7 +3669,7 @@
     // ZFRR: wat de bestaande zfrrBlokkade() nu doet (alleen lezen, geen eigen regel).
     zfrrStand(){
       const b=zfrrBlokkade();
-      const t={zone:"geen vrijstelling, want bovenaan staat \"ZFRR bevestigd via officiële simulator\" op Nee.",voorwaarden:"geen vrijstelling, want volgens je antwoorden zijn niet alle voorwaarden vervuld (of nog niet beantwoord) of de locatie of startmaand ontbreekt.",periode:"geen vrijstelling, want de startmaand in stap 2 valt buiten het tijdvak voor oprichting of overname.",diensten:"geen vrijstelling, want hotelachtige diensten staan niet op Ja."};
+      const t={zone:"geen vrijstelling, want bovenaan staat \"ZFRR bevestigd via officiële simulator\" op Nee.",voorwaarden:"geen vrijstelling, want volgens je antwoorden zijn niet alle voorwaarden vervuld (of nog niet beantwoord) of de locatie of startmaand ontbreekt.",eerder:"geen vrijstelling: de startmaand valt onder een eerdere regeling (ZRR); laat dit beoordelen (Nog onbekend).",periode:"geen vrijstelling, want de startmaand in stap 2 valt buiten het tijdvak voor oprichting of overname.",diensten:"geen vrijstelling, want hotelachtige diensten staan niet op Ja."};
       const tekst=b===null?"de vrijstelling volgens het gekozen exploitatiejaar, indicatief, in régime réel.":(Object.hasOwn(t,b)?t[b]:"geen vrijstelling.");
       return `<p class="mini"><strong>Wat de tool nu toepast:</strong> ${escapeHtml(tekst)}</p>`;
     },
@@ -4208,17 +4209,20 @@
     if(!ok){
       note.className="alert warn";
       note.innerHTML = "<strong>Let op:</strong> ZFRR wordt in deze tool alleen toegepast als je het zelf hebt bevestigd via een officiële zoneringscheck.";
+    } else if(blok === "eerder"){
+      note.className="alert warn";
+      note.innerHTML = `<strong>ZFRR niet toegepast, ${statusBadgeCode("onbekend")}:</strong> de startmaand in stap 2 (${escapeHtml(state.context.start)}) ligt vóór ${GK.ZFRR.frr.vanTekst}. Dat valt onder een eerdere regeling (ZRR); laat dit beoordelen. De tool geeft hier geen vrijstelling.`;
     } else if(blok === "voorwaarden" || blok === "periode"){
       note.className="alert warn";
       note.innerHTML = blok === "periode"
-        ? `<strong>ZFRR niet toegepast:</strong> de startmaand in stap 2 (${escapeHtml(state.context.start)}) valt buiten de oprichtingsperiode van ${state.tax.zfrrZone==="frr_plus"?GK.ZFRR.frrPlus.vanTekst:GK.ZFRR.frr.vanTekst} tot en met ${GK.ZFRR.totEnMetTekst} (art. 44 quindecies A, I B CGI).`
-        : `<strong>ZFRR niet toegepast:</strong> de vrijstelling geldt alleen voor een onderneming die tussen ${state.tax.zfrrZone==="frr_plus"?GK.ZFRR.frrPlus.vanTekst:GK.ZFRR.frr.vanTekst} en ${GK.ZFRR.totEnMetTekst} is opgericht of overgenomen en minder dan ${GK.ZFRR.werknemersMinder} werknemers heeft (art. 44 quindecies A, I B en V CGI).`;
+        ? `<strong>ZFRR niet toegepast:</strong> de startmaand in stap 2 (${escapeHtml(state.context.start)}) valt buiten de oprichtingsperiode van ${GK.ZFRR.frr.vanTekst} tot en met ${GK.ZFRR.totEnMetTekst} (art. 44 quindecies A, I B CGI).`
+        : `<strong>ZFRR niet toegepast:</strong> de vrijstelling geldt alleen voor een onderneming die tussen ${GK.ZFRR.frr.vanTekst} en ${GK.ZFRR.totEnMetTekst} is opgericht of overgenomen en minder dan ${GK.ZFRR.werknemersMinder} werknemers heeft (art. 44 quindecies A, I B en V CGI).`;
     } else if(state.tax.zfrrDiensten !== "yes"){
       note.className="alert warn";
       note.innerHTML = "<strong>ZFRR niet toegepast:</strong> de vrijstelling geldt voor verhuur met hotelachtige diensten (minstens dagelijkse schoonmaak van de kamers en onderhoud en levering van linnengoed, niet optioneel of apart gefactureerd). Seizoensverhuur zonder zulke diensten valt erbuiten (art. 44 quindecies A CGI; BOFiP BOI-BIC-CHAMP-80-10-75-10).";
     } else {
       note.className="alert ok";
-      note.innerHTML = `<strong>ZFRR actief:</strong> vrijstellingspercentage wordt toegepast in régime réel${state.tax.zfrrZone==="frr_plus"?" en, onder FRR+, ook bij micro-BIC":""} (indicatief), volgens het gekozen exploitatiejaar: volledig tot en met jaar 5, daarna ${zfrrAfbouwTekst} procent (art. 44 quindecies A, I B en I E CGI). Voorwaarden: oprichting of overname tussen ${state.tax.zfrrZone==="frr_plus"?GK.ZFRR.frrPlus.vanTekst:GK.ZFRR.frr.vanTekst} en ${GK.ZFRR.totEnMetTekst}, minder dan ${GK.ZFRR.werknemersMinder} werknemers en hotelachtige diensten. De wet telt in maanden (tot het einde van de ${GK.ZFRR.volledigMaanden}e maand na de maand van oprichting); bij een start op 1 januari valt dat samen met de jaren in deze tool.`;
+      note.innerHTML = `<strong>ZFRR actief:</strong> vrijstellingspercentage wordt toegepast in régime réel${zfrrAlsFrrPlus()?" en, onder FRR+, ook bij micro-BIC":""} (indicatief), volgens het gekozen exploitatiejaar: volledig tot en met jaar 5, daarna ${zfrrAfbouwTekst} procent (art. 44 quindecies A, I B en I E CGI). Voorwaarden: oprichting of overname tussen ${GK.ZFRR.frr.vanTekst} en ${GK.ZFRR.totEnMetTekst}, minder dan ${GK.ZFRR.werknemersMinder} werknemers en hotelachtige diensten. De wet telt in maanden (tot het einde van de ${GK.ZFRR.volledigMaanden}e maand na de maand van oprichting); bij een start op 1 januari valt dat samen met de jaren in deze tool.`;
     }
     if(ok) note.innerHTML += extra;
   }
@@ -4293,7 +4297,7 @@
       ? `<tr><td>Indicatief scenario régime réel (geen fiscaal resultaat)</td><td class="r">${fmtEUR(t.realBase)}</td></tr>` : "";
 
     const microAllowedTxt = t.microAccess.startjaar ? "Micro is toegestaan: startjaar of jaar na het startjaar." : !t.microAllowed ? "Micro is niet toegestaan: régime réel nodig." : (t.microAccess.uncertain ? "Micro is onzeker, zie de melding." : "Micro lijkt toegestaan (omzet vorig jaar of twee jaar geleden binnen de grens).");
-    const zTxt = (t.zP>0) ? `ZFRR vrijstelling: ${(t.zP*100).toFixed(0)}% (bedrag ${fo?fmtEUR(t.zExemptAmt):NV} op real-basis vóór vrijstelling).` : (state.tax.zfrrOk==="yes" ? ({voorwaarden:`ZFRR niet toegepast: niet opgericht of overgenomen tussen ${GK.ZFRR.frr.vanTekst} en ${GK.ZFRR.totEnMetTekst}, of ${GK.ZFRR.werknemersMinder} werknemers of meer.`, periode:`ZFRR niet toegepast: startmaand buiten de oprichtingsperiode ${state.tax.zfrrZone==="frr_plus"?GK.ZFRR.frrPlus.vanTekst:GK.ZFRR.frr.vanTekst} tot en met ${GK.ZFRR.totEnMetTekst}.`, diensten:"ZFRR niet toegepast: geen hotelachtige diensten."}[zfrrBlokkade()] || "ZFRR niet toegepast.") : "ZFRR niet toegepast.");
+    const zTxt = (t.zP>0) ? `ZFRR vrijstelling: ${(t.zP*100).toFixed(0)}% (bedrag ${fo?fmtEUR(t.zExemptAmt):NV} op real-basis vóór vrijstelling).` : (state.tax.zfrrOk==="yes" ? ({voorwaarden:`ZFRR niet toegepast: niet opgericht of overgenomen tussen ${GK.ZFRR.frr.vanTekst} en ${GK.ZFRR.totEnMetTekst}, of ${GK.ZFRR.werknemersMinder} werknemers of meer.`, eerder:"ZFRR niet toegepast: de startmaand valt onder een eerdere regeling (ZRR); laat dit beoordelen (Nog onbekend).",periode:`ZFRR niet toegepast: startmaand buiten de oprichtingsperiode ${GK.ZFRR.frr.vanTekst} tot en met ${GK.ZFRR.totEnMetTekst}.`, diensten:"ZFRR niet toegepast: geen hotelachtige diensten."}[zfrrBlokkade()] || "ZFRR niet toegepast.") : "ZFRR niet toegepast.");
 
     const nonResTxt = (c.residentie==="non")
       ? `<div class="alert warn"><strong>Niet-resident, minimumheffing (art. 197 A CGI):</strong> ${fo ? `<b>${fmtEUR(t.minTax.amount)}</b> inkomstenbelasting over de belastbare basis. ${minTaxUitleg(t.minTax)}${indicatiefStatusHtml()}` : `<b>${NV}</b>. ${escapeHtml(minTaxBeperkingen())}`}</div><div class="alert warn"><strong>Woonstaat:</strong> ${escapeHtml(NIETRES_REGEL)}</div>`

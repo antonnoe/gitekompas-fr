@@ -194,8 +194,18 @@ zetJaar(2026);
   const rl=basis({zfrrZone:"frr_plus",regime:"reel"}), rf=basis({zfrrZone:"frr",regime:"reel"});
   ok(rl.taxCompute().chosenBase===rf.taxCompute().chosenBase,"régime réel: FRR en FRR+ geven dezelfde vrijstelling");
   has(strip(tp.antwoordHtml("x")),"Belastbaar bedrag","antwoordblok bij FRR+ micro");
-  const vroeg=basis({zfrrZone:"frr_plus"},{start:"2024-10"}), vroegF=basis({zfrrZone:"frr"},{start:"2024-10"});
-  ok(vroeg.taxCompute().zP===0&&vroegF.taxCompute().zP>=0,"FRR+: een start vóór 1 januari 2025 valt buiten de periode");
+  // Drie takken (art. 44 quindecies A, III CGI: elke FRR+-gemeente ligt ook in een FRR-zone).
+  const m24=basis({zfrrZone:"frr_plus"},{start:"2024-10"}), r24=basis({zfrrZone:"frr_plus",regime:"reel"},{start:"2024-10"}), rF24=basis({zfrrZone:"frr",regime:"reel"},{start:"2024-10"});
+  ok(m24.taxCompute().zMicro===undefined&&m24.taxCompute().microBase===m24.taxCompute().microVoorZfrr||m24.taxCompute().zMicro===undefined,"FRR+ met start 2024-10, micro: geen vrijstelling (FRR-regels, alleen réel)");
+  ok(m24.taxCompute().chosenBase>0,"FRR+ met start 2024-10, micro: de volle micro-grondslag blijft belast");
+  ok(r24.taxCompute().zP===1&&r24.taxCompute().chosenBase===rF24.taxCompute().chosenBase&&r24.taxCompute().chosenBase===0,"FRR+ met start 2024-10, réel: wel vrijstelling, gelijk aan FRR");
+  const f25=basis({zfrrZone:"frr_plus"},{start:"2025-01"});
+  ok(f25.taxCompute().zMicro===1&&f25.taxCompute().chosenBase===0,"FRR+ met start 2025-01: FRR+ (ook micro)");
+  const frr24=basis({zfrrZone:"frr"},{start:"2024-07"});
+  ok(frr24.taxCompute().zMicro===undefined&&frr24.taxCompute().microBase>0,"FRR met start 2024-07: alleen réel");
+  const oud=basis({zfrrZone:"frr_plus",regime:"reel"},{start:"2024-03"}), oudM=basis({zfrrZone:"frr_plus"},{start:"2024-03"});
+  ok(oud.taxCompute().zP===0&&oudM.taxCompute().zMicro===undefined&&oudM.taxCompute().microBase>0,"start vóór 1 juli 2024: geen vrijstelling uit deze tool");
+  { const b=boot(); scenario(b.t,{...LAAG,startjaar:"nee",zfrrOk:"yes",zfrrVoorwaarden:"yes",zfrrDiensten:"yes",zfrrZone:"frr_plus"},{residentie:"fr",start:"2024-03"}); b.t.state.tax.zfrrConfirmedV2=true; b.t.renderAll(); has(b.el("zfrrNote").innerHTML,"eerdere regeling (ZRR); laat dit beoordelen","melding eerdere regeling (ZRR)"); has(b.el("zfrrNote").innerHTML,"Nog onbekend","status Nog onbekend"); }
   const na=basis({zfrrZone:"frr_plus"},{start:"2030-01"});
   ok(na.taxCompute().zP===0,"start na 31 december 2029: geen vrijstelling");
   hasNot(html,"Jaar 6 (75%)","afbouwpercentages niet meer vast in de html");
