@@ -66,6 +66,8 @@ jobs:
         run: node tests/v13.test.mjs
       - name: V20 regressiecontroles (indicatief rekenen bij een later prognosejaar, Vorige stap en Naar het stappenoverzicht)
         run: node tests/v20.test.mjs
+      - name: V21 regressiecontroles (label één keer en met de juiste jaren, poortmelding met veldnaam, startjaar en micro, huurwaarde, telling, CFE)
+        run: node tests/v21.test.mjs
       - name: Browsertest (echte Chromium)
         run: node tests/browser.test.mjs
       - name: Iframe-test (inbedden op 390 en 1280 px, localStorage geblokkeerd)

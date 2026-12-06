@@ -83,7 +83,7 @@ zetJaar(2026);
   ok(t.revenueCompute().gross===10000,"omzetprognose blijft beschikbaar");
   near(t.cashflowCompute().cash,10000-6000*184/365-10000*184/365,"cashflow blijft beschikbaar: 1.934,25");
   // Sinds taak 1A (indicatief rekenen): een prognosejaar na het parameterjaar sluit de poort niet meer; de uitkomst is indicatief en gelabeld. Uitgebreid in tests/v20.test.mjs.
-  const LABEL="Indicatief: berekend met de waarden van 2026; de waarden voor 2027 zijn nog niet vastgesteld.";
+  const LABEL="Indicatief: berekend met de laatst vastgestelde waarden (micro en sociale lasten 2026, barème inkomstenbelasting inkomsten 2025); de waarden voor 2027 zijn nog niet vastgesteld.";
   ok(codes(t).length===0&&t.fiscalGate().ok,"prognosejaar na het parameterjaar: geen blokkade meer");
   ok(t.fiscalGate().indicatief&&t.fiscalGate().indicatief.tekst===LABEL,"label met parameterjaar en prognosejaar");
   ok(t.socialCompute().amount===null&&/^Startjaar/.test(t.socialCompute().reason),"sociale lasten in het startjaar: bestaande regel (niet door de poort)");
@@ -128,7 +128,7 @@ zetJaar(2026);
   {const {t}=boot();volledig(t);t.state.context.start="2025-03";t.state.tax.startjaar="nee";
     ok(t.exploitatiePeriode().jaar===2027,"klok 2027, 'nee': exploitatiejaar 2027");
     ok(codes(t).length===0,"klok 2027: geen blokkade, wel indicatief");
-    has(t.fiscalGate().indicatief.tekst,"de waarden van 2026; de waarden voor 2027 zijn nog niet vastgesteld","label met parameterjaar uit GK.MICRO_JAAR");}
+    has(t.fiscalGate().indicatief.tekst,"micro en sociale lasten 2026, barème inkomstenbelasting inkomsten 2025); de waarden voor 2027 zijn nog niet vastgesteld","label met parameterjaar uit GK.MICRO_JAAR");}
   // Een prognosejaar vóór het parameterjaar blijft blokkeren.
   {const {t}=boot();volledig(t);t.state.context.start="2025-03";t.state.tax.startjaar="start";
     ok(codes(t).includes("jaar")&&!t.fiscalGate().ok,"prognosejaar vóór het parameterjaar blijft geblokkeerd");}

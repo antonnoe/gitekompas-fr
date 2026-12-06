@@ -179,9 +179,9 @@ try {
     await laad({ context: { start: "2027-03" }, tax: { startjaar: "start" } });
     tx = await p7.locator("#taxResult").innerText();
     // Sinds taak 1A: een prognosejaar na het parameterjaar is indicatief (bedragen met label), niet meer Niet vastgesteld.
-    ok(tx.includes("Indicatief: berekend met de waarden van 2026; de waarden voor 2027 zijn nog niet vastgesteld.") && !tx.includes("Prognose voor 2027") && !tx.includes("Niet vastgesteld:"), "exploitatiejaar 2027: indicatieve bedragen met label");
+    ok(tx.includes("Indicatief: berekend met de laatst vastgestelde waarden (micro en sociale lasten 2026, barème inkomstenbelasting inkomsten 2025); de waarden voor 2027 zijn nog niet vastgesteld.") && !tx.includes("Prognose voor 2027") && !tx.includes("Niet vastgesteld:"), "exploitatiejaar 2027: indicatieve bedragen met label");
     await gaNaarStap(p7, 7);
-    ok((await p7.locator("#reportKPIs").innerText()).includes("Indicatief: berekend met de waarden van 2026"), "rapport: belastbare basis met label bij prognosejaar");
+    ok((await p7.locator("#reportKPIs").innerText()).includes("Indicatief: berekend met de laatst vastgestelde waarden (micro en sociale lasten 2026"), "rapport: belastbare basis met label bij prognosejaar");
     // Scenario 2: btw incl.
     await laad();
     await gaNaarStap(p7, 5);
@@ -975,7 +975,7 @@ try {
       ok(!/compleet\b/.test(nav7.replace("nog niet compleet", "")) && /nog niet volledig|nog niet compleet/.test(nav7), "stap 7 in de navigatie zegt niet compleet" + tag + ": " + nav7.replace(/\n/g, " "));
       await gaNaarStap(px, 0);
       const dash = await px.locator("#dashOpen").innerText();
-      ok(/Dossier: nog niet volledig, \d+ open punt/.test(dash) && !/geen onbekende of voorgenomen/.test(dash), "dashboard zegt Dossier: nog niet volledig" + tag + ": " + dash.replace(/\n/g, " ").slice(0, 120));
+      ok(/Dossier: nog niet volledig, \d+ (open beslissing|reden)/.test(dash) && !/geen onbekende of voorgenomen/.test(dash), "dashboard zegt Dossier: nog niet volledig" + tag + ": " + dash.replace(/\n/g, " ").slice(0, 120));
       const link = px.locator('#dashOpen [data-ga-stap="5"]').first();
       ok(await link.count() === 1, "dashboard heeft een link naar stap 5" + tag);
       await link.click();

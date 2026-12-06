@@ -37,6 +37,7 @@ Het permanente productieadres is https://gitekompas-fr.vercel.app/ (productie = 
   - v18: herstelronde na keuring (stap 7 en dashboard volgen open punten en fiscale poort, mobiele tabelbijschriften, versielabel, teruggezet-melding btwBasis)
   - v19: ingebed op Infofrankrijk (detectie, berichten met alleen bron, type en hoogte, niets buiten een iframe, debounce, boven na stapwissel, link naar volledige pagina)
   - v20: indicatief rekenen bij een prognosejaar na het parameterjaar (start 2027: bedragen met label, status Aanname, open punt gelijk geteld op dashboard, Open beslissingen en dossier; andere poortredenen blokkeren; geïnjecteerde parameterset 2027 haalt het label weg) en de knoppen Vorige stap en Naar het stappenoverzicht (Playwright, 390 en 1280 px)
+  - v21: herstelronde na keuring (indicatief-label één keer per plek met de jaren uit peil-config.js, wereldinkomen, poortmelding met veldnaam en knop, activiteitlabel, startjaar en micro-waarschuwing, huurwaarde Aanname, telling en volgorde open punten, dossierstap ingevuld maar niet bevestigd, CFE in het oprichtingsjaar)
   - stappen.test.mjs: bedragen byte-identiek aan de momentopname tests/fixtures/bedragen-38ea2a0.json (nooit herschrijven); enige toegestane afwijking: profielen waarvan alleen de poortreden jaar is vervallen (indicatief, bedragen gelijk)
   - stapkaders.test.mjs: stapkaders, stapbevestiging, terugzetten met melding, schema 4 en migratie
   - browser.test.mjs: echte browser (Playwright, Chromium)
@@ -78,6 +79,12 @@ GîteKompas staat als iframe in een bericht op https://infofrankrijk.com/ (slug 
 - Stap 7: alleen in ingebedde modus staat naast Print/PDF de link "Open op volledige pagina" (https://gitekompas-fr.vercel.app/#stap-7, target=_blank, rel=noopener) opgemaakt als secundaire knop (rand, maroon, 44 px, zichtbare focus) met een korte zin dat afdrukken daar soms beter werkt en de invoer er alleen zichtbaar is als de browser die deelt. Opslagmodel ongewijzigd.
 - Testregel: tests/v19.test.mjs (detectie, berichtvorm, niets buiten een iframe, debounce) en tests/iframe.test.mjs (ouderpagina met luisteraar op 390 en 1280 px). Nieuwe code die iets naar de ouder stuurt, gaat uitsluitend via stuurBericht.
 
+## Weergaveregels uit de herstelronde (v21)
+- Indicatief-label: `indicatiefTekstVan` noemt de jaren uit GK.MICRO_JAAR (micro en sociale lasten: parameterjaar; barème inkomstenbelasting: parameterjaar min 1, zoals baremaJaarTekst). Het label staat één keer bovenaan de uitkomst van stap 6, één keer op het dashboard (dashNote) en één keer bovenaan de dossiersamenvatting (reportKPIs; scherm, print en tekst). Elders alleen de status Aanname (`indicatiefStatusHtml`), nooit de lange tekst.
+- Poortreden `tab1` (profiel niet afgerond): de tekst van de reden blijft ongewijzigd (zit in de bedragen en hun vingerafdruk). `profielOntbreekt()` en `gateVeld()` noemen het ontbrekende veld en de stap; `gateStapVan()` plaatst de reden bij die stap (niet vast bij stap 1); `gateKnopHtml` geeft een knop via data-stap-terug naar het veld. `activiteitLabel()` zegt "classificatie nog niet gekozen" als het type wel is gekozen.
+- Telling open punten: `puntenZin(punten)` is de enige zin ("3 open beslissingen, stap 6 nog niet bevestigd") voor dashboard en dossierkop; `besluitOpen` sorteert op stapnummer.
+- `startjaarMicroWaarschuwing()` is alleen weergave (stap 6 en dossier); `huurwaardeStd()` (huurwaarde niet zelf ingevuld, LMNP met eigen gebruik) geeft status Aanname; de CFE-melding (`CFE_STARTJAAR`) verandert de berekening niet.
+
 ## Peil-verzoeken
 Waarden die alleen als tekst in de keuzehulp staan (HULP_DREMPELS, nooit in een berekening) en die de Peil-agent moet opnemen:
 - cdhMaxKamers en cdhMaxPersonen: p.fr.cdh.max_kamers_personen (Code du tourisme D324-13)
@@ -102,4 +109,4 @@ Zodra een waarde in peil-config.js staat, de entry in HULP_DREMPELS vervangen do
 - Indicatief rekenen: ligt het prognosejaar (exploitatiejaar) na het parameterjaar van de tool (GK.MICRO_JAAR), dan blijft de fiscale poort daarvoor open en rekent de tool met de waarden van het parameterjaar (indicatiefJaren, fiscalGate().indicatief). Alleen die ene poortreden; elke andere reden, ook een prognosejaar vóór het parameterjaar, blijft blokkeren. Overal waar bedragen staan (stap 6, dashboard, dossier in HTML en tekst, vergelijking, widgets) staat het label "Indicatief: berekend met de waarden van <parameterjaar>; de waarden voor <prognosejaar> zijn nog niet vastgesteld." (jaren uit de bestaande functies). Regime-advies, gekozen regime en regimevergelijking hebben dan status Aanname; besluitRegels heeft de rij indicatief (status Aanname, open) zodat Open beslissingen, Waar sta je en het dossier gelijk tellen. De rekenmotor is ongewijzigd; staan er waarden voor het prognosejaar in peil-config.js (MICRO_JAAR), dan is er geen verschil meer en verdwijnt het label vanzelf.
 - Geen nieuwe rekenregels of fiscale waarden zonder Peil; bedragen blijven byte-identiek (tests/stappen.test.mjs).
 
-Laatst nagelopen: 5 december 2026
+Laatst nagelopen: 6 december 2026

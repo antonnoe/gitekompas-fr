@@ -64,7 +64,7 @@ const klaar=t=>{volledig(t);schoon(t);[1,2,6].forEach(k=>t.stapBevestig(k));t.re
   ok(!t.fiscalGate().ok,"btw incl: poort dicht");
   ok(t.stapStatus(7).k!=="klaar"&&t.stapStatus(7).ico==="!"&&t.stapStatus(7).t==="nog niet volledig","btw incl: stap 7 niet compleet, maar !");
   const d=strip(el("dashOpen").innerHTML);
-  has(d,"Dossier: nog niet volledig, 1 open punt","btw incl: dashboard noemt open punten");
+  has(d,"Dossier: nog niet volledig, 1 reden waarom bedragen niet vastgesteld zijn","btw incl: dashboard noemt open punten");
   hasNot(d,"geen onbekende of voorgenomen beslissingen","btw incl: dashboard zegt niet dat er niets open is");
   has(el("dashOpen").innerHTML,'data-ga-stap="5"',"btw incl: link naar stap 5");
   hasNot(strip(el("report").innerHTML),"Alle invoer bevestigd","btw incl: dossierbanner Alle invoer bevestigd niet");

@@ -27,7 +27,7 @@ const has=(s,x,m)=>ok(String(s).includes(x),m+" (mist: "+x+")");
 const hasNot=(s,x,m)=>ok(!String(s).includes(x),m+" (staat er toch in: "+x+")");
 const strip=s=>String(s).replace(/<[^>]*>/g,"").replace(/&amp;/g,"&").replace(/&#39;|&#x27;|&#039;/g,"'");
 const codes=t=>t.fiscalGate().reasons.map(r=>r.code);
-const LABEL="Indicatief: berekend met de waarden van 2026; de waarden voor 2027 zijn nog niet vastgesteld.";
+const LABEL="Indicatief: berekend met de laatst vastgestelde waarden (micro en sociale lasten 2026, barème inkomstenbelasting inkomsten 2025); de waarden voor 2027 zijn nog niet vastgesteld.";
 
 // Scenario: twee vakantiewoningen in de Dordogne, start mei 2027, woonachtig in Nederland (niet-resident), gemeubileerd en geclassificeerd, klok 2026.
 const scenario=(t,o={})=>{
@@ -58,13 +58,13 @@ zetJaar(2026);
   has(st6,"Belastbare basis (gekozen)","stap 6: rij belastbare basis");
   hasNot(st6,"Niet vastgesteld:","stap 6: geen blokkademelding");
   has(st6,"Niet-resident, minimumheffing (art. 197 A CGI):","stap 6: minimumheffing");
-  ok((st6.split(LABEL).length-1)>=3,"stap 6: label bij advies, tabel en minimumheffing, "+(st6.split(LABEL).length-1)+"x");
-  has(strip(el("regimeVergelijking")?el("regimeVergelijking").innerHTML:el("taxResult").innerHTML),LABEL,"vergelijking: label");
+  ok((st6.split(LABEL).length-1)===1,"stap 6: het label staat één keer (v21: niet meer bij advies, tabel en minimumheffing), "+(st6.split(LABEL).length-1)+"x");
+  has(strip(el("regimeVergelijking")?el("regimeVergelijking").innerHTML:el("taxResult").innerHTML),"Aanname","vergelijking: status Aanname (het label zelf staat één keer bovenaan)");
   has(el("dashNote").textContent,LABEL,"dashboard: label");
   const regels=t.besluitRegels(), rij=regels.find(r=>r.id==="indicatief");
-  ok(rij&&rij.status==="aanname"&&rij.open&&rij.uitkomst===LABEL&&rij.stap===6,"besluitregel indicatief: status Aanname, open, stap 6");
+  ok(rij&&rij.status==="aanname"&&rij.open&&rij.uitkomst.includes("2026")&&rij.uitkomst.includes("2027")&&rij.stap===6,"besluitregel indicatief: status Aanname, open, stap 6 (v21: korte uitkomst, het label staat apart)");
   const f=regels.find(r=>r.id==="f");
-  ok(f.status==="aanname"&&f.uitkomst.includes(LABEL),"regime (gekozen micro): status Aanname, niet bevestigd, met label");
+  ok(f.status==="aanname"&&!f.uitkomst.includes("Indicatief: berekend met"),"regime (gekozen micro): status Aanname, zonder herhaald label (v21)");
   // Open punten: dezelfde telling in Open beslissingen (dashboard), het dossier en de gedeelde bron.
   const open=t.besluitOpen(regels);
   ok(open.some(r=>r.id==="indicatief"),"open beslissingen bevatten de indicatieve berekening");
@@ -75,15 +75,15 @@ zetJaar(2026);
   ok(dosN&&Number(dosN[1])===open.length,"dossier: aantal open beslissingen ("+(dosN&&dosN[1])+") = bron ("+open.length+")");
   const puntenN=/nog niet volledig, (\d+) open punt/.exec(strip(el("dashOpen").innerHTML));
   ok(!puntenN||Number(puntenN[1])===t.dossierPunten().length,"dossierbanner en punten gelijk");
-  ok(t.dossierPunten().some(x=>x.stap===6&&x.tekst.includes(LABEL)),"dossierpunten bevatten de indicatieve berekening als open punt met de reden");
+  ok(t.dossierPunten().some(x=>x.stap===6&&x.tekst.includes("Indicatieve berekening")&&x.tekst.includes("2027")),"dossierpunten bevatten de indicatieve berekening als open punt met de reden");
   // Dossier in HTML en tekst: label bij de bedragen, status Aanname bij advies en gekozen regime.
   const dss=strip(dh);
   has(dss,LABEL,"dossier HTML: label");
-  ok((dh.split(LABEL).length-1)>=5,"dossier HTML: label op meerdere plekken, "+(dh.split(LABEL).length-1)+"x");
+  ok((dh.split(LABEL).length-1)===1,"dossier HTML: het label staat één keer (v21), "+(dh.split(LABEL).length-1)+"x");
   has(dt,LABEL,"dossier tekst: label");
-  ok((dt.split(LABEL).length-1)>=5,"dossier tekst: label op meerdere plekken, "+(dt.split(LABEL).length-1)+"x");
+  ok((dt.split(LABEL).length-1)===1,"dossier tekst: het label staat één keer (v21), "+(dt.split(LABEL).length-1)+"x");
   const regelRegime=dt.split("\n").find(x=>x.startsWith("- **Gekozen regime:**"));
-  ok(regelRegime&&regelRegime.includes("[Aanname]")&&regelRegime.includes(LABEL.replace(/[;]/g,";")),"dossier tekst: gekozen regime met label en [Aanname]: "+regelRegime);
+  ok(regelRegime&&regelRegime.includes("[Aanname]")&&!regelRegime.includes("Indicatief: berekend met"),"dossier tekst: gekozen regime met [Aanname], zonder herhaald label (v21): "+regelRegime);
   const regelAdvies=dt.split("\n").find(x=>x.startsWith("- **Vergelijking belastbare grondslag"));
   ok(regelAdvies&&regelAdvies.includes("[Aanname]"),"dossier tekst: regimeadvies [Aanname]");
   const kpi=dt.split("\n").filter(x=>x.includes("Belastbare basis (gekozen)")).join(" ");
@@ -139,7 +139,7 @@ zetJaar(2026);
   ok(!t.besluitRegels().some(r=>r.id==="indicatief")&&t.besluitRegels().find(r=>r.id==="f").status!=="aanname"||t.besluitRegels().find(r=>r.id==="f").status==="aanname"&&!t.besluitRegels().find(r=>r.id==="f").uitkomst.includes("Indicatief"),"parameterjaar 2027: geen indicatieve besluitregel, regime zonder label");
   // Met parameterjaar 2027 is een start in 2028 weer indicatief, met jaren uit dezelfde bron.
   const c=boot(cfg2027);scenario(c.t);c.t.state.context.start="2028-02";c.t.renderAll();
-  has(c.t.fiscalGate().indicatief.tekst,"waarden van 2027; de waarden voor 2028","jaartallen dynamisch");
+  has(c.t.fiscalGate().indicatief.tekst,"micro en sociale lasten 2027, barème inkomstenbelasting inkomsten 2026); de waarden voor 2028","jaartallen dynamisch");
 }
 
 // 4. De rekenmotor is niet veranderd: dezelfde bedragen in 2026 en 2027 voor identieke invoer (alleen de weergave en de poort verschillen).
