@@ -29,6 +29,8 @@ const volledig=t=>{
   Object.assign(t.state.context,{residentie:"fr",sociaal:"fr",start:"2024-12",adres:"test",confirmedAddress:"test",commune:"test",insee:"12345"});
   Object.assign(t.state.project,{confirmed:"yes",eigenGebruik:0,unitCount:1});
   Object.assign(t.state.financials,{confirmed:"yes",opexEnergie:1000});
+  // V22: een lege kostenpost blijft Dat weet ik nog niet, ook na bevestiging. Dit profiel zet elke andere post bewust op Werkelijk nul (eigen keuze), zodat het een volledig profiel zonder open punten blijft.
+  ["opexInternet","opexVerz","opexSchoon","opexOnderhoud","opexAdmin","opexCFE","opexOverig"].forEach(k=>{ t.state.financials.opexStatus[k]="nul"; });
   Object.assign(t.state.marketing,{confirmed:"yes",avgPrice:100,occMid:40,occLow:20,occHigh:60,shareAirbnb:100,shareBooking:0,shareDirect:0,feeAirbnb:10,blockDays:0});
   Object.assign(t.state.tax,{omzetBron:"mid",regime:"reel",omzetVorig:10000,householdScope:"yes",socialMode:"patrimoine",startjaar:"nee",btwBasis:"excl"});
   t.state.hulp.status["tax.btwBasis"]="bevestigd";
@@ -164,11 +166,14 @@ zetJaar(2026);
   ok(s6.startsWith('<div class="alert warn stap-open"><strong>Nog open in deze stap:</strong>'),"stap 6: open beslissingen bovenaan");
   ok(leeg.el("stapSamenv-2").innerHTML.includes("Niet vastgesteld:")&&leeg.el("stapSamenv-2").innerHTML.indexOf("Niet vastgesteld:")<leeg.el("stapSamenv-2").innerHTML.indexOf("sam-kop"),"stap 2: gate-reden bovenaan");
   ok(leeg.el("stapSamenv-4").innerHTML.includes("Nog onbekend"),"lege stap 4: Nog onbekend");
-  // Velden zonder eigen status: Aanname voor bevestiging, Door gebruiker bevestigd erna.
+  // Velden zonder eigen status: Aanname voor bevestiging. V22: ook ná bevestiging blijft een standaardwaarde Aanname; alleen wat de gebruiker zelf invulde (herkomst) wordt Door gebruiker bevestigd.
   const b=boot();volledig(b.t);b.t.state.project.confirmed="no";b.t.renderAll();
   has(b.el("stapSamenv-3").innerHTML,b.t.statusBadgeCode("aanname"),"stap 3 niet bevestigd: Aanname");
   b.t.stapBevestig(3);b.t.renderAll();
-  has(b.el("stapSamenv-3").innerHTML,b.t.statusBadgeCode("bevestigd"),"stap 3 bevestigd: Door gebruiker bevestigd");
+  has(b.el("stapSamenv-3").innerHTML,b.t.statusBadgeCode("aanname"),"stap 3 bevestigd, maar niet zelf ingevuld: blijft Aanname (V22)");
+  hasNot(b.el("stapSamenv-3").innerHTML,b.t.statusBadgeCode("bevestigd"),"stap 3: geen Door gebruiker bevestigd zonder eigen invoer (V22)");
+  ["unitCount","pax","kamers","badkamers","jaarrond","eigenGebruik","zwembad","ev","toeg","huisdieren"].forEach(k=>{ b.t.state.herkomst["project."+k]=true; });b.t.renderAll();
+  has(b.el("stapSamenv-3").innerHTML,b.t.statusBadgeCode("bevestigd"),"stap 3 bevestigd en zelf ingevuld: Door gebruiker bevestigd");
   has(strip(b.el("stapSamenv-3").innerHTML),"1 verhuureenheid, 4 personen, 2 kamers, 1 badkamer","stap 3: capaciteit");
   // Alle teksten in de samenvattingen zijn geëscaped en zonder ruwe waarden.
   for(let nr=1;nr<=6;nr++) ok(!/(?<![\w-])(unknown|patrimoine|undefined|NaN|\[object)(?![\w-])/.test(strip(b.el("stapSamenv-"+nr).innerHTML)),"stap "+nr+": geen ruwe waarden in de samenvatting");

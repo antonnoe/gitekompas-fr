@@ -27,6 +27,8 @@ const volledig=(t,sociaal="fr")=>{
   Object.assign(t.state.context,{residentie:"fr",sociaal,activiteit:"meuble_classe",start:"2024-12",adres:"test",confirmedAddress:"test",commune:"test",insee:"12345"});
   Object.assign(t.state.project,{confirmed:"yes",eigenGebruik:0,unitCount:1});
   Object.assign(t.state.financials,{confirmed:"yes",opexEnergie:1000});
+  // V22: een lege kostenpost blijft Dat weet ik nog niet, ook na bevestiging. Dit profiel zet elke andere post bewust op Werkelijk nul (eigen keuze), zodat het een volledig profiel zonder open punten blijft.
+  ["opexInternet","opexVerz","opexSchoon","opexOnderhoud","opexAdmin","opexCFE","opexOverig"].forEach(k=>{ t.state.financials.opexStatus[k]="nul"; });
   Object.assign(t.state.marketing,{confirmed:"yes",avgPrice:100,occMid:40,occLow:20,occHigh:60,shareAirbnb:100,shareBooking:0,shareDirect:0,feeAirbnb:10,blockDays:0});
   Object.assign(t.state.tax,{omzetBron:"mid",regime:"micro",omzetVorig:10000,householdScope:"yes",socialMode:"patrimoine"});
   // Stap 1, 2 en 6 zijn bevestigd: een volledig profiel heeft geen open punten (dossierPunten telt onbevestigde stappen mee).

@@ -67,13 +67,17 @@ function profielen(){
   }
   return lijst;
 }
+// V22 (waarheidsgetrouwe statussen): een kostenpost zonder eigen keuze blijft ook na bevestiging Dat weet ik nog niet (voorheen werd hij stil Werkelijk nul), en Exploitatiedagen is een afgeleide waarde (geen Door gebruiker bevestigd meer).
+// Dat verandert alleen labels, de onvolledig-melding en de besluitregels, nooit een bedrag. Daarom draait deze test twee keer: OUD_GEDRAG=true zet dezelfde situatie in de oude betekenis neer (een post met status ingevuld maar zonder bedrag is een eigen keuze Werkelijk nul; dagen telt als bevestigd)
+// en moet dan byte-identiek aan de ongewijzigde momentopname zijn; in de nieuwe betekenis moeten alle bedragen en de fiscale poort byte-identiek zijn aan de oude betekenis (tax, social, marketing, cashflow, revenue en gate).
+let OUD_GEDRAG=false;
 function pas(t,p){
   t.applyInput("context","soort",p.soort);if(p.soort==="meuble")t.applyInput("context","classificatie",p.klas);
   const s=t.state;
   Object.assign(s.context,{residentie:p.residentie,sociaal:p.sociaal,start:p.start,groep8:p.groep8,adres:"test",commune:"test",insee:"12345",confirmedAddress:p.adres?"test":""});
   Object.assign(s.project,{confirmed:"yes",unitCount:p.unitCount,pax:p.pax,kamers:p.kamers,badkamers:p.badkamers,jaarrond:p.jaarrond,eigenGebruik:p.eigenGebruik,zwembad:p.zwembad});
   Object.assign(s.financials,{confirmed:"yes",purchase:p.purchase,purchaseCosts:p.purchaseCosts,reserve:p.reserve,capexRenov:p.capexRenov,capexMeubilair:p.capexMeubilair,capexApp:p.capexApp,capexZwembad:p.capexZwembad,finEigen:p.finEigen,finLening:p.finLening,finRente:p.finRente,finJaren:p.finJaren});
-  p.opex.forEach(([k,v,b,st])=>{s.financials[k]=v;s.financials.opexBasis[k]=b;s.financials.opexStatus[k]=v>0?"ingevuld":st;});
+  p.opex.forEach(([k,v,b,st])=>{s.financials[k]=v;s.financials.opexBasis[k]=b;s.financials.opexStatus[k]=v>0?"ingevuld":(OUD_GEDRAG&&st==="ingevuld"?"nul":st);});
   Object.assign(s.marketing,{confirmed:"yes",avgPrice:p.avgPrice,cleaningPerStay:p.cleaningPerStay,occLow:p.occ[0],occMid:p.occ[1],occHigh:p.occ[2],avgStayNights:p.avgStayNights,blockDays:p.blockDays,shareAirbnb:p.sh[0],shareBooking:p.sh[1],shareDirect:p.sh[2],feeAirbnb:p.fees[0],feeBooking:p.fees[1],feeDirect:p.fees[2]});
   Object.assign(s.tax,{omzetBron:p.omzetBron,omzet:p.omzet,kanaalKosten:p.kanaalKosten,omzetVorig:p.omzetVorig,omzetVorig2:p.omzetVorig2,regime:p.regime,status:p.status,startjaar:p.startjaar,householdScope:p.householdScope,otherIncome:p.otherIncome,socialMode:p.socialMode,
     zfrrOk:p.zfrrOk,zfrrVoorwaarden:p.zfrrVoorwaarden,zfrrConfirmedV2:p.zfrrVoorwaarden==="yes",zfrrDiensten:p.zfrrDiensten,zfrrYear:p.zfrrYear,depPct:p.depPct,worldIncome:p.worldIncome,huurwaardeNacht:p.huurwaardeNacht,btwBasis:p.btwBasis});
@@ -87,7 +91,7 @@ function uitkomst(t){
   return {
     tax:t.taxCompute(),social:t.socialCompute(),marketing:t.marketingCompute(),cashflow:t.cashflowCompute(),revenue:t.revenueCompute(),
     gate:{ok:g.ok,codes:g.reasons.map(x=>x.code)},regime:t.regimeVergelijking(),
-    besluit:t.besluitRegels().map(r=>r.id+"="+(r.id==="btw"&&t.__btwOnbekend&&r.status==="aanname"?"onbekend":r.status))
+    besluit:t.besluitRegels().map(r=>r.id+"="+(r.id==="btw"&&t.__btwOnbekend&&r.status==="aanname"?"onbekend":(r.id==="dagen"&&OUD_GEDRAG?"bevestigd":r.status)))
   };
 }
 const sha=x=>crypto.createHash("sha256").update(x).digest("hex");
@@ -135,7 +139,9 @@ try{
 {
   const fx=JSON.parse(fs.readFileSync(FIXTURE,"utf8"));
   ok(fx.basis==="38ea2a0"&&fx.seed===SEED&&fx.aantal===AANTAL&&fx.profielen.length===AANTAL&&AANTAL>=150,"momentopname hoort bij 38ea2a0 en heeft minstens 150 profielen");
+  OUD_GEDRAG=true;
   const nu=momentopname();
+  OUD_GEDRAG=false;
   const ruw=fs.readFileSync(FIXTURE,"utf8").split("\n").filter(x=>x.startsWith('{"n":')).map(x=>x.replace(/,$/,""));
   ok(ruw.length===AANTAL,"momentopname: één profiel per regel");
   let gelijk=0, indicatiefProfielen=0;
@@ -155,6 +161,16 @@ try{
   });
   ok(gelijk===AANTAL,"alle profielen gelijk in bedragen");
   ok(indicatiefProfielen===5,"vijf profielen met start in 2027 zijn indicatief geworden (alleen de poortreden jaar vervalt, bedragen gelijk), kreeg "+indicatiefProfielen);
+  // Nieuwe betekenis (V22): alle bedragen en de fiscale poort zijn byte-identiek aan de oude betekenis; alleen regimevergelijking (onvolledig-tekst) en besluitregels (kosten, dagen) mogen anders zijn.
+  const nieuw=momentopname();
+  let alleenLabels=0;
+  nieuw.forEach((s,i)=>{
+    const a=JSON.parse(s),b=JSON.parse(nu[i]);
+    ["tax","social","marketing","cashflow","revenue","gate"].forEach(k=>ok(a.hash[k]===b.hash[k],"V22: profiel "+i+": "+k+" ongewijzigd door de statuswijziging"));
+    ok(JSON.stringify(a.kern)===JSON.stringify(b.kern),"V22: profiel "+i+": kern ongewijzigd");
+    if(s!==nu[i]) alleenLabels++;
+  });
+  ok(alleenLabels>0,"V22: de statuswijziging is zichtbaar in regime of besluit (labels), bedragen niet");
   // Dekking: de profielen bevatten open en dichte poorten en alle drie de activiteiten.
   const poorten=ruw.map(x=>JSON.parse(x).kern.poort);
   ok(poorten.filter(x=>x==="open").length>=20&&poorten.filter(x=>x!=="open").length>=20,"momentopname bevat open en dichte fiscale poorten: "+poorten.filter(x=>x==="open").length+" open");

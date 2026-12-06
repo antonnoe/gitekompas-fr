@@ -37,6 +37,8 @@ const volledig=(t,o={})=>{
   Object.assign(t.state.context,{residentie:res,sociaal:"fr",start:"2024-12",adres:"test",confirmedAddress:"test",commune:"test",insee:"12345"});
   Object.assign(t.state.project,{confirmed:"yes",eigenGebruik:0,unitCount:units});
   Object.assign(t.state.financials,{confirmed:"yes",opexEnergie:1000});
+  // V22: een lege kostenpost blijft Dat weet ik nog niet, ook na bevestiging. Dit profiel zet elke andere post bewust op Werkelijk nul (eigen keuze), zodat het een volledig profiel zonder open punten blijft.
+  if(!o.zonderPostKeuze) ["opexInternet","opexVerz","opexSchoon","opexOnderhoud","opexAdmin","opexCFE","opexOverig"].forEach(k=>{ t.state.financials.opexStatus[k]="nul"; });
   Object.assign(t.state.marketing,{confirmed:"yes",avgPrice:100,occMid:40,occLow:20,occHigh:60,shareAirbnb:100,shareBooking:0,shareDirect:0,feeAirbnb:10,blockDays:0});
   Object.assign(t.state.tax,{omzetBron:"mid",regime,omzetVorig:10000,householdScope:"yes",socialMode:"patrimoine",startjaar:"nee",btwBasis:"excl"});
 };
@@ -164,18 +166,25 @@ zetJaar(2026);
   t.zetOpexBasis("opexEnergie","dubbel");t.zetOpexBasis("__proto__","totaal");ok(t.opexBasisVan("opexEnergie")==="per_eenheid","ongeldige basis genegeerd");
 }
 {
-  const {t}=boot();volledig(t);t.renderAll();
-  ok(t.opexOnbekend().length===0&&t.opexOnvolledigTekst()==="","na bevestiging van Stap 4 zijn niet gekozen nullen Werkelijk nul: geen onvolledig-melding (gedrag gelijk aan voorheen)");
-  ok(t.opexStatusVan("opexEnergie")==="ingevuld"&&t.opexStatusVan("opexAdmin")==="nul","status volgt het bedrag; een 0 na bevestiging is nul");
+  const {t}=boot();volledig(t,{zonderPostKeuze:true});t.renderAll();
+  // V22 (waarheidsgetrouwe statussen): een post zonder eigen keuze wordt na bevestiging NIET meer stil Werkelijk nul. De test hierboven verwachtte dat oude gedrag; nu blijft de onvolledig-melding staan tot de gebruiker per post kiest.
+  ok(t.opexOnbekend().length>0&&t.opexOnvolledigTekst()!=="","na bevestiging van Stap 4 blijven niet gekozen posten Dat weet ik nog niet: onvolledig-melding blijft (V22)");
+  ok(t.opexStatusVan("opexEnergie")==="ingevuld"&&t.opexStatusVan("opexAdmin")==="onbekend","status volgt het bedrag; een lege post blijft onbekend, ook na bevestiging");
+  // Alleen een eigen keuze maakt er Werkelijk nul van (op een eigen instantie, zodat de rest van dit blok ongewijzigd blijft).
+  { const b=boot();volledig(b.t,{zonderPostKeuze:true});b.t.opexOnbekend().forEach(k=>b.t.zetOpexStatus(k,"nul"));b.t.state.financials.confirmed="yes";b.t.renderAll();
+    ok(b.t.opexOnbekend().length===0&&b.t.opexOnvolledigTekst()==="","na een eigen keuze Werkelijk nul per post: geen onvolledig-melding");
+    ok(b.t.opexStatusVan("opexAdmin")==="nul","expliciet gekozen nul is Werkelijk nul"); }
   t.zetOpexStatus("opexAdmin","onbekend");t.renderAll();
   ok(t.opexOnbekend().includes("opexAdmin")&&t.state.financials.confirmed==="no","Dat weet ik nog niet: onbekend, Stap 4 moet opnieuw bevestigd");
-  t.state.financials.confirmed="yes";ok(t.opexOnbekend().join()==="opexAdmin","na opnieuw bevestigen is alleen de bewust onbekende post onbekend");
+  t.state.financials.confirmed="yes";ok(t.opexOnbekend().includes("opexAdmin"),"na opnieuw bevestigen blijft de bewust onbekende post onbekend (V22: de andere lege posten ook, tot de gebruiker kiest)");
   has(t.opexOnvolledigTekst(),"Accountant/administratie","onvolledig-tekst noemt de post");has(t.opexOnvolledigTekst(),"ondergrens","en zegt dat het een ondergrens is");
   has(strip(t.el("opexSummary").innerHTML),"onvolledig","Stap 4 toont onvolledig");
   t.state.financials.confirmed="yes";t.renderAll();
   has(strip(t.el("taxResult").innerHTML),"Onvolledig","Stap 6 toont onvolledig bij een onbekende post");
   has(strip(sec(t.el("report").innerHTML,"reportFin")),"onvolledig","rapport toont onvolledig");
   // Onbekend telt als 0, maar is niet stil: bedragen gelijk aan nvt en nul.
+  // V22: de overige lege posten krijgen hier een eigen keuze Werkelijk nul (voorheen deed de bevestiging dat stilzwijgend), zodat alleen opexAdmin onbekend is.
+  t.opexOnbekend().filter(k=>k!=="opexAdmin").forEach(k=>t.zetOpexStatus(k,"nul"));t.state.financials.confirmed="yes";
   const som=()=>JSON.stringify([t.taxCompute().chosenBase,t.taxCompute().opex,t.sumOpexJaar()]);
   const metOnbekend=som();
   t.zetOpexStatus("opexAdmin","nvt");t.state.financials.confirmed="yes";t.renderAll();
@@ -185,7 +194,7 @@ zetJaar(2026);
   // Bedrag typen en wissen.
   t.applyInput("financials","opexAdmin",400);ok(t.opexStatusVan("opexAdmin")==="ingevuld"&&t.state.financials.opexStatus.opexAdmin==="ingevuld","een bedrag boven 0 is ingevuld");
   t.applyInput("financials","opexAdmin",0);ok(t.opexStatusVan("opexAdmin")==="onbekend","het bedrag weer wissen geeft Dat weet ik nog niet (we weten niet waarom)");
-  t.state.financials.confirmed="no";ok(t.opexOnbekend().length===7,"zonder bevestiging zijn alle lege posten onbekend");
+  t.state.financials.confirmed="no";ok(t.opexOnbekend().join()==="opexAdmin","bevestiging maakt voor de status niets uit: alleen de post zonder eigen keuze is onbekend (V22)");
   // Status kiezen zet het bedrag op 0.
   t.applyInput("financials","opexVerz",250);t.zetOpexStatus("opexVerz","nvt");ok(t.state.financials.opexVerz===0&&t.opexStatusVan("opexVerz")==="nvt","status Niet van toepassing zet het bedrag op 0");
   // Opslaan en laden.

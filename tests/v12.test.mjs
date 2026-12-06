@@ -33,6 +33,8 @@ const volledig=(t,o={})=>{
   Object.assign(t.state.context,{residentie:"fr",sociaal:"fr",start,adres:"test",confirmedAddress:"test",commune:"test",insee:"12345"});
   Object.assign(t.state.project,{confirmed:"yes",eigenGebruik:0,unitCount:1});
   Object.assign(t.state.financials,{confirmed:"yes",opexEnergie:1000});
+  // V22: een lege kostenpost blijft Dat weet ik nog niet, ook na bevestiging. Dit profiel zet elke andere post bewust op Werkelijk nul (eigen keuze), zodat het een volledig profiel zonder open punten blijft.
+  ["opexInternet","opexVerz","opexSchoon","opexOnderhoud","opexAdmin","opexCFE","opexOverig"].forEach(k=>{ t.state.financials.opexStatus[k]="nul"; });
   Object.assign(t.state.marketing,{confirmed:"yes",avgPrice:100,occMid:40,occLow:20,occHigh:60,shareAirbnb:100,shareBooking:0,shareDirect:0,feeAirbnb:10,blockDays:0});
   Object.assign(t.state.tax,{omzetBron:"mid",regime,omzetVorig:10000,householdScope:"yes",socialMode:"patrimoine",startjaar:"nee",btwBasis:"excl"});
 };
@@ -195,10 +197,10 @@ zetJaar(2026);
   const alles=Object.values({a:mt.el("taxResult")?.innerHTML,b:mt.el("report")?.innerHTML,c:mt.el("taxBox")?.innerHTML}).join("");
   ok(!/\b\d+\.\d{2}%/.test(alles),"geen decimale punt bij procenten in de fiscale tekst");
   ok(!/\bUw\b|\buw\b/.test(html.match(/function minTaxUitleg[\s\S]*?minTaxBeperkingen\(\)/)[0]),"minimumheffingstekst: geen Uw");
-  // 7d. Afgeleide exploitatiedagen zijn geen feit.
+  // 7d. Afgeleide exploitatiedagen zijn geen feit en ook niet Door gebruiker bevestigd (V22): het is een berekening uit een voorgenomen start, dus Aanname.
   const d=boot();volledig(d.t,{start:"2026-09"});d.t.state.tax.startjaar="start";d.t.renderAll();
   const dg=d.t.besluitRegels().find(x=>x.id==="dagen");
-  ok(dg&&dg.status==="bevestigd"&&/afgeleid uit je/.test(dg.uitkomst)&&!/Rekenregel/.test(dg.bronnen[0].t),"dagen: Door gebruiker bevestigd, afgeleid uit eigen invoer");
+  ok(dg&&dg.status==="aanname"&&/afgeleid uit je/.test(dg.uitkomst)&&!/Rekenregel/.test(dg.bronnen[0].t),"dagen: Aanname (afgeleid uit een voorgenomen start), geen Door gebruiker bevestigd");
   ok(d.t.besluitRegels().filter(x=>x.status==="feit").every(x=>x.id==="locatie"),"alleen de locatie is Feitelijk vastgesteld");
   // 7e. Rapportlabel bij proratie.
   ok(html.includes('"Omzet (exploitatiedagen)":"Omzet (jaar)"'),"rapport: label Omzet (exploitatiedagen) bij proratie");

@@ -1768,7 +1768,9 @@
     // antw: alleen de antwoorden van de controlelijsten (HULP_LIJSTEN); antwoorden van keuzehulpen bij één veld blijven in het geheugen (hulpWerk). eerder: korte notitie bij een veld na een eerder, niet overgenomen hulpresultaat.
     hulp: { antw:{}, status:{}, notitie:{}, eerder:{}, modus:"auto" },
     // Stapbevestiging: een ISO-datum per stap die geen eigen vlag heeft (1, 2 en 6). Stap 3, 4 en 5 gebruiken de bestaande vlaggen project, financials en marketing .confirmed.
-    stappen: { bevestigd: {1:"",2:"",6:""} }
+    stappen: { bevestigd: {1:"",2:"",6:""} },
+    // Herkomst per veld: true als de gebruiker het veld zelf heeft ingevuld of gewijzigd (pad naar true). Een veld zonder herkomst is een standaardwaarde (of komt uit een eerdere opslag zonder herkomst) en blijft Aanname, ook na het bevestigen van de stap.
+    herkomst: {}
   };
 
   // --- DOM helpers ---
@@ -2048,7 +2050,7 @@
     return {k:"nog",ico:"○",t:begonnen?"bezig, nog niet bevestigd":"nog niet begonnen"};
   }
   // --- Dit hebben we gedaan: per stap een samenvatting van de antwoorden, per vraag met statuslabel ---
-  // De statuslabels komen uit besluitRegels() (rijen met id) en besluitStatusVeld(); er is geen tweede statusberekening. Velden zonder eigen status (getallen, keuzes zonder statusveld) zijn Door gebruiker bevestigd zodra de stap bevestigd is, anders Aanname, en Nog onbekend als er niets is ingevuld.
+  // De statuslabels komen uit besluitRegels() (rijen met id) en besluitStatusVeld(); er is geen tweede statusberekening. Velden zonder eigen status (getallen, keuzes zonder statusveld) volgen de herkomst: zelf ingevuld is Door gebruiker bevestigd (ook na bevestigen van de stap, niet daardoor), een standaardwaarde is Aanname, leeg is Nog onbekend; afgeleide waarden hebben geen gebruikersstatus.
   const maandNl = m=>/^\d{4}-(0[1-9]|1[0-2])$/.test(m) ? MAANDEN[Number(m.slice(5))-1]+" "+m.slice(0,4) : "";
   const jaNee = v=>v==="yes"?"Ja":"Nee";
   const aantal = (x,een,meer)=>x+" "+(x===1?een:meer);
@@ -2058,60 +2060,61 @@
     "1c":()=>{
       const t=state.tax, r=[
         {naam:"Jaaromzet omvat alle verhuurontvangsten van het huishouden",tekst:besluitWaarde("tax.householdScope"),pad:"tax.householdScope"},
-        {naam:"Overige beroepsinkomsten van het huishouden",tekst:t.otherIncome===null?"Nog niet ingevuld":fmtEUR(t.otherIncome),leeg:t.otherIncome===null}];
-      if(state.context.residentie==="non"){ const w=Number(t.worldIncome)>0; r.push({naam:"Wereldinkomen (totaal, inclusief deze Franse verhuurinkomsten)",tekst:w?fmtEUR(t.worldIncome):"Niet ingevuld; de tool rekent zonder gemiddeld tarief (taux moyen) over je wereldinkomen",leeg:!w}); }
+        {naam:"Overige beroepsinkomsten van het huishouden",tekst:t.otherIncome===null?"Nog niet ingevuld":fmtEUR(t.otherIncome),leeg:t.otherIncome===null,velden:["tax.otherIncome"]}];
+      if(state.context.residentie==="non"){ const w=Number(t.worldIncome)>0; r.push({naam:"Wereldinkomen (totaal, inclusief deze Franse verhuurinkomsten)",tekst:w?fmtEUR(t.worldIncome):"Niet ingevuld; de tool rekent zonder gemiddeld tarief (taux moyen) over je wereldinkomen",leeg:!w,velden:["tax.worldIncome"]}); }
       return r;
     },
-    "2b":()=>[{naam:"Groepsverhuur (8 personen of meer)",tekst:jaNee(state.context.groep8)}],
+    "2b":()=>[{naam:"Groepsverhuur (8 personen of meer)",tekst:jaNee(state.context.groep8),velden:["context.groep8"]}],
     "2d":()=>{
       const c=state.context;
-      return [{naam:"Start van de exploitatie",tekst:c.start?maandNl(c.start):"Nog niet ingevuld",leeg:!c.start},
-        {naam:"Is dit het startjaar van de verhuur?",tekst:label("startjaar",state.tax.startjaar)}];
+      return [{naam:"Start van de exploitatie",tekst:c.start?maandNl(c.start)+(startIsPlan()?" (voorgenomen)":""):"Nog niet ingevuld",status:startStatus()},
+        {naam:"Is dit het startjaar van de verhuur?",tekst:label("startjaar",state.tax.startjaar),velden:["tax.startjaar"]}];
     },
     "3a":()=>{
       const p=state.project;
-      return [{naam:"Capaciteit",tekst:aantal(p.unitCount,"verhuureenheid","verhuureenheden")+", "+aantal(p.pax,"persoon","personen")+", "+aantal(p.kamers,"kamer","kamers")+", "+aantal(p.badkamers,"badkamer","badkamers")+"; "+label("jaarrond",p.jaarrond).toLowerCase()}];
+      return [{naam:"Capaciteit",tekst:aantal(p.unitCount,"verhuureenheid","verhuureenheden")+", "+aantal(p.pax,"persoon","personen")+", "+aantal(p.kamers,"kamer","kamers")+", "+aantal(p.badkamers,"badkamer","badkamers")+"; "+label("jaarrond",p.jaarrond).toLowerCase(),velden:["project.unitCount","project.pax","project.kamers","project.badkamers","project.jaarrond"]}];
     },
     "3b":()=>{
       const p=state.project, h=state.tax.huurwaardeNacht, std=huurwaardeStd();
-      return [{naam:"Eigen gebruik",tekst:pct(p.eigenGebruik)+" van de nachten"+(Number(p.eigenGebruik)===STAND0.project.eigenGebruik?" (standaardwaarde van de tool)":""),status:Number(p.eigenGebruik)===STAND0.project.eigenGebruik?"aanname":undefined},
-        {naam:"Huurwaarde per nacht bij eigen gebruik (LMNP, BOI-BIC-CHAMP-40-20 § 59)",tekst:std?"Niet ingevuld; de tool rekent met de gemiddelde nachtprijs ("+fmtEUR(huurwaardePerNacht())+"). BOFiP schrijft geen waarderingsmethode voor en de gemiddelde nachtprijs is eerder een bovengrens; vul zelf de huurwaarde in de periode van eigen gebruik in":(h===null?"Niet ingevuld":fmtEUR(h)),leeg:h===null&&!std,status:std?"aanname":undefined}];
+      return [{naam:"Eigen gebruik",tekst:pct(p.eigenGebruik)+" van de nachten"+(!isZelf("project.eigenGebruik")&&Number(p.eigenGebruik)===STAND0.project.eigenGebruik?" (standaardwaarde van de tool)":""),velden:["project.eigenGebruik"]},
+        {naam:"Huurwaarde per nacht bij eigen gebruik (LMNP, BOI-BIC-CHAMP-40-20 § 59)",tekst:std?"Niet ingevuld; de tool rekent met de gemiddelde nachtprijs ("+fmtEUR(huurwaardePerNacht())+"). BOFiP schrijft geen waarderingsmethode voor en de gemiddelde nachtprijs is eerder een bovengrens; vul zelf de huurwaarde in de periode van eigen gebruik in":(h===null?"Niet ingevuld":fmtEUR(h)),leeg:h===null&&!std,velden:["tax.huurwaardeNacht"],status:std?"aanname":undefined}];
     },
     "3c":()=>{
       const p=state.project;
-      return [{naam:"Kenmerken",tekst:"zwembad: "+jaNee(p.zwembad).toLowerCase()+"; laadpunt: "+jaNee(p.ev).toLowerCase()+"; toegankelijk: "+jaNee(p.toeg).toLowerCase()+"; huisdieren: "+jaNee(p.huisdieren).toLowerCase()},
-        {naam:"Notitie over de positionering",tekst:p.strategieNote?"Ingevuld":"Geen notitie",leeg:false}];
+      return [{naam:"Kenmerken",tekst:"zwembad: "+jaNee(p.zwembad).toLowerCase()+"; laadpunt: "+jaNee(p.ev).toLowerCase()+"; toegankelijk: "+jaNee(p.toeg).toLowerCase()+"; huisdieren: "+jaNee(p.huisdieren).toLowerCase(),velden:["project.zwembad","project.ev","project.toeg","project.huisdieren"]},
+        {naam:"Notitie over de positionering",tekst:p.strategieNote?"Ingevuld":"Geen notitie",status:p.strategieNote?"bevestigd":"nvt"}];
     },
-    "4a":()=>{ const b=budgetCompute(); return [{naam:"Totale startbegroting",tekst:fmtEUR(b.total)+" (koopprijs "+fmtEUR(state.financials.purchase)+")"}]; },
-    "4b":()=>[{naam:"Jaarlijkse kosten voor alle eenheden samen",tekst:fmtEUR(sumOpexJaar())}],
+    "4a":()=>{ const b=budgetCompute(); return [{naam:"Totale startbegroting",tekst:fmtEUR(b.total)+" (koopprijs "+fmtEUR(state.financials.purchase)+")",afgeleid:["purchase","purchaseCosts","reserve","capexRenov","capexMeubilair","capexApp","capexZwembad"].map(k=>"financials."+k)}]; },
+    "4b":()=>[{naam:"Jaarlijkse kosten voor alle eenheden samen",tekst:fmtEUR(sumOpexJaar())+(opexOnbekend().length?" (onvolledig: ondergrens)":""),status:opexOnbekend().length?"aanname":(OPEX_SLEUTELS.every(k=>opexStatusVan(k)==="nvt"||isZelf("financials."+k))?"feit":"aanname")}],
     "4c":()=>{
       const f=state.financials;
-      return [{naam:"Financiering",tekst:"eigen middelen "+fmtEUR(f.finEigen)+(f.finLening>0?"; lening "+fmtEUR(f.finLening)+" tegen "+pct(f.finRente)+" over "+f.finJaren+" jaar":"; geen lening")}];
+      return [{naam:"Financiering",tekst:"eigen middelen "+fmtEUR(f.finEigen)+(f.finLening>0?"; lening "+fmtEUR(f.finLening)+" tegen "+pct(f.finRente)+" over "+f.finJaren+" jaar":"; geen lening"),velden:["financials.finEigen","financials.finLening"].concat(f.finLening>0?["financials.finRente","financials.finJaren"]:[])}];
     },
     "5a":()=>{
       const m=state.marketing;
-      return [{naam:"Gemiddelde prijs per nacht",tekst:fmtEUR(m.avgPrice)+" ("+(statusVan("tax.btwBasis")==="onbekend"?"prijsbasis nog onbekend":label("btwBasis",state.tax.btwBasis).toLowerCase())+")"},
-        {naam:"Bezetting (conservatief, realistisch, optimistisch)",tekst:m.occLow+", "+m.occMid+" en "+m.occHigh+" procent"}];
+      return [{naam:"Gemiddelde prijs per nacht",tekst:fmtEUR(m.avgPrice)+" ("+(statusVan("tax.btwBasis")==="onbekend"?"prijsbasis nog onbekend":label("btwBasis",state.tax.btwBasis).toLowerCase())+")",velden:["marketing.avgPrice"]},
+        {naam:"Bezetting (conservatief, realistisch, optimistisch)",tekst:m.occLow+", "+m.occMid+" en "+m.occHigh+" procent",velden:["marketing.occLow","marketing.occMid","marketing.occHigh"]}];
     },
     "5b":()=>{
       const m=state.marketing;
-      return [{naam:"Kanalen",tekst:"Airbnb "+pct(m.shareAirbnb)+", Booking "+pct(m.shareBooking)+", direct "+pct(m.shareDirect)}];
+      return [{naam:"Kanalen",tekst:"Airbnb "+pct(m.shareAirbnb)+", Booking "+pct(m.shareBooking)+", direct "+pct(m.shareDirect),velden:["shareAirbnb","feeAirbnb","shareBooking","feeBooking","shareDirect","feeDirect"].map(k=>"marketing."+k)}];
     },
     "5c":()=>{
       const t=state.tax, rev=revenueCompute();
-      return [{naam:"Omzet voor de berekening",tekst:t.omzetBron?rev.label+(revenueReady()?": "+fmtEUR(rev.gross)+" per jaar":""):"Nog niet gekozen",leeg:!t.omzetBron}];
+      return [{naam:"Omzet voor de berekening",tekst:t.omzetBron?rev.label+(revenueReady()?": "+fmtEUR(rev.gross)+" per jaar":""):"Nog niet gekozen",leeg:!t.omzetBron,afgeleid:(t.omzetBron==="manual"?["tax.omzet"]:["marketing.avgPrice","marketing.shareAirbnb","marketing.shareBooking","marketing.shareDirect"].concat(["marketing."+({low:"occLow",high:"occHigh"}[t.omzetBron]||"occMid")]))}];
     }
   };
   // De gegevens van "Dit hebben we gedaan" per stap: open beslissingen, poortredenen en per vraag de regels met status. Het scherm (stapSamenHtml) en het dossier lezen precies deze functie.
   function stapSamenData(n,ctx){
     ctx=ctx||stapCtx();
-    const gen=(leeg)=>leeg?"onbekend":(stapBevestigd(n)?"bevestigd":"aanname");
+    // Status van een extra regel: een eigen status wint, dan het statusveld; een regel met velden volgt de herkomst (zelf ingevuld of standaardwaarde, nooit door het bevestigen van de stap); een afgeleide regel krijgt nooit een gebruikersstatus.
+    const gen=(x)=>x.status?x.status:x.pad?besluitStatusVeld(x.pad):x.afgeleid?(x.leeg?"onbekend":afgeleidStatus(x.afgeleid)):x.velden?veldenStatus(x.velden,!!x.leeg):(x.leeg?"onbekend":"aanname");
     const open=ctx.open.filter(r=>stapVanRij(r)===n), gate=ctx.gate.reasons.filter(r=>gateStapVan(r.code)===n);
     const vragen=[];
     STAPPEN[n].vragen.forEach(q=>{
       const regels=(q.rijen||[]).map(id=>ctx.regels.find(r=>r.id===id)).filter(Boolean).map(r=>({naam:r.naam,tekst:r.uitkomst.replace(/\.$/,""),code:r.status,kop:q.kop}));
       const f=Object.hasOwn(SAMEN_EXTRA,n+q.letter)?SAMEN_EXTRA[n+q.letter]():[];
-      f.forEach(x=>regels.push({naam:x.naam,tekst:x.tekst,code:x.status?x.status:x.pad?besluitStatusVeld(x.pad):gen(!!x.leeg),kop:q.kop}));
+      f.forEach(x=>regels.push({naam:x.naam,tekst:x.tekst,code:gen(x),kop:q.kop}));
       if(regels.length) vragen.push({letter:q.letter,kop:q.kop,regels});
     });
     return {open,gate,vragen};
@@ -2341,6 +2344,16 @@
     return Object.hasOwn(STATUS,code) ? `<span class="status s-${code}">${escapeHtml(STATUS[code])}</span>` : "";
   }
   function statusBadge(pad){ return statusBadgeCode(statusVan(pad)); }
+  // Herkomst: alleen wat de gebruiker zelf invult of wijzigt kan Door gebruiker bevestigd heten. Bevestigen van een stap verandert de herkomst niet.
+  function isZelf(pad){ return Object.hasOwn(state.herkomst,pad)&&state.herkomst[pad]===true; }
+  function zetZelf(pad){ if(typeof pad==="string"&&pad.indexOf(".")>0&&!/\.confirmed$/.test(pad)) state.herkomst[pad]=true; }
+  // Status van een of meer ingevoerde velden: leeg is Nog onbekend, alles zelf ingevuld is Door gebruiker bevestigd, anders (standaardwaarde) Aanname.
+  function veldenStatus(pads,leeg){ return leeg?"onbekend":(pads.every(isZelf)?"bevestigd":"aanname"); }
+  // Een berekende of afgeleide waarde krijgt nooit een gebruikersstatus: Feitelijk vastgesteld als alle invoer waaruit ze volgt door de gebruiker zelf is ingevuld, anders Aanname.
+  function afgeleidStatus(pads){ return pads.every(isZelf)?"feit":"aanname"; }
+  // Een startmaand in de toekomst is een plan (Voorgenomen); een startmaand die al is aangebroken en zelf is ingevuld is bevestigd.
+  function startIsPlan(){ const s=state.context.start; return !!s&&s>nowISO().slice(0,7); }
+  function startStatus(){ const s=state.context.start; if(!s) return "onbekend"; return startIsPlan()?"voorgenomen":(isZelf("context.start")?"bevestigd":"aanname"); }
   // Tijdelijk een scenario doorrekenen: patch = {wortel:{sleutel:waarde}}. Herstelt altijd (ook bij een fout); roept nooit save() aan.
   function runAs(patch,fn){
     const bewaard=[];
@@ -2356,10 +2369,12 @@
     const [root, key] = path.split(".");
     VELD_PAD[id]=path;
     el.addEventListener("input", ()=>{
+      zetZelf(path);
       applyInput(root,key,parser(el.value));
       renderAll();
     });
     el.addEventListener("change", ()=>{
+      zetZelf(path);
       applyInput(root,key,parser(el.value));
       renderAll();
     });
@@ -2413,6 +2428,7 @@
     $("opexSt-"+k).addEventListener("change",()=>{
       const v=$("opexSt-"+k).value;
       if(v==="ingevuld"&&!(Number(state.financials[k])>0)){ try{ $(k).focus(); }catch(e){} renderAll(); return; }
+      if(v==="nul"||v==="nvt") zetZelf("financials."+k);
       zetOpexStatus(k,v); renderAll();
     });
     $("opexBs-"+k).addEventListener("change",()=>{ zetOpexBasis(k,$("opexBs-"+k).value); renderAll(); });
@@ -2436,7 +2452,7 @@
   $("btwBasis").addEventListener("change",()=>{
     const v=$("btwBasis").value;
     if(v==="onbekend"){ const was=stapWas(); zetStatus("tax.btwBasis","onbekend"); stapNaWijziging("tax.btwBasis",was); }
-    else if(ENUMS.tax.btwBasis.includes(v)){ applyInput("tax","btwBasis",v); zetStatus("tax.btwBasis","bevestigd"); }
+    else if(ENUMS.tax.btwBasis.includes(v)){ zetZelf("tax.btwBasis"); applyInput("tax","btwBasis",v); zetStatus("tax.btwBasis","bevestigd"); }
     renderAll();
   });
   bind("prijsBron","marketing.prijsBron");
@@ -2567,6 +2583,7 @@
       const oudeAntw=laadHulp(s.hulp);
       laadOpexKeuzes(s.financials);
       laadStappen(s.stappen);
+      laadHerkomst(s.herkomst);
       migreerNaarV3(s.schema);
       if(s.schema!==SCHEMA){ if(s.schema===2) v2Notice=true; else if(s.schema!==3) migratedNotice=true; }
       if(!state.tax.zfrrConfirmedV2) state.tax.zfrrVoorwaarden="unknown";
@@ -2575,6 +2592,12 @@
       migreerHulpAntwoorden(oudeAntw);
       zfrrAfwijkingControle();
     }catch(e){}
+  }
+  // Herkomst per veld: alleen bekende veldpaden met de waarde true (onbekende sleutels, ook __proto__, worden genegeerd). Een opslag zonder herkomst (eerdere versie) geeft geen herkomst: die waarden blijven standaard en dus Aanname, tot de gebruiker het veld zelf opnieuw invult. Er wordt nooit een waarde herschreven.
+  function laadHerkomst(h){
+    if(!h||typeof h!=="object"||Array.isArray(h)) return;
+    const toegestaan=new Set(Object.values(VELD_PAD).filter(p=>p!=="context.adres"&&!/\.confirmed$/.test(p)));
+    Object.keys(h).forEach(k=>{ if(Object.hasOwn(h,k)&&h[k]===true&&toegestaan.has(k)) state.herkomst[k]=true; });
   }
   // Stapbevestigingen: alleen stap 1, 2 en 6, alleen een ISO-datum (onbekende sleutels, ook __proto__, worden genegeerd).
   function laadStappen(st){
@@ -2725,6 +2748,8 @@
     if(t.omzetBron==="manual") return Number.isFinite(t.omzet)&&t.omzet>=0&&Number.isFinite(t.kanaalKosten)&&t.kanaalKosten>=0&&t.kanaalKosten<=t.omzet;
     return ["low","mid","high"].includes(t.omzetBron)&&marketingReady()&&hasTab2();
   }
+  // Voortgang van de invoer: nooit 100 zolang er open punten zijn (dezelfde punten als puntenZin).
+  function voortgang(ctx){ const q=qualityScore(); return q>=100&&dossierPunten(ctx).length>0?99:q; }
   function qualityScore(){
     return (hasTab1()?30:0)+(hasLocation()?15:0)+(hasTab2()?15:0)+(hasTab3()?20:0)+(revenueReady()?15:0)+(marketingReady()?5:0);
   }
@@ -2774,13 +2799,14 @@
 
   // --- Calculations ---
   // Kostenchecklist: elke post heeft een status (onbekend, niet van toepassing, werkelijk nul, ingevuld) en een basis (totaal of per eenheid).
-  // Een bedrag boven 0 is altijd "ingevuld". Zonder keuze geldt een 0 na bevestiging van stap 4 als werkelijk nul, anders als onbekend.
+  // Een bedrag boven 0 is altijd "ingevuld". Zonder eigen keuze is een post onbekend, ook na bevestiging van stap 4 (nooit stil werkelijk nul).
   const OPEX_LABEL = {opexEnergie:"Energie/water",opexInternet:"Internet/telefoon",opexVerz:"Verzekeringen",opexSchoon:"Schoonmaak/linnen",opexOnderhoud:"Onderhoud/kleine reparaties",opexAdmin:"Accountant/administratie",opexCFE:"CFE",opexOverig:"Overig"};
   function opexStatusVan(k){
     if(Number(state.financials[k])>0) return "ingevuld";
     const st=state.financials.opexStatus[k];
     if(st==="nvt"||st==="nul"||st==="onbekend") return st;
-    return state.financials.confirmed==="yes" ? "nul" : "onbekend";
+    // Een lege post blijft Dat weet ik nog niet, ook na het bevestigen van stap 4: alleen een eigen keuze (Werkelijk nul, Niet van toepassing of een bedrag) maakt er iets anders van. Het bedrag in de berekening blijft € 0; de waarschuwing Onvolledig blijft staan.
+    return "onbekend";
   }
   function opexBasisVan(k){ return state.financials.opexBasis[k]==="per_eenheid" ? "per_eenheid" : "totaal"; }
   // Het enige punt waar per eenheid met het aantal eenheden wordt vermenigvuldigd.
@@ -3387,6 +3413,7 @@
     const metrics=[["Brutojaaromzet"+sj,revenueReady()?cf.gross:null],["Jaarlijkse bedrijfskosten incl. kanalen"+sj,ready?cf.opex+cf.fees:null],["Financieringslast (jaar)",hasTab3()?cf.debt:null],["Cashflow vóór heffingen",ready?cf.cash:null]];
     $("dashMetrics").innerHTML=metrics.map(([k,v])=>'<div class="dash-metric"><span>'+escapeHtml(k)+'</span><strong'+(v!==null&&v<0?' class="dash-negative"':'')+'>'+(v===null?'Nog open':fmtEUR(v))+'</strong></div>').join("");
     const n=[];
+    { const ov=opexOnvolledigTekst(); if(ov) n.push(ov); }
     if(ready)n.push("Omzetbron: "+revenueCompute().label+".");
     if(sc.amount!==null){ n.push("Na berekende sociale heffing, vóór inkomstenbelasting en overige heffingen: "+fmtEUR(cf.cash-sc.amount)+"."); }
     if(be)n.push("Indicatieve break-evenbezetting vóór heffingen: "+be.occ.toFixed(1).replace(".",",")+"%"+(be.possible?".":", niet haalbaar binnen de beschikbare nachten."));
@@ -3661,7 +3688,8 @@
     const nat=statusVoorWaarde(pad,v);
     if(nat==="onbekend"||nat==="voorgenomen") return nat;
     if(opgeslagen&&opgeslagen!=="feit") return opgeslagen;
-    return "aanname";
+    // Zonder opgeslagen status: alleen een waarde die de gebruiker zelf koos is bevestigd (ook als ze gelijk is aan de standaard); een standaardwaarde blijft Aanname.
+    return (nat==="bevestigd"&&isZelf(pad))?"bevestigd":"aanname";
   }
   function besluitCombineer(codes){
     const u=STATUS_VOLGORDE.find(c=>codes.includes(c));
@@ -3702,7 +3730,7 @@
       uitkomst:(kos.length?kos.map(k=>OPEX_LABEL[k]).join(", ")+" staan op Dat weet ik nog niet en tellen als € 0 mee":(hasTab3()?"Alle kostenposten zijn ingevuld, nul of niet van toepassing":"Alle kostenposten hebben een status, maar de kosten zijn nog niet bevestigd"))+(state.tax.startjaar==="start"&&Number(state.financials.opexCFE)>0?". CFE: "+CFE_STARTJAAR.replace(/\.$/,""):""),
       bronnen:[{t:"Eigen invoer in stap 4",d:""}]});
     const dg=proratieDagen();
-    if(dg!==null) rijen.push({id:"dagen",soort:"feit",naam:"Exploitatiedagen in het startjaar",stap:2,mount:"",veldId:"start",status:"bevestigd",uitkomst:dg+" dagen, afgeleid uit je eigen startmaand",bronnen:[{t:"Afgeleid uit je invoer: de startmaand in stap 2",d:nowISO()}]});
+    if(dg!==null) rijen.push({id:"dagen",soort:"feit",naam:"Exploitatiedagen in het startjaar",stap:2,mount:"",veldId:"start",status:(startIsPlan()||!isZelf("context.start"))?"aanname":"feit",uitkomst:dg+" dagen, afgeleid uit je startmaand"+(startIsPlan()?" (een voorgenomen start)":""),bronnen:[{t:"Afgeleid uit je invoer: de startmaand in stap 2",d:nowISO()}]});
     // Prognosejaar na het parameterjaar: de uitkomst is indicatief en telt als open punt (status Aanname, wel open), in dashboard, Open beslissingen en dossier via deze ene bron.
     const ij=indicatiefNu();
     if(ij) rijen.push({id:"indicatief",soort:"indicatief",naam:"Indicatieve berekening: waarden van "+ij.pj+" voor prognosejaar "+ij.ej,stap:6,mount:"",veldId:"",status:"aanname",open:true,uitkomst:"De tool rekent met de laatst vastgestelde waarden ("+ij.pj+"); die voor "+ij.ej+" zijn nog niet vastgesteld",bronnen:[{t:"Fiscale parameters van de tool (Peil)",d:""}]});
@@ -3799,6 +3827,7 @@
     u.doorgifte.forEach(d=>{
       const [r,k]=d.pad.split(".");
       if(!STATUSVELDEN.includes(d.pad)||!state[r]||!Object.hasOwn(state[r],k)) return;
+      zetZelf(d.pad);
       applyInput(r,k,d.waarde);
       let st=statusVoorWaarde(d.pad,d.waarde);
       if(st==="bevestigd"&&(d.onzeker!==undefined?d.onzeker:u.onzeker)) st="aanname";
@@ -4005,6 +4034,7 @@
   ["startConflict","startjaarWarn"].forEach(id=>$(id).addEventListener("click",e=>{
     const b=e&&e.target&&e.target.closest?e.target.closest("[data-startjaar-zet]"):null;
     if(!b||!ENUMS.tax.startjaar.includes(b.dataset.startjaarZet)) return;
+    zetZelf("tax.startjaar");
     applyInput("tax","startjaar",b.dataset.startjaarZet);
     renderAll();
     naarVeld(b.dataset.startjaarFocus);
@@ -4436,7 +4466,7 @@
     const ctx=stapCtx(), regels=ctx.regels, open=ctx.open;
     const tax=taxCompute(), gate=tax.gate, taxOk=gate.ok, mkt=marketingCompute();
     const revOk=revenueReady(), costOk=hasTab3(), mktOk=marketingReady()&&hasTab2();
-    const qs=qualityScore(), dossierStil=dossierPunten(ctx).length===0;
+    const qs=voortgang(ctx), dossierStil=dossierPunten(ctx).length===0;
     const eur=(ok,v)=>ok?fmtEUR(v):"Nog open";
     const fx=v=>taxOk?fmtEUR(v):NV;
     const ind=indicatiefNu(), indSt=ind?"aanname":undefined, indTxt=ind?ind.tekst:"";
@@ -4762,7 +4792,7 @@
 
     items.push({k:"Omzet (stap 5)",v:revenueCompute().label+" · "+fmtEUR(revenueCompute().gross),cls:revenueReady()?"ok":"warn"});
 
-    const q = qualityScore();
+    const q = voortgang();
     $("qualityLabel").textContent = `${q}/100`;
 
     $("sideStatus").innerHTML = `

@@ -74,8 +74,12 @@ zetJaar(2026);
   ok(reg&&reg.code==="onbekend","wereldinkomen 0 of leeg: Nog onbekend, niet Door gebruiker bevestigd ("+(reg&&reg.code)+")");
   ok(!/Door gebruiker bevestigd/.test(t.dossierTekst().split("\n").find(x=>x.includes("Wereldinkomen"))||""),"dossier: wereldinkomen niet bevestigd");
   const b=boot();scenario(b.t,{worldIncome:80000});b.t.renderAll();
-  const r2=b.t.stapSamenData(1).vragen.find(v=>v.letter==="c").regels.find(r=>r.naam.startsWith("Wereldinkomen"));
-  ok(r2.code==="bevestigd","wereldinkomen ingevuld en stap bevestigd: Door gebruiker bevestigd");
+  // V22: een waarde die niet via het veld is ingevuld (geen herkomst) blijft Aanname, ook in een bevestigde stap; zelf ingevuld wordt Door gebruiker bevestigd.
+  const regB=()=>b.t.stapSamenData(1).vragen.find(v=>v.letter==="c").regels.find(r=>r.naam.startsWith("Wereldinkomen"));
+  ok(regB().code==="aanname","wereldinkomen zonder eigen invoer in een bevestigde stap: Aanname (V22)");
+  b.t.state.herkomst["tax.worldIncome"]=true;b.t.renderAll();
+  ok(regB().code==="bevestigd","wereldinkomen zelf ingevuld en stap bevestigd: Door gebruiker bevestigd");
+  const r2=regB();
   ok(t.taxCompute().minTax.amount>0,"de berekening is niet gewijzigd: minimumheffing bestaat nog");
 }
 
@@ -156,11 +160,14 @@ zetJaar(2026);
   has(tx,'data-stap-terug="huurwaardeNacht"',"knop naar het bestaande veld");
   const rg=t.stapSamenData(3).vragen.find(v=>v.letter==="b").regels;
   ok(rg.find(r=>r.naam.startsWith("Huurwaarde")).code==="aanname","samenvatting stap 3: huurwaarde Aanname");
-  ok(rg.find(r=>r.naam==="Eigen gebruik").code==="bevestigd","eigen gebruik zelf ingevuld (20, niet de standaard 10): Door gebruiker bevestigd");
-  t.state.project.eigenGebruik=10;t.renderAll();
+  // V22: de herkomst telt, niet of de waarde van de standaard afwijkt: een waarde zonder herkomst blijft Aanname, een zelf ingevulde waarde (ook 10) is Door gebruiker bevestigd.
+  ok(rg.find(r=>r.naam==="Eigen gebruik").code==="aanname","eigen gebruik 20 zonder herkomst: Aanname (V22)");
+  t.state.herkomst["project.eigenGebruik"]=true;t.renderAll();
+  ok(t.stapSamenData(3).vragen.find(v=>v.letter==="b").regels.find(r=>r.naam==="Eigen gebruik").code==="bevestigd","eigen gebruik zelf ingevuld (20): Door gebruiker bevestigd");
+  delete t.state.herkomst["project.eigenGebruik"];t.state.project.eigenGebruik=10;t.renderAll();
   ok(t.stapSamenData(3).vragen.find(v=>v.letter==="b").regels.find(r=>r.naam==="Eigen gebruik").code==="aanname","eigen gebruik is de standaardwaarde: Aanname");
   // Zelf ingevuld: geen aanname-tekst.
-  t.state.tax.huurwaardeNacht=90;t.renderAll();
+  t.state.tax.huurwaardeNacht=90;t.state.herkomst["tax.huurwaardeNacht"]=true;t.renderAll();
   hasNot(strip(el("taxResult").innerHTML),"geen waarderingsmethode","zelf ingevulde huurwaarde: geen aanname-tekst");
   ok(t.stapSamenData(3).vragen.find(v=>v.letter==="b").regels.find(r=>r.naam.startsWith("Huurwaarde")).code!=="aanname","zelf ingevulde huurwaarde: geen Aanname");
 }
