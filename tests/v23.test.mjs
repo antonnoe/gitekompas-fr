@@ -9,7 +9,7 @@ const script=html.match(/<script>\s*([\s\S]*?)<\/script>/)[1];
 const ids=new Set([...html.matchAll(/\bid="([^"]+)"/g)].map(x=>x[1]));
 const init='  load();\n  setTab("t1");\n  renderAll();';
 if(!script.includes(init))throw Error("test hook missing");
-const expose=script.replace(init,init+'\n  window.test={state,renderAll,taxCompute,socialCompute,cashflowCompute,fiscalGate,dossierModel,dossierHtml,dossierTekst,dossierPunten,antwoordModel,antwoordHtml,startjaarMicroWaarschuwing,regimeVergelijking};');
+const expose=script.replace(init,init+'\n  window.test={state,renderAll,taxCompute,socialCompute,cashflowCompute,fiscalGate,dossierModel,dossierHtml,dossierTekst,dossierPunten,puntenZin,besluitOpen,besluitRegels,applyInput,antwoordModel,antwoordHtml,startjaarMicroWaarschuwing,regimeVergelijking};');
 const RealDate=Date;
 const zetJaar=y=>{globalThis.Date=class extends RealDate{constructor(...a){a.length?super(...a):super(RealDate.UTC(y,5,1))}static now(){return RealDate.UTC(y,5,1)}}};
 function boot(){
@@ -38,6 +38,7 @@ const scenario=(t,o={},cl={})=>{
   Object.assign(t.state.tax,{omzetBron:"mid",regime:"micro",omzetVorig:null,householdScope:"yes",socialMode:"patrimoine",startjaar:"start",btwBasis:"excl",worldIncome:30000},o);
   t.state.stappen.bevestigd[1]="2026-06-01";t.state.stappen.bevestigd[2]="2026-06-01";t.state.stappen.bevestigd[6]="2026-06-01";
 };
+const LAAG={omzetBron:"manual",omzet:8000,kanaalKosten:0};
 const staat=t=>JSON.stringify({schema:4,...t.state});
 
 try{
@@ -72,9 +73,13 @@ zetJaar(2026);
   // Open punten: aantal uit dezelfde functie als het dossier, knop aanwezig.
   const np=t.dossierPunten().length;
   ok(m.open.n===np&&np>0,"open punten gelijk aan dossierPunten: "+m.open.n+" en "+np);
+  ok(m.open.tekst==="Nog open: "+t.puntenZin(t.dossierPunten())+".","één telling: dezelfde zin als dashboard en dossierkop (puntenZin)");
+  const nb=t.besluitOpen(t.besluitRegels()).length;
+  has(m.open.tekst,nb+" open "+(nb===1?"beslissing":"beslissingen"),"het blok noemt hetzelfde aantal open beslissingen als Waar sta je ("+nb+")");
+  has(strip(dh),"Er "+(nb===1?"is":"zijn")+" nog "+nb+" open "+(nb===1?"beslissing":"beslissingen"),"Waar sta je: hetzelfde aantal");
   has(dh,'data-antwoord-open="1">Bekijk open punten<',"dossier: knop Bekijk open punten");
   has(el("taxResult").innerHTML,'data-antwoord-open="1"',"stap 6: knop Bekijk open punten");
-  has(strip(dh),np+" "+(np===1?"punt":"punten")+" nog open","dossier: telling");
+  has(strip(dh),m.open.tekst,"dossier: telling");
 }
 
 // 2. Poort dicht: Niet vastgesteld in de tegels, met de bestaande poortmelding en knop; geen [i].
@@ -103,15 +108,29 @@ zetJaar(2026);
 
 // 4. Sociale heffing in het startjaar: tarief uit Peil, status Aanname, uitleg met knop; elders ongewijzigd.
 {
-  const {t,el}=boot();scenario(t);t.renderAll();
+  const {t,el}=boot();scenario(t,LAAG);t.renderAll();
   const tax=t.taxCompute(), sc=t.socialCompute();
-  ok(sc.amount!==null&&sc.aanname===true&&sc.startjaar===true,"startjaar: bedrag met aanname");
-  ok(sc.rate===0.186&&Math.abs(sc.amount-tax.chosenBase*0.186)<1e-9,"bedrag = belastbaar bedrag maal het Peil-tarief 18,6 procent");
+  ok(sc.amount!==null&&sc.aanname===true&&sc.startjaar===true,"startjaar: bedrag met aanname: "+sc.reason+" omzet "+t.taxCompute().omzet+" f "+t.taxCompute().chosen);
+  ok(sc.rate===0.075&&Math.abs(sc.amount-tax.chosenBase*0.075)<1e-9,"sociaal stelsel eea (ander EU-stelsel): 7,5 procent prélèvement de solidarité over het belastbare bedrag, zoals buiten het startjaar");
   const peil=JSON.parse(fs.readFileSync(new URL("../peil/waarden.json",import.meta.url),"utf8"));
   const p=peil.parameters.find(x=>x.id==="p.fr.ps.taux_lmnp");
-  ok(p&&p.waarde.inkomsten_2026===sc.rate,"tarief komt overeen met p.fr.ps.taux_lmnp in Peil (inkomsten 2026)");
+  ok(p&&p.waarde.inkomsten_2026===0.186,"p.fr.ps.taux_lmnp in Peil: 18,6 procent");
+  const fr=boot();scenario(fr.t,LAAG,{sociaal:"fr"});fr.t.renderAll();
+  const sf=fr.t.socialCompute();
+  ok(sf.rate===0.186&&sf.aanname&&Math.abs(sf.amount-fr.t.taxCompute().chosenBase*0.186)<1e-9,"sociaal stelsel fr: 18,6 procent (Peil p.fr.ps.taux_lmnp) met Aanname");
+  const on=boot();scenario(on.t,LAAG,{sociaal:"unknown"});on.t.renderAll();
+  ok(on.t.socialCompute().amount===null,"sociaal stelsel onbekend: geen bedrag");
+  const oh=on.t.antwoordHtml("x");
+  has(strip(oh),"Sociale lasten: Nog onbekend","onbekend stelsel: Nog onbekend");
+  has(oh,'data-stap-terug="sociaal"',"onbekend stelsel: knop naar het veld");
+  // Boven de Urssaf-drempel (23.000 per jaar) geldt de bestaande behandeling, geen 18,6 procent.
+  const hg=boot();scenario(hg.t,{omzetBron:"manual",omzet:60000,kanaalKosten:0},{sociaal:"fr"});hg.t.renderAll();
+  ok(hg.t.socialCompute().amount===null&&/Drempel/.test(hg.t.socialCompute().reason),"boven de Urssaf-drempel: geen PS-bedrag, bestaande behandeling");
+  const mc=boot();scenario(mc.t,{omzetBron:"manual",omzet:60000,kanaalKosten:0,socialMode:"micro"},{sociaal:"fr"});mc.t.renderAll();
+  const sm=mc.t.socialCompute();
+  ok(sm.kind==="micro"?sm.amount>0&&sm.aanname===true:sm.amount===null,"micro-social boven de drempel: cotisations (Aanname) of Niet vastgesteld, nooit 18,6");
   const h=t.antwoordHtml("x"), m=t.antwoordModel();
-  has(strip(h),"Prélèvements sociaux (indicatief): "+eur(sc.amount)+" (18,6%)","sociale regel met bedrag en tarief");
+  has(strip(h),"Prélèvements sociaux (indicatief): "+eur(sc.amount)+" (7,5%)","sociale regel met bedrag en tarief");
   has(h,'class="status s-aanname"',"status Aanname");
   has(h,'class="info-knop"',"[i]-knop");
   has(h,'aria-expanded="false"',"[i]: aria-expanded dicht");
@@ -121,16 +140,16 @@ zetJaar(2026);
   has(m.sociaal.uitleg,"sociale aansluiting","uitleg: sociale aansluiting");
   has(m.sociaal.uitleg,"Urssaf","uitleg: Urssaf");
   has(m.sociaal.uitleg,"ander EU-stelsel","uitleg: uitzondering EU-stelsel");
-  has(t.dossierTekst(),"Prélèvements sociaux (indicatief): "+eur(sc.amount)+" (18,6%) [Aanname]","tekst: PS met Aanname"); 
+  has(t.dossierTekst(),"Prélèvements sociaux (indicatief): "+eur(sc.amount)+" (7,5%) [Aanname]","tekst: PS met Aanname"); 
   // Buiten het startjaar verandert niets: een volledig jaar rekent zoals voorheen.
-  const b=boot();scenario(b.t,{startjaar:"nee"},{start:"2026-01"});b.t.renderAll();
+  const b=boot();scenario(b.t,{...LAAG,startjaar:"nee"},{start:"2026-01"});b.t.renderAll();
   const sb=b.t.socialCompute();
   ok(!sb.aanname&&!sb.startjaar,"geen startjaar: geen aanname");
   hasNot(b.t.antwoordHtml("x"),"info-knop","geen [i] buiten het startjaar");
   // Situaties die ook in het startjaar Niet vastgesteld blijven.
-  const l=boot();scenario(l.t,{status:"lmp"});l.t.renderAll();
+  const l=boot();scenario(l.t,{...LAAG,status:"lmp"});l.t.renderAll();
   ok(l.t.socialCompute().amount===null,"LMP in het startjaar: Niet vastgesteld");
-  const mi=boot();scenario(mi.t,{socialMode:"micro"});mi.t.renderAll();
+  const mi=boot();scenario(mi.t,{...LAAG,socialMode:"micro"});mi.t.renderAll();
   ok(mi.t.socialCompute().amount===null,"micro-social in het startjaar: Niet vastgesteld");
   const z=boot();scenario(z.t,{zfrrOk:"yes",zfrrVoorwaarden:"yes",zfrrDiensten:"yes",zfrrYear:1});z.t.state.tax.zfrrConfirmedV2=true;z.t.renderAll();
   if(z.t.taxCompute().zP>0) ok(z.t.socialCompute().amount===null,"ZFRR in het startjaar: Niet vastgesteld");
@@ -157,7 +176,9 @@ zetJaar(2026);
 // 6. Tekst: de Franse wettekst "de façon habituelle" heeft een vaste vertaling; geen vrije weergave "af en toe".
 {
   hasNot(html,"af en toe","geen 'af en toe' meer in de tool");
-  has(html,"Verhuur je in de regel (de façon habituelle) een kamer in je hoofdverblijf","vaste vertaling met de Franse term erbij");
+  hasNot(html,"in de regel (de façon habituelle)","niet meer 'in de regel'");
+  has(html,"Verhuur je regelmatig (de façon habituelle) een of meer kamers in je hoofdverblijf aan passanten die er niet wonen","vaste vertaling met de Franse term erbij (BOI-BIC-CHAMP-40-20 § 60 en § 170)");
+  has(html,"BOI-BIC-CHAMP-40-20 § 60 en § 170","bron bij de kamervrijstelling");
   ok(tel(html,"de façon habituelle")===1,"de Franse term staat één keer in de tool");
 }
 }finally{globalThis.Date=RealDate;}
@@ -171,7 +192,7 @@ let axeBron=null;
 let axeRes=null; try{ axeRes=require.resolve("axe-core/axe.min.js"); }catch(e){}
 for(const p of [process.env.AXE_PAD,axeRes,"/tmp/axe/node_modules/axe-core/axe.min.js"]){ if(p&&fs.existsSync(p)){ axeBron=fs.readFileSync(p,"utf8"); break; } }
 zetJaar(2026);
-const {t:ts}=boot();scenario(ts);ts.renderAll();
+const {t:ts}=boot();scenario(ts,LAAG);ts.renderAll();
 const bewaard=staat(ts);
 globalThis.Date=RealDate;
 const browser=await chromium.launch();

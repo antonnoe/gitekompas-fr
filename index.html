@@ -1424,7 +1424,7 @@
       uitkomsten:{
         cdh:{kop:"Chambre d’hôtes",tekst:"Je antwoorden passen bij een chambre d’hôtes in de zin van art. D324-13 van de Code du tourisme: kamers in het huis waar je zelf woont, ontbijt in de prijs en binnen het maximum van {{d.cdhMaxKamers}} kamers en {{d.cdhMaxPersonen}} gasten. De tool toetst dit niet zelf.",status:"bevestigd",onzeker:false,doorgifte:[{pad:"context.soort",waarde:"cdh",veld:"Type activiteit"}]},
         buiten:{kop:"Buiten de rekenmotor van deze tool",tekst:"Boven het maximum van {{d.cdhMaxKamers}} kamers of {{d.cdhMaxPersonen}} gasten is het geen chambre d’hôtes meer. Andere regels (bijvoorbeeld hotel- en veiligheidsregels) zijn van toepassing en de tool kan hier niet voor rekenen. Vraag een adviseur of de mairie.",status:"nvt",onzeker:false,doorgifte:[]},
-        own_home:{kop:"Verhuur eigen woning (incidenteel)",tekst:"Je eigen hoofdverblijf tijdelijk verhuren valt onder een eigen regime met een maximum aantal verhuurdagen (zie stap 7, het dossier; art. L324-1-1 IV Code du tourisme). Of de woning je hoofdverblijf is (art. 2 loi n° 89-462) toetst de tool niet, daarom geldt dit als aanname. Verhuur je in de regel (de façon habituelle) een kamer in je hoofdverblijf met kleine ontvangsten, dan kan een vrijstelling gelden (art. 35 bis CGI, grens € {{d.vrijstellingKamer}} per jaar, voor verhuur tot en met {{g.KAMER_PASSANTEN.totEnMet}}; voor daarna is de regel nog niet bevestigd). De tool rekent die vrijstelling niet.",status:"aanname",onzeker:true,doorgifte:[{pad:"context.soort",waarde:"own_home",veld:"Type activiteit"}]},
+        own_home:{kop:"Verhuur eigen woning (incidenteel)",tekst:"Je eigen hoofdverblijf tijdelijk verhuren valt onder een eigen regime met een maximum aantal verhuurdagen (zie stap 7, het dossier; art. L324-1-1 IV Code du tourisme). Of de woning je hoofdverblijf is (art. 2 loi n° 89-462) toetst de tool niet, daarom geldt dit als aanname. Verhuur je regelmatig (de façon habituelle) een of meer kamers in je hoofdverblijf aan passanten die er niet wonen, met kleine ontvangsten, dan kan een vrijstelling gelden (art. 35 bis CGI; BOI-BIC-CHAMP-40-20 § 60 en § 170; grens € {{d.vrijstellingKamer}} per jaar, voor verhuur tot en met {{g.KAMER_PASSANTEN.totEnMet}}; voor daarna is de regel nog niet bevestigd). De tool rekent die vrijstelling niet.",status:"aanname",onzeker:true,doorgifte:[{pad:"context.soort",waarde:"own_home",veld:"Type activiteit"}]},
         meuble:{kop:"Meublé de tourisme",tekst:"Een woning of ruimte die de gast voor zich alleen heeft en die niet je hoofdverblijf is, rekent de tool als meublé de tourisme. Kies daarna ook de classificatie; de tool werkt zonder besluit met niet geclassificeerd.",status:"bevestigd",onzeker:false,doorgifte:[{pad:"context.soort",waarde:"meuble",veld:"Type activiteit"}]},
         onbekend:{kop:"Nog geen voorstel",tekst:"Je weet het nog niet zeker, dus doet de hulp geen voorstel en vult niets in. Zoek de gegevens op (zie \"Zo controleer je dit\" bij de vraag) of vraag een adviseur. Tot dan blijft je veld ongewijzigd.",status:"onbekend",onzeker:false,doorgifte:[]},
         open:{kop:"Nog geen uitkomst",tekst:"Beantwoord de vragen hierboven om een voorstel te krijgen.",status:"onbekend",onzeker:false,doorgifte:[]}
@@ -3362,28 +3362,25 @@
     if(!t.gate.ok)return unknown("Niet vastgesteld: "+gateTekst(t.gate)+".");
     if(x.householdScope!=="yes")return unknown("Bevestig de totale ontvangsten van het fiscale huishouden.");
     if(!["meuble_non","meuble_classe","cdh"].includes(a))return unknown("Eigenwoningverhuur en gemengde activiteiten vereisen aparte toetsing.");
-    // Startjaar (besluit 6 december 2026): geen "niet vastgesteld" meer maar een aanname: het Peil-tarief (p.fr.ps.taux_lmnp, GK.SOCIAL.patrimoine) over het belastbare bedrag van het gekozen regime (bij micro na het abattement), status Aanname. Alleen voor niet-beroepsmatige verhuur zonder ZFRR en zonder het micro-social-stelsel; elke andere situatie blijft Niet vastgesteld.
-    if(x.startjaar==="start"){
-      if(t.zP>0)return unknown("ZFRR en sociale grondslag vereisen afzonderlijke toetsing.");
-      if(x.status==="lmp"||x.socialMode==="micro"||x.socialMode==="other"||(a==="cdh"&&t.chosen!=="micro")||(t.chosen==="micro"&&(!t.microAllowed||t.microAccess.uncertain)))return unknown("Startjaar: laat tijdsevenredigheid en sociale aansluiting eerst beoordelen.");
-      return {amount:t.chosenBase*p.patrimoine,kind:"patrimoine",rate:p.patrimoine,aanname:true,startjaar:true,reason:"Aanname in het startjaar: het tarief van de prélèvements sociaux over het belastbare bedrag; de definitieve heffing hangt af van tijdsevenredigheid en sociale aansluiting. Gezamenlijke invorderingsdrempel, eerdere verliezen en aftrekbare CSG niet verwerkt."};
-    }
     if(t.zP>0)return unknown("ZFRR en sociale grondslag vereisen afzonderlijke toetsing.");
     if(t.chosen==="micro"&&(!t.microAllowed||t.microAccess.uncertain))return unknown("Micro-BIC-toegang niet vastgesteld.");
-    const status=lmpCheck(t);
+    // Startjaar (besluit 6 december 2026, herstelronde): dezelfde regels als buiten het startjaar. De LMNP/LMP-toets rekent in het startjaar niet, dus geldt de gekozen status; de drempel wordt op jaarbasis getoetst; een bedrag is dan altijd een Aanname (aanname, startjaar in het resultaat).
+    const sj=x.startjaar==="start", f=sj?proratieFactor():1, jaar=v=>f>0?v/f:v;
+    const uit=o=>sj?{...o,aanname:true,startjaar:true,reason:"Aanname in het startjaar: "+o.reason+" De definitieve heffing hangt af van tijdsevenredigheid en sociale aansluiting."}:o;
+    const status=sj?x.status:lmpCheck(t);
     if(a!=="cdh"&&(status===null||status!==x.status))return unknown("LMNP/LMP-toets ontbreekt of komt niet overeen met de gekozen fiscale status.");
     if(a==="cdh"&&t.chosen!=="micro")return unknown("Chambres d’hôtes régime réel: afzonderlijke sociale grondslag niet gemodelleerd.");
-    const threshold=a==="cdh"?p.thresholdCdh:p.thresholdMeuble,measure=a==="cdh"?t.microBase:t.omzet;
+    const threshold=a==="cdh"?p.thresholdCdh:p.thresholdMeuble,measure=jaar(a==="cdh"?t.microBase:t.omzet);
     if(x.socialMode==="patrimoine"){
       if(measure>threshold||(a!=="cdh"&&status!=="lmnp"))return unknown("Drempel overschreden of beroepsmatige verhuur: sociale aansluiting individueel verifiëren.");
       const rate=s==="eea"?p.solidarite:s==="fr"?p.patrimoine:null;
       if(rate===null)return unknown("Sociale verzekering niet vastgesteld.");
-      return {amount:t.chosenBase*rate,kind:"patrimoine",rate,reason:"Bruto indicatie prélèvements sociaux; eventuele gezamenlijke invorderingsdrempel, eerdere verliezen en aftrekbare CSG niet verwerkt."};
+      return uit({amount:t.chosenBase*rate,kind:"patrimoine",rate,reason:"Bruto indicatie prélèvements sociaux; eventuele gezamenlijke invorderingsdrempel, eerdere verliezen en aftrekbare CSG niet verwerkt."});
     }
     if(x.socialMode==="micro"){
       if(s!=="fr"||t.chosen!=="micro"||a==="meuble_non"||measure<=threshold)return unknown("Micro-social niet passend bij de gekozen gegevens; controleer aansluiting bij Urssaf.");
       const rate=a==="cdh"?p.microCdh:p.microClasse;
-      return {amount:t.omzet*rate,kind:"micro",rate,reason:"Indicatieve cotisations op bruto-omzet; CFP, eventuele ACRE, bijzondere bijdragen of correcties niet verwerkt."};
+      return uit({amount:t.omzet*rate,kind:"micro",rate,reason:"Indicatieve cotisations op bruto-omzet; CFP, eventuele ACRE, bijzondere bijdragen of correcties niet verwerkt."});
     }
     return unknown("Toepasselijk sociaal regime niet bevestigd of complex.");
   }
@@ -4449,14 +4446,14 @@
       {l:"Belastbaar bedrag",w:ok?fmtEUR(t.chosenBase):nvt}];
     if(state.context.residentie==="non") tegels.push({l:"Minimumheffing Frankrijk",w:ok&&t.minTax?fmtEUR(t.minTax.amount):nvt});
     tegels.push({l:"Kasstroom vóór heffingen",w:(revenueReady()&&hasTab3())?fmtEUR(cashflowCompute().cash):"Nog open"});
-    const sw=startjaarMicroWaarschuwing(), soc=socialRegels(t), punten=dossierPunten(stapCtx()), n=punten.length;
+    const sw=startjaarMicroWaarschuwing(), soc=socialRegels(t), onbekendSoc=ok&&soc.reden==="Sociale verzekering niet vastgesteld.", punten=dossierPunten(stapCtx()), n=punten.length;
     return {
       indicatief:ind?ind.tekst:"",
       tegels,
       poort:ok?[]:g.reasons.map(r=>({tekst:gateZin(r),knop:gateVeld(r)||undefined})),
       startjaar:sw?sw.kort:"",
-      sociaal:{tekst:soc.bedrag,aanname:soc.aanname,uitleg:soc.aanname?ANTWOORD_UITLEG:""},
-      open:{n,tekst:n?n+" "+(n===1?"punt":"punten")+" nog open":"Geen punten open"}
+      sociaal:onbekendSoc?{tekst:"Sociale lasten: Nog onbekend (sociaal stelsel niet vastgesteld).",aanname:false,uitleg:"",knop:{veldId:"sociaal",naam:"Sociaal stelsel"}}:{tekst:soc.bedrag,aanname:soc.aanname,uitleg:soc.aanname?ANTWOORD_UITLEG:""},
+      open:{n,tekst:n?"Nog open: "+puntenZin(punten)+".":"Geen punten open"}
     };
   }
   function antwoordHtml(pre){
@@ -4467,7 +4464,7 @@
       `<div class="antwoord-tegels">${m.tegels.map(x=>`<div class="antwoord-tegel"><span>${E(x.l)}</span><strong>${E(x.w)}</strong></div>`).join("")}</div>`+
       (m.poort.length?`<div class="alert danger antwoord-poort">${m.poort.map(r=>`<div><strong>Niet vastgesteld:</strong> ${E(r.tekst)}${r.knop?` <button type="button" class="btn" data-stap-terug="${E(r.knop.veldId)}">Naar ${E(r.knop.naam)}</button>`:""}</div>`).join("")}</div>`:"")+
       (m.startjaar?`<p class="antwoord-start">${jarenVet(E(m.startjaar))}</p>`:"")+
-      `<p class="antwoord-sociaal">${E(m.sociaal.tekst)}${m.sociaal.aanname?` ${statusBadgeCode("aanname")} <button type="button" class="info-knop" data-antwoord-info="${id("uitleg")}" aria-expanded="false" aria-controls="${id("uitleg")}" aria-label="i, waarom is dit een aanname?">i</button>`:""}</p>`+
+      `<p class="antwoord-sociaal">${E(m.sociaal.tekst)}${m.sociaal.knop?` <button type="button" class="btn" data-stap-terug="${E(m.sociaal.knop.veldId)}">Naar ${E(m.sociaal.knop.naam)}</button>`:""}${m.sociaal.aanname?` ${statusBadgeCode("aanname")} <button type="button" class="info-knop" data-antwoord-info="${id("uitleg")}" aria-expanded="false" aria-controls="${id("uitleg")}" aria-label="i, waarom is dit een aanname?">i</button>`:""}</p>`+
       (m.sociaal.aanname?`<div class="antwoord-uitleg mini" id="${id("uitleg")}" hidden>${E(m.sociaal.uitleg)}</div>`:"")+
       `<div class="antwoord-open"><strong>${E(m.open.tekst)}</strong>${m.open.n?` <button type="button" class="btn" data-antwoord-open="1">Bekijk open punten</button>`:""}</div></section>`;
   }
