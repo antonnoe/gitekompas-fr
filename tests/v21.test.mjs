@@ -98,6 +98,18 @@ zetJaar(2026);
   ok(t.stapStatus(1).t!=="nog af te ronden"&&t.stapStatus(1).k!=="open","stap 1 staat niet op nog af te ronden: het ontbrekende veld hoort bij stap 2, "+t.stapStatus(1).t);
   ok(t.stapStatus(2).k==="open","stap 2 is open: "+t.stapStatus(2).t);
   ok(t.dossierPunten().some(p=>p.stap===2&&p.tekst.includes("Officiële classificatie")),"open punt bij stap 2 met veldnaam");
+  // Poortmelding in het dossier: knop naar het veld; chip zet de focus op het veld; micro-grens consistent met stap 6.
+  const dh=t.dossierHtml();
+  const gm=dh.slice(dh.indexOf('id="gateMelding"'));
+  has(gm.slice(0,gm.indexOf("</ul>")),'data-stap-terug="classificatie">Naar Officiële classificatie</button>',"dossier: poortmelding met knop naar het veld");
+  hasNot(dt,"Activiteit ontbreekt","dossier: niet 'Activiteit ontbreekt' terwijl het type gekozen is");
+  has(dt,"Micro-grens: classificatie nog niet gekozen (stap 2)","dossier: micro-grens consistent met stap 6");
+  {
+    // De chip in Waar sta je zet de focus op het veld zelf (niet op de samenvatting van de keuzehulp).
+    const m=html.match(/const naarBeslissing=\(e,veldEerst\)=>\{[\s\S]*?\n  \};/);
+    ok(m&&m[0].includes("if(veldEerst&&veld) el=$(veld);"),"naarBeslissing: veld eerst bij de dossierchips");
+    ok(html.includes('$("report").addEventListener("click",e=>naarBeslissing(e,true));')&&html.includes('$("dashOpen").addEventListener("click",naarBeslissing);'),"alleen het dossier zet de focus op het veld");
+  }
   // Zonder type activiteit
   const b=boot();scenario(b.t,{},{soort:"",classificatie:"",activiteit:""});b.t.renderAll();
   ok(b.t.profielOntbreekt().veldId==="soort"&&strip(b.el("taxResult").innerHTML).includes("Activiteit: niet gekozen"),"zonder type: Type activiteit ontbreekt, label niet gekozen");
@@ -109,11 +121,22 @@ zetJaar(2026);
   const w=t.startjaarMicroWaarschuwing();
   ok(w&&w.sy===2027&&w.jaarOmzet>15000,"waarschuwing aanwezig, omzet op jaarbasis boven 15.000");
   const tx=strip(el("taxResult").innerHTML);
-  has(tx,"in 2027 en 2028","micro geldt in startjaar en het jaar erna");
-  has(tx,"vanaf 2029 valt deze omzet boven de grens en geldt régime réel, tenzij een classement de grens verhoogt","vanaf startjaar+2 réel, tenzij classement");
+  has(tx,"Micro-BIC geldt in 2027 en 2028.","micro geldt in startjaar en het jaar erna");
+  has(tx,"Ligt je omzet ook in 2028 boven de grens, dan geldt vanaf 2029 régime réel, tenzij een classement de grens verhoogt","voorwaardelijk: alleen als ook het jaar erna boven de grens ligt");
+  hasNot(tx,"valt deze omzet boven de grens","niet meer stellig");
+  has(tx,"Bij seizoensverhuur wordt de omzet van het startjaar niet naar een heel jaar omgerekend.","seizoensverhuur: geen omrekening");
+  has(tx,"geschatte omzet op jaarbasis","omrekening alleen als expliciete schatting");
   has(tx,"Een réel-grondslag in het startjaar geldt alleen als je zelf voor régime réel kiest","réel in het startjaar alleen op eigen keuze");
-  has(tx,"BOI-BIC-DECLA-10-10-20 § 35","bron");
-  has(t.dossierTekst(),"vanaf 2029 valt deze omzet boven de grens","dossier: dezelfde waarschuwing");
+  const wh=el("taxResult").innerHTML;
+  has(wh,'id="startjaarMicro"',"één blokje");
+  has(wh,"<b>2027</b>","jaren vet");has(wh,"<b>2029</b>","jaren vet (startjaar+2)");
+  const blok=wh.slice(wh.indexOf('id="startjaarMicro"'));
+  hasNot(strip(blok.slice(0,blok.indexOf('<div class="mini">'))),"art. 50-0","geen artikelnummers in de lopende zin");
+  has(strip(blok),"Bron: art. 50-0 CGI; BOI-BIC-DECLA-10-10-20 § 35 en § 50.","bronregel eronder");
+  has(t.dossierHtml(),"<b>2029</b>","dossier: jaren vet");
+  has(t.dossierTekst(),"**2029**","dossier tekst: jaren vet");
+  has(t.dossierTekst(),"Bron: art. 50-0 CGI; BOI-BIC-DECLA-10-10-20 § 35 en § 50.","dossier: bronregel");
+  has(t.dossierTekst(),"vanaf **2029** régime réel","dossier: dezelfde waarschuwing");
   ok(tel(tx,"vanaf 2029")===1,"één waarschuwing");
   // Onder de grens, of eigen keuze voor réel: geen waarschuwing.
   const b=boot();scenario(b.t,{},{soort:"meuble",classificatie:"geclassificeerd",activiteit:"meuble_classe"});b.t.renderAll();
@@ -152,12 +175,27 @@ zetJaar(2026);
   const zin="Dossier: nog niet volledig, "+nb+" open "+(nb===1?"beslissing":"beslissingen")+", stap 6 nog niet bevestigd.";
   has(dash,zin,"dashboard: telling met open beslissingen en stap 6 nog niet bevestigd");
   has(dos,zin,"dossierkop: dezelfde zin");
+  // Bij invoervoortgang onder 100 geeft de dossierkop dezelfde zin; de voortgang staat er apart bij.
+  hasNot(dos.split("Waar sta je")[0],"Dit dossier bevat nog niet alle bevestigde invoer","oude kopzin vervangen");
+  ok(/Invoervoortgang \d+\/100/.test(dos)||!/invoervoortgang/i.test(dos.split("Waar sta je")[0]),"voortgang als extra, apart");
   hasNot(dash+dos.split("Waar sta je")[0],"open punten","geen 'open punten' meer die anders telt");
   has(dash,"Open beslissingen ("+nb+")","Open beslissingen: dezelfde aantal");
   has(dos,"nog "+nb+" open beslissing","dossier Waar sta je: dezelfde aantal");
   const dashVolgorde=[...el("dashOpen").innerHTML.matchAll(/data-besluit="([^"]+)"/g)].map(m=>m[1]);
   const dosVolgorde=[...t.dossierHtml().split('id="dossierWaar"')[1].split('id="dossierLeeswijzer"')[0].matchAll(/data-besluit="([^"]+)"/g)].map(m=>m[1]);
   ok(JSON.stringify(dashVolgorde)===JSON.stringify(dosVolgorde),"dezelfde volgorde op dashboard en dossier: "+dashVolgorde+" / "+dosVolgorde);
+}
+
+// 7b. Invoervoortgang onder 100: de dossierkop geeft dezelfde zin als het dashboard, de voortgang staat er extra bij.
+{
+  const {t,el}=boot();scenario(t);t.state.stappen.bevestigd[6]="";t.state.context.confirmedAddress="";t.renderAll();
+  const dos=strip(t.dossierHtml()), kop=dos.split("Waar sta je")[0], dash=strip(el("dashOpen").innerHTML);
+  const m=/Dossier: nog niet volledig, ([^.]*)\./.exec(dash);
+  ok(m,"dashboard heeft de puntenzin");
+  const mk=/Invoervoortgang (\d+)\/100/.exec(kop);
+  ok(mk&&Number(mk[1])<100,"invoervoortgang onder 100 staat in de dossierkop");
+  has(kop,"Dossier: nog niet volledig, "+m[1]+".","dossierkop: dezelfde zin als het dashboard");
+  has(t.dossierTekst(),"Dossier: nog niet volledig, "+m[1]+".","dossier tekst: dezelfde zin");
 }
 
 // 8. Dossier: ingevuld maar niet bevestigd.

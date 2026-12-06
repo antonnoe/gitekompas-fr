@@ -2980,7 +2980,7 @@
   }
 
   function microAccess(omzet, mp){
-    if(!mp) return { allowed:true, uncertain:true, note:"Activiteit ontbreekt; toegang tot micro-BIC niet vastgesteld." };
+    if(!mp) return { allowed:true, uncertain:true, note:(state.context.soort==="meuble"?"classificatie nog niet gekozen (stap 2)":state.context.soort?"activiteit nog niet afgeleid (stap 2)":"type activiteit nog niet gekozen (stap 1)")+"; toegang tot micro-BIC niet vastgesteld." };
     const t = state.tax;
     // Startjaar en het jaar daarna: micro-BIC geldt altijd (art. 50-0, 1 CGI; BOFiP BOI-BIC-DECLA-10-10-20 § 35).
     // De omzet van het startjaar wordt naar 365 dagen omgerekend (art. 50-0, 1: "ajusté s'il y a lieu au prorata du temps d'exploitation"; BOFiP § 30), behalve bij een seizoensbedrijf (§ 50).
@@ -3018,6 +3018,7 @@
   }
 
   // Micro-BIC alleen door de startjaarregel (oprichtingsjaar en het jaar erna) terwijl de omzet op jaarbasis boven de grens van het gekozen type ligt: vanaf het derde jaar geldt dan régime réel. Alleen weergave; geen rekenregel.
+  const jarenVet=h=>String(h).replace(/\b(20\d\d)\b/g,"<b>$1</b>");
   function startjaarMicroWaarschuwing(){
     const mp=microParams(), t=state.tax, m=/^(\d{4})-/.exec(String(state.context.start||""));
     if(!mp||!m||!["start","na"].includes(t.startjaar)||t.regime==="reel"||!revenueReady()) return null;
@@ -3025,8 +3026,8 @@
     const jaarOmzet=f>0?revenueCompute().gross/f:revenueCompute().gross;
     if(!(jaarOmzet>mp.limit)) return null;
     const klasse=state.context.activiteit==="meuble_non"&&MICRO.meuble_classe?` (voor een geclassificeerd meublé ${fmtEUR(MICRO.meuble_classe.limit)})`:"";
-    return {sy,jaarOmzet,grens:mp.limit,
-      tekst:`Micro-BIC geldt hier alleen door de startjaarregel (art. 50-0 CGI; BOI-BIC-DECLA-10-10-20 § 35): in ${sy} en ${sy+1}. Je omzet op jaarbasis (${fmtEUR(jaarOmzet)}) ligt boven de micro-grens van ${fmtEUR(mp.limit)} voor dit type; vanaf ${sy+2} valt deze omzet boven de grens en geldt régime réel, tenzij een classement de grens verhoogt${klasse}. Een réel-grondslag in het startjaar geldt alleen als je zelf voor régime réel kiest.`};
+    return {sy,jaarOmzet,grens:mp.limit,bron:"Bron: art. 50-0 CGI; BOI-BIC-DECLA-10-10-20 § 35 en § 50.",
+      tekst:`Micro-BIC geldt in ${sy} en ${sy+1}. Ligt je omzet ook in ${sy+1} boven de grens, dan geldt vanaf ${sy+2} régime réel, tenzij een classement de grens verhoogt${klasse}. Bij seizoensverhuur wordt de omzet van het startjaar niet naar een heel jaar omgerekend. De geschatte omzet op jaarbasis is ${fmtEUR(jaarOmzet)}, boven de micro-grens van ${fmtEUR(mp.limit)} voor dit type. Een réel-grondslag in het startjaar geldt alleen als je zelf voor régime réel kiest.`};
   }
 
   // Résultat in het régime réel, na leningrente, eigen gebruik en afschrijving (art. 39, 39 C CGI; BOFiP BOI-BIC-CHAMP-40-20 § 59).
@@ -3937,7 +3938,7 @@
   // Schakelaar begeleiding uit: verbergt alleen de keuzehulpen; antwoorden en statussen blijven staan.
   $("hulpModus").addEventListener("change",()=>{ state.hulp.modus=$("hulpModus").checked?"uit":"auto"; renderAll(); });
   // Open beslissingen: naar de plek. Met begeleiding aan gaat het blok open en krijgt de samenvatting focus; anders het veld zelf.
-  const naarBeslissing=e=>{
+  const naarBeslissing=(e,veldEerst)=>{
     const b=e&&e.target&&e.target.closest?e.target.closest("[data-ga-stap]"):null;
     if(!b) return;
     const hulp=b.dataset.gaHulp, veld=b.dataset.gaVeld;
@@ -3950,13 +3951,14 @@
     renderAll();
     try{
       let el=null;
-      if(metHulp){ const m=$(HULP[hulp].mount); el=m.querySelector?m.querySelector("summary"):null; }
+      if(veldEerst&&veld) el=$(veld);
+      if(!el&&metHulp){ const m=$(HULP[hulp].mount); el=m.querySelector?m.querySelector("summary"):null; }
       if(!el&&veld) el=$(veld);
       if(el){ if(el.scrollIntoView) el.scrollIntoView({block:"center"}); el.focus(); }
     }catch(err){}
   };
   $("dashOpen").addEventListener("click",naarBeslissing);
-  $("report").addEventListener("click",naarBeslissing);
+  $("report").addEventListener("click",e=>naarBeslissing(e,true));
   // Zichtbare melding op de plek van het veld als een eerder gekozen waarde is teruggezet door een wijziging elders; met een knop naar de hulp (of naar het veld bij begeleiding uit).
   const RESET_PLEK = {socialMode:{mount:"resetSocialMode",hulp:"d2",veld:"socialMode",naam:"Je sociaal regime voor de verhuur",werkwoord:"is"},zfrrVoorwaarden:{mount:"resetZfrr",hulp:"zfrr",veld:"zfrrVoorwaarden",naam:"Je ZFRR-voorwaarden",werkwoord:"zijn"}};
   const ZFRR_VRAAG_NAAM={z1:"de zone",z2:"de oprichtingsperiode",z4:"de vestiging in de zone",z6:"de nieuwe activiteit",d1:"de hotelachtige diensten"};
@@ -4247,7 +4249,7 @@
     } else if(t.microAccess.startjaar){
       warnHtml += `<div class="alert ok"><strong>Startjaar:</strong> ${escapeHtml(t.microAccess.note)}</div>`;
     }
-    { const sm=startjaarMicroWaarschuwing(); if(sm) warnHtml += `<div class="alert warn" id="startjaarMicro"><strong>Startjaar en micro-BIC:</strong> ${escapeHtml(sm.tekst)}</div>`; }
+    { const sm=startjaarMicroWaarschuwing(); if(sm) warnHtml += `<div class="alert warn" id="startjaarMicro"><strong>Startjaar en micro-BIC:</strong> ${jarenVet(escapeHtml(sm.tekst))}<div class="mini">${escapeHtml(sm.bron)}</div></div>`; }
     if(opexOnbekend().length) warnHtml += `<div class="alert warn" id="kostenOnvolledig"><strong>Onvolledig:</strong> ${escapeHtml(opexOnvolledigTekst())}</div>`;
     if(proratieTekst()) warnHtml += `<div class="alert warn"><strong>Startjaar:</strong> ${escapeHtml(proratieTekst())}</div>`;
     const sc = startjaarConflict();
@@ -4444,14 +4446,14 @@
     const P=(tekst,mini)=>({t:"p",tekst,mini:!!mini});
     const K=(tekst,niveau)=>({t:"kop",tekst,niveau:niveau||4});
     const MEL=(soort,kop,tekst,items,id)=>({t:"melding",soort,kop:kop||"",tekst:tekst||"",items:items||[],id:id||""});
-    const gateRedenen=gate.reasons.map(r=>({l:"Niet vastgesteld",tekst:gateZin(r)}));
+    const gateRedenen=gate.reasons.map(r=>({l:"Niet vastgesteld",tekst:gateZin(r),knop:gateVeld(r)||undefined}));
 
     const groepen=[];
     // Kop, datum en stand van Peil.
     groepen.push(G("reportMeta","",2,[{t:"kv",rijen:[{l:"Datum van opmaak",w:datumNl(nowISO())},{l:"Versie van de tool",w:VERSION},{l:"Stand van Peil",w:GK.peilStandNl()}]}]));
     // Voorlopig of neutraal, en de redenen waarom de fiscale en sociale bedragen dicht zijn.
     groepen.push(G("reportDraft","",2,[
-      qs<100||!dossierStil ? MEL("danger","Voorlopig, onbevestigd.",(qs<100?`Dit dossier bevat nog niet alle bevestigde invoer (invoervoortgang ${qs}/100).`:`Dossier: nog niet volledig, ${puntenZin(dossierPunten(ctx))}.`)+` Bedragen die nog open staan zijn niet ingevuld; gebruik dit dossier niet als besluit of als aangifte-onderbouwing.`)
+      qs<100||!dossierStil ? MEL("danger","Voorlopig, onbevestigd.",(()=>{ const z=puntenZin(dossierPunten(ctx)); return (z?`Dossier: nog niet volledig, ${z}.`:"Dossier: nog niet volledig.")+(qs<100?` Invoervoortgang ${qs}/100.`:""); })()+` Bedragen die nog open staan zijn niet ingevuld; gebruik dit dossier niet als besluit of als aangifte-onderbouwing.`)
              : MEL("","Alle invoer bevestigd; de uitkomst blijft indicatief:","sociale lasten, inkomstenbelasting en btw zijn niet (volledig) vastgesteld."),
       !taxOk ? MEL("danger","","",gateRedenen,"gateMelding") : null]));
     // Waar sta je?
@@ -4545,7 +4547,8 @@
             ["Micro-BIC belastbare basis",fx(tax.microBase)],["Régime réel basis vóór ZFRR",fx(tax.realBaseRaw)],["Régime réel basis na ZFRR",fx(tax.realBase)],{cellen:["Belastbare basis (gekozen)",fx(tax.chosenBase)],vet:true}]} : null,
           taxOk&&tax.rc.depCarry>0 ? P(`Afschrijving die doorschuift: ${fmtEUR(tax.rc.depCarry)} gaat niet verloren, maar schuift door naar volgende jaren (art. 39 C, II, 3 CGI).`) : null,
           tax.microAccess.note ? P("Micro-grens: "+tax.microAccess.note) : null,
-          startjaarMicroWaarschuwing() ? MEL("warn","Startjaar en micro-BIC:",startjaarMicroWaarschuwing().tekst) : null,
+          startjaarMicroWaarschuwing() ? {...MEL("warn","Startjaar en micro-BIC:",startjaarMicroWaarschuwing().tekst),jaren:true} : null,
+          startjaarMicroWaarschuwing() ? P(startjaarMicroWaarschuwing().bron,true) : null,
           c.residentie==="non" ? P(`Niet-resident, minimumheffing (art. 197 A CGI): ${fx(tax.minTax.amount)}. ${taxOk?minTaxUitlegTekst(tax.minTax):minTaxBeperkingen()}`) : null,
           c.residentie==="non" ? P("Woonstaat: "+NIETRES_REGEL) : null,
           proratieTekst() ? P("Startjaar: "+proratieTekst()) : null,
@@ -4644,7 +4647,7 @@
   // --- Weergave 1: html (scherm en print) ---
   const dosEsc=escapeHtml;
   function dosItemHtml(i){
-    return `<li>${i.l?`<strong>${dosEsc(i.l)}:</strong> `:""}${dosEsc(i.tekst)}${i.status?" "+statusBadgeCode(i.status):""}</li>`;
+    return `<li>${i.l?`<strong>${dosEsc(i.l)}:</strong> `:""}${dosEsc(i.tekst)}${i.status?" "+statusBadgeCode(i.status):""}${i.knop?` <button type="button" class="btn" data-stap-terug="${dosEsc(i.knop.veldId)}">Naar ${dosEsc(i.knop.naam)}</button>`:""}</li>`;
   }
   function dosBlokHtml(b){
     switch(b.t){
@@ -4654,7 +4657,7 @@
       }
       case "kop": return `<h${b.niveau}>${dosEsc(b.tekst)}</h${b.niveau}>`;
       case "p": return `<p${b.mini?' class="mini"':""}>${dosEsc(b.tekst)}</p>`;
-      case "melding": return `<div class="alert${b.soort?" "+b.soort:""}"${b.id?` id="${b.id}"`:""}>${b.kop||b.tekst?`<div>${b.kop?`<strong>${dosEsc(b.kop)}</strong> `:""}${dosEsc(b.tekst)}</div>`:""}${b.items.length?`<ul>${b.items.map(dosItemHtml).join("")}</ul>`:""}</div>`;
+      case "melding": return `<div class="alert${b.soort?" "+b.soort:""}"${b.id?` id="${b.id}"`:""}>${b.kop||b.tekst?`<div>${b.kop?`<strong>${dosEsc(b.kop)}</strong> `:""}${b.jaren?jarenVet(dosEsc(b.tekst)):dosEsc(b.tekst)}</div>`:""}${b.items.length?`<ul>${b.items.map(dosItemHtml).join("")}</ul>`:""}</div>`;
       case "lijst": return `<ul class="dos-lijst">${b.items.map(dosItemHtml).join("")}</ul>`;
       case "kv": return `<dl class="dos-kv">${b.rijen.map(r=>`<div><dt>${dosEsc(r.l)}</dt><dd>${dosEsc(r.w)}${r.status?" "+statusBadgeCode(r.status):""}</dd></div>`).join("")}</dl>`;
       case "tabel": {
@@ -4687,7 +4690,7 @@
       case "groep": return (b.kop?"\n"+"#".repeat(Math.max(2,b.niveau-1))+" "+mdEsc(b.kop)+"\n":"")+b.blokken.map(dosBlokMd).join("\n");
       case "kop": return "\n"+"#".repeat(Math.max(2,b.niveau-1))+" "+mdEsc(b.tekst)+"\n";
       case "p": return "\n"+mdEsc(b.tekst)+"\n";
-      case "melding": { const kop=(b.kop?"**"+mdEsc(b.kop)+"** ":"")+mdEsc(b.tekst), items=b.items.map(i=>"> "+mdItem(i)); return "\n"+(kop.trim()?["> "+kop.trim(),...items]:items).join("\n")+"\n"; }
+      case "melding": { const kop=(b.kop?"**"+mdEsc(b.kop)+"** ":"")+(b.jaren?mdEsc(b.tekst).replace(/\b(20\d\d)\b/g,"**$1**"):mdEsc(b.tekst)), items=b.items.map(i=>"> "+mdItem(i)); return "\n"+(kop.trim()?["> "+kop.trim(),...items]:items).join("\n")+"\n"; }
       case "lijst": return b.items.map(mdItem).join("\n");
       case "kv": return b.rijen.map(r=>"- **"+mdEsc(r.l)+":** "+mdEsc(r.w)+mdStatus(r.status)).join("\n");
       case "tabel": {

@@ -90,7 +90,8 @@ zetJaar(2026);
   has(strip(el("taxResult").innerHTML),LABEL,"Stap 6: label met jaren");
   has(strip(el("taxResult").innerHTML),"6.975","Stap 6: belastbare basis als bedrag");
   has(strip(sec(el("report").innerHTML,"reportKPIs")),"Belastbare basis (gekozen)€ 6.975","rapport: basis als bedrag");
-  has(strip(sec(el("report").innerHTML,"reportTax")),LABEL,"rapport belasting: label");
+  // Besluit herstelronde 2: het label staat één keer, bovenaan de dossiersamenvatting (niet meer in de belastingsectie).
+  ok(strip(sec(el("report").innerHTML,"reportKPIs")).split(LABEL).length-1===1&&!strip(sec(el("report").innerHTML,"reportTax")).includes(LABEL),"rapport: label één keer, bovenaan de samenvatting");
   has(el("dashNote").textContent,LABEL,"dashboard: label");
   has(strip(sec(el("report").innerHTML,"reportCashflow")),"€ 1.934","rapport: cashflow-prognose blijft zichtbaar");
   // Zonder start van 'start' (365 dagen, ander jaar): eigen gebruik over 365 dagen.
