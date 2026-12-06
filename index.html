@@ -515,6 +515,7 @@
       <ol id="navList"></ol>
       <div class="nav-voet">
         <div class="badge" id="zelfBadge"><span id="qualityLabel">Zelf ingevuld: onbekend</span></div>
+        <p class="mini muted" id="zelfUitlegNav"></p>
         <div class="card" id="sideStatus"></div>
         <p class="save-note">Alles wat je invult blijft in de lokale opslag van je eigen browser op dit apparaat. Maak tussendoor een Print / PDF van je dossier (stap 7).</p>
       </div>
@@ -573,6 +574,7 @@
           <h2 class="vraagkop">Waar sta je?</h2>
           <div id="dashMetrics" class="dash-grid" aria-live="polite"></div>
           <div id="dashNote" class="mini muted" aria-live="polite"></div>
+          <p id="zelfUitleg" class="mini muted"></p>
           <div id="dashOpen" class="dash-open-wrap mini"></div>
           <div class="alert dash-next"><p id="dashNext"></p><button id="dashGo" class="btn btn-primary" type="button">Ga verder met stap 1</button></div>
         </div>
@@ -2047,7 +2049,9 @@
     const open=ctx.open.filter(r=>stapVanRij(r)===n).length;
     const gate=ctx.gate.reasons.some(r=>gateStapVan(r.code)===n);
     const melding=n===6&&(Object.hasOwn(resetMeldingen,"socialMode")||Object.hasOwn(resetMeldingen,"zfrrVoorwaarden"));
-    if(begonnen&&(open||gate||melding)) return {k:"open",ico:"!",t:open?"open beslissing":melding?"teruggezet, controleer":"nog af te ronden"};
+    const bev=stapBevestigStatus(n)!=="niet";
+    if(begonnen&&(open||gate||melding)) return {k:"open",ico:"!",t:open?(bev?"bevestigd, "+open+" open "+(open===1?"beslissing":"beslissingen"):"open beslissing"):melding?"teruggezet, controleer":(bev?"bevestigd, nog af te ronden":"nog af te ronden")};
+    if(bev&&!klaar) return {k:"open",ico:"!",t:"bevestigd, maar nog onvolledig"};
     if(klaar) return {k:"klaar",ico:"✓",t:"bevestigd"};
     return {k:"nog",ico:"○",t:begonnen?"bezig, nog niet bevestigd":"nog niet begonnen"};
   }
@@ -2763,6 +2767,7 @@
   function herkomstPaden(){ return [...new Set(Object.values(VELD_PAD).filter(p=>p!=="context.adres"&&!/\.confirmed$/.test(p)))]; }
   function zelfIngevuld(){ const m=herkomstPaden(); return {n:m.filter(isZelf).length,m:m.length}; }
   function zelfIngevuldTekst(){ const z=zelfIngevuld(); return "Zelf ingevuld: "+z.n+" van "+z.m+" velden"; }
+  const ZELF_KORT="Zelf ingevuld telt de velden die je zelf invulde of koos; de rest staat op een standaardwaarde of is leeg. Het is geen score.";
   const ZELF_UITLEG="Dit telt de velden die je zelf hebt ingevuld of gekozen. De andere velden staan op een standaardwaarde of zijn leeg; niet elk veld is voor jouw situatie van belang. Het is geen score en geen oordeel over de kwaliteit.";
   function qualityScore(){
     return (hasTab1()?30:0)+(hasLocation()?15:0)+(hasTab2()?15:0)+(hasTab3()?20:0)+(revenueReady()?15:0)+(marketingReady()?5:0);
@@ -3440,6 +3445,7 @@
     n.push("Netto na alle heffingen is niet vastgesteld.");
     n.push(zelfIngevuldTekst()+".");
     $("dashNote").textContent=n.join(" ");
+    $("zelfUitleg").textContent=ZELF_KORT;
     $("hulpModus").checked=state.hulp.modus==="uit";
     const dctx=stapCtx(), punten=dossierPunten(dctx);
     $("dashOpen").innerHTML=besluitDashHtml(dctx.regels,punten,dctx.gate.reasons.map(gateVeld).filter(Boolean));
@@ -4811,6 +4817,7 @@
 
     $("qualityLabel").textContent = zelfIngevuldTekst();
     $("zelfBadge").title = ZELF_UITLEG;
+    $("zelfUitlegNav").textContent = ZELF_KORT;
 
     $("sideStatus").innerHTML = `
       <h3>Datacontrole</h3>

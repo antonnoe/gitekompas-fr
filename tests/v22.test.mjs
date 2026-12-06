@@ -283,5 +283,24 @@ zetJaar(2026);
   ok(t.taxCompute().omzet===25000,"bedrag volgt de eigen omzet");
 }
 
+// 12. Zijbalk en stappenpaneel zeggen hetzelfde als dossier en datacontrole; de uitleg bij Zelf ingevuld is zichtbaar tekst.
+{
+  const {t,typ,el}=sessie();
+  t.renderAll();
+  const nav=n=>t.stapStatus(n).t;
+  [1,2,4,5,6].forEach(k=>{ const st=t.stapStatus(k); if(st.k==="open"&&t.stapBevestigStatus(k)!=="niet") ok(/^bevestigd/.test(st.t),"stap "+k+" bevestigd: navigatie zegt "+st.t); });
+  ok(t.stapBevestigStatus(2)==="bevestigd"&&t.stapStatus(2).t!=="open beslissing","bevestigde stap heet nooit alleen 'open beslissing'");
+  const dec=t.stapSamenData?1:0; ok(dec===1,"samenvatting bestaat");
+  // Bevestigd maar onvolledig.
+  const b=boot();b.t.state.stappen.bevestigd[2]="2026-06-01";b.t.renderAll();
+  ok(/^bevestigd, (maar nog onvolledig|nog af te ronden|\d+ open)/.test(b.t.stapStatus(2).t)&&b.t.stapStatus(2).k==="open"&&b.t.stapStatus(2).ico==="!","bevestigd maar onvolledig: tekstlabel en icoon !");
+  // Niet bevestigd blijft zoals het was.
+  ok(!/^bevestigd/.test(b.t.stapStatus(1).t),"niet bevestigde stap zegt niet bevestigd");
+  // Zichtbare uitleg (geen title-attribuut alleen).
+  has(b.el("zelfUitleg").textContent,"geen score","dashboard: zichtbare uitlegregel");
+  has(b.el("zelfUitlegNav").textContent,"standaardwaarde","zijbalk: zichtbare uitlegregel");
+  ok(/id="zelfUitleg"[^>]*class="mini muted"|class="mini muted"[^>]*id="zelfUitleg"/.test(html)&&!/id="zelfUitleg"[^>]*hidden/.test(html),"uitlegregel is niet verborgen");
+}
+
 console.log("GîteKompas V22 (waarheidsgetrouwe statussen): "+n+" controles geslaagd.");
 }catch(e){ globalThis.Date=RealDate; console.error(e.stack||e); process.exit(1); }
