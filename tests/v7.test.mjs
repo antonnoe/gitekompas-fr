@@ -86,12 +86,12 @@ zetJaar(2026);
   const LABEL="Indicatief: berekend met de laatst vastgestelde waarden (micro en sociale lasten 2026, barème inkomstenbelasting inkomsten 2025); de waarden voor 2027 zijn nog niet vastgesteld.";
   ok(codes(t).length===0&&t.fiscalGate().ok,"prognosejaar na het parameterjaar: geen blokkade meer");
   ok(t.fiscalGate().indicatief&&t.fiscalGate().indicatief.tekst===LABEL,"label met parameterjaar en prognosejaar");
-  ok(t.socialCompute().amount===null&&/^Startjaar/.test(t.socialCompute().reason),"sociale lasten in het startjaar: bestaande regel (niet door de poort)");
+  { const sc=t.socialCompute(); ok(sc.aanname===true&&sc.startjaar===true&&Math.abs(sc.amount-t.taxCompute().chosenBase*0.186)<1e-9,"sociale lasten in het startjaar (v23): Peil-tarief 18,6 procent over het belastbare bedrag, status Aanname"); }
   has(strip(el("taxResult").innerHTML),LABEL,"Stap 6: label met jaren");
   has(strip(el("taxResult").innerHTML),"6.975","Stap 6: belastbare basis als bedrag");
   has(strip(sec(el("report").innerHTML,"reportKPIs")),"Belastbare basis (gekozen)€ 6.975","rapport: basis als bedrag");
   // Besluit herstelronde 2: het label staat één keer, bovenaan de dossiersamenvatting (niet meer in de belastingsectie).
-  ok(strip(sec(el("report").innerHTML,"reportKPIs")).split(LABEL).length-1===1&&!strip(sec(el("report").innerHTML,"reportTax")).includes(LABEL),"rapport: label één keer, bovenaan de samenvatting");
+  ok(strip(sec(el("report").innerHTML,"dossierAntwoord")).split(LABEL).length-1===1&&strip(el("report").innerHTML).split(LABEL).length-1===1&&!strip(sec(el("report").innerHTML,"reportTax")).includes(LABEL),"rapport (v23): label één keer, bovenaan in het Kort antwoord");
   has(el("dashNote").textContent,LABEL,"dashboard: label");
   has(strip(sec(el("report").innerHTML,"reportCashflow")),"€ 1.934","rapport: cashflow-prognose blijft zichtbaar");
   // Zonder start van 'start' (365 dagen, ander jaar): eigen gebruik over 365 dagen.

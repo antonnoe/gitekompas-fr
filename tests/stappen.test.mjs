@@ -144,7 +144,8 @@ try{
   OUD_GEDRAG=false;
   const ruw=fs.readFileSync(FIXTURE,"utf8").split("\n").filter(x=>x.startsWith('{"n":')).map(x=>x.replace(/,$/,""));
   ok(ruw.length===AANTAL,"momentopname: één profiel per regel");
-  let gelijk=0, indicatiefProfielen=0;
+  const PROFIELEN=profielen();
+  let gelijk=0, indicatiefProfielen=0, startSociaalProfielen=0, startRegimeProfielen=0;
   nu.forEach((s,i)=>{
     if(s!==ruw[i]){
       const a=JSON.parse(s),b=JSON.parse(ruw[i]),sl=Object.keys(a.hash).filter(k=>a.hash[k]!==b.hash[k]);
@@ -152,14 +153,21 @@ try{
       // Dan zijn alle bedragen (kern, omzet, cashflow, marketing) gelijk; alleen poort, gate, regimevergelijking, besluitregels en de redentekst verschillen. De fixture zelf is niet aangepast.
       const oudPoort=b.kern.poort==="open"?[]:b.kern.poort.split("+"), nieuwPoort=a.kern.poort==="open"?[]:a.kern.poort.split("+");
       const alleenJaar=oudPoort.includes("jaar")&&nieuwPoort.join("+")===oudPoort.filter(x=>x!=="jaar").join("+");
-      const kernGelijk=Object.keys(b.kern).filter(k=>k!=="poort").every(k=>a.kern[k]===b.kern[k]);
-      const bedragenGelijk=["marketing","cashflow","revenue"].every(k=>a.hash[k]===b.hash[k]);
+      // Tweede toegestane afwijking (v23, besluit 6 december 2026, sociale heffingen in het startjaar): in het startjaar was socialCompute() altijd Niet vastgesteld (kern.social null);
+      // nu is het een aanname: het Peil-tarief (GK.SOCIAL.patrimoine, 18,6 procent) over de belastbare basis van het gekozen regime. Alleen social (en de regimevergelijking die het bedrag toont, en de besluitregels) mogen anders zijn;
+      // belastbare basis, omzet, cashflow, marketing en poort zijn gelijk, en het nieuwe bedrag is exact basis maal tarief. De fixture zelf is niet aangepast.
+      const socNu=a.kern.social!==b.kern.social;
+      const startSociaal=PROFIELEN[i].startjaar==="start"&&sl.every(k=>["social","regime","besluit"].includes(k)||(alleenJaar&&k==="gate"))&&(!socNu||(b.kern.social===null&&a.kern.social!==null&&Math.abs(a.kern.social-a.kern.chosenBase*0.186)<1e-9));
+      const kernGelijk=Object.keys(b.kern).filter(k=>k!=="poort"&&!(startSociaal&&k==="social")).every(k=>a.kern[k]===b.kern[k]);
+      const bedragenGelijk=["marketing","cashflow","revenue"].every(k=>a.hash[k]===b.hash[k])&&(alleenJaar||a.hash.tax===b.hash.tax);
+      if(startSociaal&&kernGelijk&&bedragenGelijk&&(alleenJaar||a.kern.poort===b.kern.poort)){ if(socNu)startSociaalProfielen++; else startRegimeProfielen++; if(alleenJaar)indicatiefProfielen++; gelijk++; return; }
       if(alleenJaar&&kernGelijk&&bedragenGelijk){ indicatiefProfielen++; gelijk++; return; }
       throw Error("FOUT: profiel "+i+" wijkt af in "+sl.join(", "));
     }
     gelijk++;
   });
   ok(gelijk===AANTAL,"alle profielen gelijk in bedragen");
+  ok(startSociaalProfielen===9&&startRegimeProfielen===4,"v23: 9 profielen krijgen in het startjaar een sociale aanname (was Niet vastgesteld; bedrag = basis maal 18,6 procent) en bij 4 profielen verandert alleen de regimevergelijking (het andere regime krijgt een bedrag); kreeg "+startSociaalProfielen+" en "+startRegimeProfielen);
   ok(indicatiefProfielen===5,"vijf profielen met start in 2027 zijn indicatief geworden (alleen de poortreden jaar vervalt, bedragen gelijk), kreeg "+indicatiefProfielen);
   // Nieuwe betekenis (V22): alle bedragen en de fiscale poort zijn byte-identiek aan de oude betekenis; alleen regimevergelijking (onvolledig-tekst) en besluitregels (kosten, dagen) mogen anders zijn.
   const nieuw=momentopname();

@@ -440,6 +440,21 @@
     .peil-alinea strong{color:var(--text)}
     .peil-alinea a{display:inline-block; padding:6px 0; color:var(--maroon); text-decoration:underline; text-underline-offset:3px}
     @media print{ .peil-stempel{border-color:#999} }
+    /* Kort antwoord (stap 6 en dossier) */
+    .antwoord{border:2px solid var(--maroon);border-radius:12px;padding:14px;margin:0 0 16px;background:#fff;min-width:0}
+    .dossier .antwoord h3,.antwoord h3{margin:0 0 8px;padding:0;border:0;font:600 1.2rem/1.4 Poppins,system-ui,sans-serif;color:var(--maroon)}
+    .antwoord-tegels{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:10px 0}
+    @media (min-width:900px){ .antwoord-tegels{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))} }
+    .antwoord-tegel{background:#f6ece8;border-radius:10px;padding:10px 12px;min-width:0;overflow-wrap:anywhere}
+    .antwoord-tegel span{display:block;font-size:12px;line-height:1.4;color:var(--muted)}
+    .antwoord-tegel strong{display:block;font-size:16px;line-height:1.4;color:var(--maroon);font-variant-numeric:tabular-nums}
+    .antwoord p{margin:8px 0}
+    .antwoord-open{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin-top:10px}
+    .info-knop{min-width:44px;min-height:44px;border-radius:50%;border:1px solid var(--maroon);background:#fff;color:var(--maroon);font:700 1rem Poppins,system-ui,sans-serif;cursor:pointer;vertical-align:middle}
+    .info-knop:hover{background:var(--maroon-15)}
+    .info-knop:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+    .antwoord-uitleg{margin:6px 0;padding:8px 10px;border-left:4px solid var(--maroon);background:var(--tint)}
+    @media print{ .info-knop{display:none} .antwoord-uitleg[hidden]{display:block!important} }
 
 
     /* Dossier (stap 7): scherm, mobiel en print uit dezelfde html */
@@ -1409,7 +1424,7 @@
       uitkomsten:{
         cdh:{kop:"Chambre d’hôtes",tekst:"Je antwoorden passen bij een chambre d’hôtes in de zin van art. D324-13 van de Code du tourisme: kamers in het huis waar je zelf woont, ontbijt in de prijs en binnen het maximum van {{d.cdhMaxKamers}} kamers en {{d.cdhMaxPersonen}} gasten. De tool toetst dit niet zelf.",status:"bevestigd",onzeker:false,doorgifte:[{pad:"context.soort",waarde:"cdh",veld:"Type activiteit"}]},
         buiten:{kop:"Buiten de rekenmotor van deze tool",tekst:"Boven het maximum van {{d.cdhMaxKamers}} kamers of {{d.cdhMaxPersonen}} gasten is het geen chambre d’hôtes meer. Andere regels (bijvoorbeeld hotel- en veiligheidsregels) zijn van toepassing en de tool kan hier niet voor rekenen. Vraag een adviseur of de mairie.",status:"nvt",onzeker:false,doorgifte:[]},
-        own_home:{kop:"Verhuur eigen woning (incidenteel)",tekst:"Je eigen hoofdverblijf tijdelijk verhuren valt onder een eigen regime met een maximum aantal verhuurdagen (zie stap 7, het dossier; art. L324-1-1 IV Code du tourisme). Of de woning je hoofdverblijf is (art. 2 loi n° 89-462) toetst de tool niet, daarom geldt dit als aanname. Verhuur je af en toe een kamer in je hoofdverblijf met kleine ontvangsten, dan kan een vrijstelling gelden (art. 35 bis CGI, grens € {{d.vrijstellingKamer}} per jaar, voor verhuur tot en met {{g.KAMER_PASSANTEN.totEnMet}}; voor daarna is de regel nog niet bevestigd). De tool rekent die vrijstelling niet.",status:"aanname",onzeker:true,doorgifte:[{pad:"context.soort",waarde:"own_home",veld:"Type activiteit"}]},
+        own_home:{kop:"Verhuur eigen woning (incidenteel)",tekst:"Je eigen hoofdverblijf tijdelijk verhuren valt onder een eigen regime met een maximum aantal verhuurdagen (zie stap 7, het dossier; art. L324-1-1 IV Code du tourisme). Of de woning je hoofdverblijf is (art. 2 loi n° 89-462) toetst de tool niet, daarom geldt dit als aanname. Verhuur je in de regel (de façon habituelle) een kamer in je hoofdverblijf met kleine ontvangsten, dan kan een vrijstelling gelden (art. 35 bis CGI, grens € {{d.vrijstellingKamer}} per jaar, voor verhuur tot en met {{g.KAMER_PASSANTEN.totEnMet}}; voor daarna is de regel nog niet bevestigd). De tool rekent die vrijstelling niet.",status:"aanname",onzeker:true,doorgifte:[{pad:"context.soort",waarde:"own_home",veld:"Type activiteit"}]},
         meuble:{kop:"Meublé de tourisme",tekst:"Een woning of ruimte die de gast voor zich alleen heeft en die niet je hoofdverblijf is, rekent de tool als meublé de tourisme. Kies daarna ook de classificatie; de tool werkt zonder besluit met niet geclassificeerd.",status:"bevestigd",onzeker:false,doorgifte:[{pad:"context.soort",waarde:"meuble",veld:"Type activiteit"}]},
         onbekend:{kop:"Nog geen voorstel",tekst:"Je weet het nog niet zeker, dus doet de hulp geen voorstel en vult niets in. Zoek de gegevens op (zie \"Zo controleer je dit\" bij de vraag) of vraag een adviseur. Tot dan blijft je veld ongewijzigd.",status:"onbekend",onzeker:false,doorgifte:[]},
         open:{kop:"Nog geen uitkomst",tekst:"Beantwoord de vragen hierboven om een voorstel te krijgen.",status:"onbekend",onzeker:false,doorgifte:[]}
@@ -2224,6 +2239,16 @@
     }
   }
   // Naar het stappenoverzicht: onder 700 px opent het stappenpaneel (zelfde knop als de balk), breed staat de zijbalk er al. In beide gevallen gaat de focus naar de knop van de huidige stap; ingebed volgt een bericht boven.
+  // Kort antwoord, Bekijk open punten: naar Waar sta je in het dossier (stap 7), met de focus op de kop.
+  function naarOpenPunten(){
+    try{
+      if(huidig!==7) toonStap(7,{focus:false});
+      const el=document.getElementById("dossierWaar"), h=el&&el.querySelector("h3");
+      if(el&&el.scrollIntoView) el.scrollIntoView({block:"start"});
+      if(h){ h.setAttribute("tabindex","-1"); h.focus({preventScroll:true}); }
+    }catch(err){}
+    planHoogte();
+  }
   function naarOverzicht(){
     let smal=false;
     try{ smal=!!(W&&W.matchMedia&&W.matchMedia("(max-width:699px)").matches); }catch(e){}
@@ -2244,6 +2269,9 @@
     const vo=t.closest("[data-stap-vorige]");
     if(vo){ const n=Number(vo.dataset.stapVorige); if(n>=1&&n<=7) toonStap(n-1); return; }
     if(t.closest("[data-stap-overzicht]")){ naarOverzicht(); return; }
+    const ai=t.closest("[data-antwoord-info]");
+    if(ai){ const open=ai.getAttribute("aria-expanded")!=="true"; ai.setAttribute("aria-expanded",String(open)); try{ document.getElementById(ai.dataset.antwoordInfo).hidden=!open; }catch(err){} planHoogte(); return; }
+    if(t.closest("[data-antwoord-open]")){ naarOpenPunten(); return; }
     const tr=t.closest("[data-stap-terug]");
     if(tr){ if(tr.dataset.stapTerug) naarVeld(tr.dataset.stapTerug); return; }
     const b=t.closest("[data-stap]");
@@ -2962,10 +2990,6 @@
   // Het label alleen waar er ook echt bedragen staan (fiscale poort open); anders is er niets om te labelen.
   function indicatiefNu(){ const j=indicatiefJaren(); return j&&fiscalGate().ok ? {...j,tekst:indicatiefTekstVan(j)} : null; }
   // Het label staat één keer per plek: bovenaan de uitkomst van stap 6, op het dashboard en bovenaan de dossiersamenvatting. Bij de afzonderlijke regels staat alleen de status Aanname (indicatiefStatusHtml), nooit de lange tekst.
-  function indicatiefHtml(){
-    const i=indicatiefNu();
-    return i ? `<div class="alert warn indicatief" data-indicatief="1">${escapeHtml(i.tekst)} ${statusBadgeCode("aanname")}</div>` : "";
-  }
   function indicatiefStatusHtml(){ return indicatiefNu() ? ` <span class="indicatief-status">${statusBadgeCode("aanname")}</span>` : ""; }
   // Proratie in het startjaar: alleen als het veld "startjaar" (stap 2) op "start" staat, op basis van de startmaand in stap 2
   // (startmaand t/m 31 december van het jaar van die startmaand, ongeacht welk jaar dat is). Bij "nee" of "na" nooit.
@@ -3071,8 +3095,9 @@
     const jaarOmzet=f>0?revenueCompute().gross/f:revenueCompute().gross;
     if(!(jaarOmzet>mp.limit)) return null;
     const klasse=state.context.activiteit==="meuble_non"&&MICRO.meuble_classe?` (voor een geclassificeerd meublé ${fmtEUR(MICRO.meuble_classe.limit)})`:"";
-    return {sy,jaarOmzet,grens:mp.limit,bron:"Bron: art. 50-0 CGI; BOI-BIC-DECLA-10-10-20 § 35 en § 50.",
-      tekst:`Micro-BIC geldt in ${sy} en ${sy+1}. Ligt je omzet ook in ${sy+1} boven de grens, dan geldt vanaf ${sy+2} régime réel, tenzij een classement de grens verhoogt${klasse}. Bij seizoensverhuur wordt de omzet van het startjaar niet naar een heel jaar omgerekend. De geschatte omzet op jaarbasis is ${fmtEUR(jaarOmzet)}, boven de micro-grens van ${fmtEUR(mp.limit)} voor dit type. Een réel-grondslag in het startjaar geldt alleen als je zelf voor régime réel kiest.`};
+    const kort=`Micro-BIC geldt in ${sy} en ${sy+1}. Ligt je omzet ook in ${sy+1} boven de grens, dan geldt vanaf ${sy+2} régime réel, tenzij een classement de grens verhoogt${klasse}.`;
+    return {sy,jaarOmzet,grens:mp.limit,kort,bron:"Bron: art. 50-0 CGI; BOI-BIC-DECLA-10-10-20 § 35 en § 50.",
+      tekst:`${kort} Bij seizoensverhuur wordt de omzet van het startjaar niet naar een heel jaar omgerekend. De geschatte omzet op jaarbasis is ${fmtEUR(jaarOmzet)}, boven de micro-grens van ${fmtEUR(mp.limit)} voor dit type. Een réel-grondslag in het startjaar geldt alleen als je zelf voor régime réel kiest.`};
   }
 
   // Résultat in het régime réel, na leningrente, eigen gebruik en afschrijving (art. 39, 39 C CGI; BOFiP BOI-BIC-CHAMP-40-20 § 59).
@@ -3337,7 +3362,12 @@
     if(!t.gate.ok)return unknown("Niet vastgesteld: "+gateTekst(t.gate)+".");
     if(x.householdScope!=="yes")return unknown("Bevestig de totale ontvangsten van het fiscale huishouden.");
     if(!["meuble_non","meuble_classe","cdh"].includes(a))return unknown("Eigenwoningverhuur en gemengde activiteiten vereisen aparte toetsing.");
-    if(x.startjaar==="start")return unknown("Startjaar: laat tijdsevenredigheid en sociale aansluiting eerst beoordelen.");
+    // Startjaar (besluit 6 december 2026): geen "niet vastgesteld" meer maar een aanname: het Peil-tarief (p.fr.ps.taux_lmnp, GK.SOCIAL.patrimoine) over het belastbare bedrag van het gekozen regime (bij micro na het abattement), status Aanname. Alleen voor niet-beroepsmatige verhuur zonder ZFRR en zonder het micro-social-stelsel; elke andere situatie blijft Niet vastgesteld.
+    if(x.startjaar==="start"){
+      if(t.zP>0)return unknown("ZFRR en sociale grondslag vereisen afzonderlijke toetsing.");
+      if(x.status==="lmp"||x.socialMode==="micro"||x.socialMode==="other"||(a==="cdh"&&t.chosen!=="micro")||(t.chosen==="micro"&&(!t.microAllowed||t.microAccess.uncertain)))return unknown("Startjaar: laat tijdsevenredigheid en sociale aansluiting eerst beoordelen.");
+      return {amount:t.chosenBase*p.patrimoine,kind:"patrimoine",rate:p.patrimoine,aanname:true,startjaar:true,reason:"Aanname in het startjaar: het tarief van de prélèvements sociaux over het belastbare bedrag; de definitieve heffing hangt af van tijdsevenredigheid en sociale aansluiting. Gezamenlijke invorderingsdrempel, eerdere verliezen en aftrekbare CSG niet verwerkt."};
+    }
     if(t.zP>0)return unknown("ZFRR en sociale grondslag vereisen afzonderlijke toetsing.");
     if(t.chosen==="micro"&&(!t.microAllowed||t.microAccess.uncertain))return unknown("Micro-BIC-toegang niet vastgesteld.");
     const status=lmpCheck(t);
@@ -3378,7 +3408,7 @@
     v=v||regimeVergelijking();
     const t=v.t, NV="Niet vastgesteld", ok=v.ok&&!dicht, mp=t.mp;
     const bedrag=(x,extra)=>ok?fmtEUR(x)+(extra?" "+extra:""):NV;
-    const soc=r=>dicht?NV:r.soc.amount!==null?fmtEUR(r.soc.amount)+" (indicatief)":"Geen bedrag: "+r.soc.reason.replace(/^Niet vastgesteld: /,"");
+    const soc=r=>dicht?NV:r.soc.amount!==null?fmtEUR(r.soc.amount)+" (indicatief"+(r.soc.aanname?", aanname in het startjaar":"")+")":"Geen bedrag: "+r.soc.reason.replace(/^Niet vastgesteld: /,"");
     const microTekst=!t.microAllowed?"Niet toegestaan volgens je omzetgegevens.":t.microAccess.startjaar?"Toegestaan: startjaar of jaar na het startjaar.":t.microAccess.uncertain?"Onzeker, zie de melding.":"Lijkt toegestaan (omzet vorig jaar of twee jaar geleden binnen de grens).";
     const rc=t.rc;
     const aftrekReel=dicht?"Werkelijke kosten; de bedragen zijn niet vastgesteld zolang de fiscale poort dicht is.":`Werkelijke kosten: kosten incl. kanaalkosten ${fmtEUR(t.opex)}, rente ${fmtEUR(rc.interest)}, afschrijving ${fmtEUR(rc.depAllowed)}${rc.depCarry>0?" (plus "+fmtEUR(rc.depCarry)+" die doorschuift)":""}${v.kostenOnvolledig?" (onvolledig)":""}.`;
@@ -3404,11 +3434,11 @@
   function socialRegels(t=taxCompute()){
     const s=socialCompute(t),l=lmpCheck(t);
     const check=l?"LMNP/LMP-toets: "+l.toUpperCase()+(l!==state.tax.status?", wijkt af van gekozen status; controleer.":"."):"LMNP/LMP-toets: niet vastgesteld of niet van toepassing.";
-    return {check,bedrag:s.amount===null?"Sociale lasten: niet vastgesteld.":(s.kind==="micro"?"Cotisations (indicatief): ":"Prélèvements sociaux (indicatief): ")+fmtEUR(s.amount)+" ("+(s.rate*100).toLocaleString("nl-NL")+"%)",reden:s.reason};
+    return {check,bedrag:s.amount===null?"Sociale lasten: niet vastgesteld.":(s.kind==="micro"?"Cotisations (indicatief): ":"Prélèvements sociaux (indicatief): ")+fmtEUR(s.amount)+" ("+(s.rate*100).toLocaleString("nl-NL")+"%)",reden:s.reason,aanname:!!s.aanname,startjaar:!!s.startjaar};
   }
   function socialHtml(t=taxCompute()){
     const r=socialRegels(t);
-    return "<strong>"+escapeHtml(r.check)+"</strong><br>"+escapeHtml(r.bedrag)+"<br><span class=\"mini\">"+escapeHtml(r.reden)+"</span>";
+    return "<strong>"+escapeHtml(r.check)+"</strong><br>"+escapeHtml(r.bedrag)+(r.aanname?" "+statusBadgeCode("aanname"):"")+"<br><span class=\"mini\">"+escapeHtml(r.reden)+"</span>";
   }
   function budgetCompute(){
     const f=state.financials,total=f.purchase+f.purchaseCosts+f.reserve+sumCapex(),sources=f.finEigen+f.finLening;
@@ -3526,7 +3556,7 @@
     // Welk sociaal regime de bestaande socialCompute() voor dit profiel kan berekenen, ervan uitgaand dat de omzet het hele huishouden omvat.
     socialeModus(){
       if(!fiscalGate().ok) return "onbekend";
-      const werkt=m=>runAs({tax:{householdScope:"yes",socialMode:m}},()=>socialCompute().amount!==null);
+      const werkt=m=>runAs({tax:{householdScope:"yes",socialMode:m}},()=>{ const sc=socialCompute(); return sc.amount!==null&&!sc.startjaar; });
       const p=werkt("patrimoine"), m=werkt("micro");
       return p&&!m ? "patrimoine" : m&&!p ? "micro" : "geen";
     }
@@ -4323,9 +4353,9 @@
     sh.style.display = sht ? "block" : "none";
     $("socialResult").innerHTML=socialHtml(t);
     $("taxResult").innerHTML = `
+      ${antwoordHtml("s6")}
       <div class="mini"><b>Activiteit:</b> ${escapeHtml(actLabel)}<br>${escapeHtml(microLine)}<br><b>Micro status:</b> ${escapeHtml(microAllowedTxt)}<br><b>${escapeHtml(zTxt)}</b></div>
       ${voorgenomenNoot()?`<div class="alert warn" id="classificatieNoot"><strong>Voorgenomen:</strong> ${escapeHtml(voorgenomenNoot())}</div>`:""}${gateHtml(gate)}
-      ${indicatiefHtml()}
       ${adviceBox}
       ${regimeVergelijkingHtml()}
       ${warnHtml}
@@ -4407,6 +4437,49 @@
     const c = state.context;
     $("btnMairie").disabled=!hasLocation();
     if(hasLocation()&&mairieCode!==String(c.insee))$("mairieResult").textContent="Locatie bevestigd: "+c.commune+". Zoek de officiële contactgegevens; gemeentelijke regels zijn nog niet getoetst.";
+  }
+
+  // --- Kort antwoord (stap 6 en bovenaan het dossier): één model uit dezelfde functies als stap 6 en het dossier, drie weergaven (scherm, dossier, markdown) ---
+  const ANTWOORD_UITLEG = "In het startjaar hangt de definitieve heffing af van tijdsevenredigheid, de sociale aansluiting en of je als verhuurder bij de Urssaf bent aangesloten. Uitzonderingen, zoals een niet-resident met een ander EU-stelsel, kunnen tot een ander bedrag leiden. Daarom is dit bedrag een aanname.";
+  function antwoordModel(){
+    const t=taxCompute(), g=t.gate, ok=g.ok, nvt="Niet vastgesteld";
+    const ind=indicatiefNu(), ej=exploitatiePeriode().jaar, jaar=ej!==null?ej:inkomstenjaar();
+    const tegels=[
+      {l:"Regime"+(jaar!==null?" "+jaar:""),w:ok?(t.chosen==="micro"?"Micro-BIC":"Régime réel"):nvt},
+      {l:"Belastbaar bedrag",w:ok?fmtEUR(t.chosenBase):nvt}];
+    if(state.context.residentie==="non") tegels.push({l:"Minimumheffing Frankrijk",w:ok&&t.minTax?fmtEUR(t.minTax.amount):nvt});
+    tegels.push({l:"Kasstroom vóór heffingen",w:(revenueReady()&&hasTab3())?fmtEUR(cashflowCompute().cash):"Nog open"});
+    const sw=startjaarMicroWaarschuwing(), soc=socialRegels(t), punten=dossierPunten(stapCtx()), n=punten.length;
+    return {
+      indicatief:ind?ind.tekst:"",
+      tegels,
+      poort:ok?[]:g.reasons.map(r=>({tekst:gateZin(r),knop:gateVeld(r)||undefined})),
+      startjaar:sw?sw.kort:"",
+      sociaal:{tekst:soc.bedrag,aanname:soc.aanname,uitleg:soc.aanname?ANTWOORD_UITLEG:""},
+      open:{n,tekst:n?n+" "+(n===1?"punt":"punten")+" nog open":"Geen punten open"}
+    };
+  }
+  function antwoordHtml(pre){
+    const m=antwoordModel(), E=escapeHtml, id=x=>"antwoord-"+x+"-"+pre;
+    return `<section class="antwoord" id="${id("kaart")}" data-antwoord="1" aria-labelledby="${id("kop")}">`+
+      `<h3 id="${id("kop")}">Kort antwoord</h3>`+
+      (m.indicatief?`<p class="antwoord-ind alert warn indicatief" data-indicatief="1">${E(m.indicatief)} ${statusBadgeCode("aanname")}</p>`:"")+
+      `<div class="antwoord-tegels">${m.tegels.map(x=>`<div class="antwoord-tegel"><span>${E(x.l)}</span><strong>${E(x.w)}</strong></div>`).join("")}</div>`+
+      (m.poort.length?`<div class="alert danger antwoord-poort">${m.poort.map(r=>`<div><strong>Niet vastgesteld:</strong> ${E(r.tekst)}${r.knop?` <button type="button" class="btn" data-stap-terug="${E(r.knop.veldId)}">Naar ${E(r.knop.naam)}</button>`:""}</div>`).join("")}</div>`:"")+
+      (m.startjaar?`<p class="antwoord-start">${jarenVet(E(m.startjaar))}</p>`:"")+
+      `<p class="antwoord-sociaal">${E(m.sociaal.tekst)}${m.sociaal.aanname?` ${statusBadgeCode("aanname")} <button type="button" class="info-knop" data-antwoord-info="${id("uitleg")}" aria-expanded="false" aria-controls="${id("uitleg")}" aria-label="i, waarom is dit een aanname?">i</button>`:""}</p>`+
+      (m.sociaal.aanname?`<div class="antwoord-uitleg mini" id="${id("uitleg")}" hidden>${E(m.sociaal.uitleg)}</div>`:"")+
+      `<div class="antwoord-open"><strong>${E(m.open.tekst)}</strong>${m.open.n?` <button type="button" class="btn" data-antwoord-open="1">Bekijk open punten</button>`:""}</div></section>`;
+  }
+  function antwoordMd(m){
+    const L=["\n## Kort antwoord\n"];
+    if(m.indicatief) L.push("> "+mdEsc(m.indicatief)+mdStatus("aanname")+"\n");
+    m.tegels.forEach(x=>L.push("- **"+mdEsc(x.l)+":** "+mdEsc(x.w)));
+    m.poort.forEach(r=>L.push("- **Niet vastgesteld:** "+mdEsc(r.tekst)));
+    if(m.startjaar) L.push("\n"+mdEsc(m.startjaar).replace(/\b(20\d\d)\b/g,"**$1**"));
+    L.push("\n"+mdEsc(m.sociaal.tekst)+(m.sociaal.aanname?mdStatus("aanname")+" "+mdEsc(m.sociaal.uitleg):""));
+    L.push("\n**"+mdEsc(m.open.tekst)+"**\n");
+    return L.join("\n");
   }
 
   // --- Dossier (stap 7): één datamodel, drie weergaven ---
@@ -4492,7 +4565,7 @@
     const zelfTekst=zelfIngevuldTekst(), dossierStil=dossierPunten(ctx).length===0;
     const eur=(ok,v)=>ok?fmtEUR(v):"Nog open";
     const fx=v=>taxOk?fmtEUR(v):NV;
-    const ind=indicatiefNu(), indSt=ind?"aanname":undefined, indTxt=ind?ind.tekst:"";
+    const ind=indicatiefNu(), indSt=ind?"aanname":undefined;
     const opex=sumOpexJaar(), capex=sumCapex();
     const loanM=loanMonthlyPayment(Number(f.finLening||0),Number(f.finRente||0),Number(f.finJaren||1)), loanY=loanM*12;
     const G=(id,kop,niveau,blokken)=>({t:"groep",id,kop:kop||"",niveau:niveau||3,blokken:blokken.filter(Boolean)});
@@ -4502,6 +4575,8 @@
     const gateRedenen=gate.reasons.map(r=>({l:"Niet vastgesteld",tekst:gateZin(r),knop:gateVeld(r)||undefined}));
 
     const groepen=[];
+    // Kort antwoord bovenaan (dezelfde functies als stap 6).
+    groepen.push(G("dossierAntwoord","",2,[{t:"antwoord",m:antwoordModel()}]));
     // Kop, datum en stand van Peil.
     groepen.push(G("reportMeta","",2,[{t:"kv",rijen:[{l:"Datum van opmaak",w:datumNl(nowISO())},{l:"Versie van de tool",w:VERSION},{l:"Stand van Peil",w:GK.peilStandNl()}]}]));
     // Voorlopig of neutraal, en de redenen waarom de fiscale en sociale bedragen dicht zijn.
@@ -4530,7 +4605,7 @@
       {l:"Gebruik",w:`Eigen gebruik: ${clamp(Number(p.eigenGebruik||0),0,100)}% · Profiel: ${label("jaarrond",p.jaarrond)}`}
     ].filter(Boolean)}]));
     // Kerncijfers.
-    groepen.push(G("reportKPIs","Samenvatting (kerncijfers)",3,[ind?MEL("warn","",indTxt,[],"indicatiefMelding"):null,{t:"kv",rijen:[
+    groepen.push(G("reportKPIs","Samenvatting (kerncijfers)",3,[{t:"kv",rijen:[
       {l:proratieDagen()!==null?"Omzet (exploitatiedagen)":"Omzet (jaar)",w:eur(revOk,tax.omzet)+(voorbeeldOmzet()&&revOk?" (voorbeeldomzet, Aanname: kies je omzetbron in stap 5)":"")},
       {l:"Belastbare basis (gekozen)",w:fx(tax.chosenBase)},
       {l:"Kosten en investeringen",w:costOk?`${fmtEUR(opex)} OPEX · ${fmtEUR(capex)} CAPEX`:"Nog open"},
@@ -4591,7 +4666,7 @@
         bl.push(G("reportTax","Belasting en sociale lasten in bedragen",4,[
           !cijfers ? P("Niet vastgesteld: bedragen voor belasting en sociale lasten volgen zodra de eerdere stappen zijn ingevuld en bevestigd.") : null,
           cijfers&&!taxOk ? P("Niet vastgesteld zolang: "+gateTekst(gate)+".") : null,
-          cijfers ? {t:"lijst",items:[{tekst:soc.check},{tekst:soc.bedrag,status:ind&&soc.bedrag.indexOf("niet vastgesteld")<0?"aanname":undefined},{tekst:soc.reden}]} : null,
+          cijfers ? {t:"lijst",items:[{tekst:soc.check},{tekst:soc.bedrag,status:(ind||soc.aanname)&&soc.bedrag.indexOf("niet vastgesteld")<0?"aanname":undefined},{tekst:soc.reden}]} : null,
           cijfers ? {t:"lijst",items:[
             {l:"Vergelijking belastbare grondslag (geen definitief advies)",tekst:(taxOk?(tax.advice.recommended==="micro"?"Micro-BIC":"Régime réel"):NV)+" · "+(taxOk?tax.advice.reason:"Niet vastgesteld: "+gateTekst(gate)+"."),status:indSt},
             {l:"Gekozen regime",tekst:(taxOk?(tax.chosen==="micro"?"Micro-BIC":"Régime réel"):NV),status:indSt}]} : null,
@@ -4720,6 +4795,7 @@
       case "besluiten": return `<ul class="besluiten">${b.rijen.map(besluitVolHtml).join("")}</ul>`;
       case "waar": return `<ul class="dash-open dos-open">${b.rijen.map(r=>`<li data-besluit="${dosEsc(r.id)}" data-status="${r.status}"><button type="button" class="chip" data-ga-stap="${r.stap}" data-ga-hulp="${r.soort==="hulp"?dosEsc(r.id):""}" data-ga-veld="${dosEsc(r.veldId)}">${besluitKortHtml(r)}<span class="chip-stap">Stap ${r.stap}</span></button></li>`).join("")}</ul>`;
       case "links": return `<ul class="dos-lijst dos-links">${b.links.map(l=>`<li>${externeLinkHtml(l)}</li>`).join("")}</ul>`;
+      case "antwoord": return antwoordHtml("dos");
       case "slot": return DOSSIER_SLOT_HTML;
     }
     return "";
@@ -4754,6 +4830,7 @@
       case "besluiten": return b.rijen.map(r=>"- **"+mdEsc(r.naam)+"**"+mdStatus(r.status)+". Uitkomst: "+mdEsc(r.uitkomst.replace(/\.$/,""))+". Bron: "+mdEsc(besluitBronTekst(r))+".").join("\n");
       case "waar": return b.rijen.map(r=>"- "+mdEsc(r.naam)+mdStatus(r.status)+" (stap "+r.stap+": "+mdEsc(r.stapNaam)+")").join("\n");
       case "links": return b.links.map(l=>"- "+(mdUrl(l.url)?"["+mdEsc(l.titel)+"]("+l.url+")":mdEsc(l.titel))).join("\n");
+      case "antwoord": return antwoordMd(b.m);
       case "slot": return "\n"+mdEsc(b.tekst)+"\n";
     }
     return "";

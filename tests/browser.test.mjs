@@ -181,7 +181,7 @@ try {
     // Sinds taak 1A: een prognosejaar na het parameterjaar is indicatief (bedragen met label), niet meer Niet vastgesteld.
     ok(tx.includes("Indicatief: berekend met de laatst vastgestelde waarden (micro en sociale lasten 2026, barème inkomstenbelasting inkomsten 2025); de waarden voor 2027 zijn nog niet vastgesteld.") && !tx.includes("Prognose voor 2027") && !tx.includes("Niet vastgesteld:"), "exploitatiejaar 2027: indicatieve bedragen met label");
     await gaNaarStap(p7, 7);
-    ok((await p7.locator("#reportKPIs").innerText()).includes("Indicatief: berekend met de laatst vastgestelde waarden (micro en sociale lasten 2026"), "rapport: belastbare basis met label bij prognosejaar");
+    ok((await p7.locator("#dossierAntwoord").innerText()).includes("Indicatief: berekend met de laatst vastgestelde waarden (micro en sociale lasten 2026"), "rapport (v23, Kort antwoord): label bij prognosejaar");
     // Scenario 2: btw incl.
     await laad();
     await gaNaarStap(p7, 5);

@@ -60,7 +60,7 @@ jobs:
         run: node tests/stapkaders.test.mjs
       - name: Playwright installeren (Chromium)
         run: |
-          npm install --no-save playwright@1.63.0
+          npm install --no-save playwright@1.63.0 axe-core
           npx playwright install --with-deps chromium
       - name: V13 regressiecontroles (btw-grenzen uit één bron, uitleg prélèvements sociaux)
         run: node tests/v13.test.mjs
@@ -70,6 +70,8 @@ jobs:
         run: node tests/v21.test.mjs
       - name: V22 regressiecontroles (waarheidsgetrouwe statussen, herkomst per veld, lege kostenposten, start Voorgenomen, voortgang)
         run: node tests/v22.test.mjs
+      - name: V23 regressiecontroles (Kort antwoord in stap 6 en dossier, sociale aanname in het startjaar met uitleg, de façon habituelle, axe)
+        run: node tests/v23.test.mjs
       - name: Browsertest (echte Chromium)
         run: node tests/browser.test.mjs
       - name: Iframe-test (inbedden op 390 en 1280 px, localStorage geblokkeerd)

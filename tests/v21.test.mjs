@@ -52,8 +52,8 @@ zetJaar(2026);
   ok(tel(el("dashNote").textContent,KOP)===1,"dashboard: label één keer");
   const m=t.dossierModel(),dh=t.dossierHtml(m),dt=t.dossierTekst(m);
   ok(tel(strip(dh),KOP)===1&&tel(dt,KOP)===1,"dossier (scherm, print en tekst): label één keer, "+tel(strip(dh),KOP)+" en "+tel(dt,KOP));
-  const kpi=dh.slice(dh.indexOf('id="reportKPIs"'));
-  ok(kpi.indexOf(KOP)>0&&kpi.indexOf(KOP)<kpi.indexOf("Belastbare basis (gekozen)"),"dossier: label bovenaan de samenvatting, vóór de kerncijfers");
+  // v23: het label staat in het Kort antwoord, het eerste blok van het dossier (vóór de kerncijfers).
+  ok(dh.indexOf(KOP)>0&&dh.indexOf(KOP)<dh.indexOf('id="reportKPIs"')&&dh.indexOf(KOP)<dh.indexOf('id="reportMeta"'),"dossier: label bovenaan in het Kort antwoord, vóór de kerncijfers");
   const regelRegime=dt.split("\n").find(x=>x.startsWith("- **Gekozen regime:**"));
   ok(regelRegime.includes("[Aanname]"),"dossier tekst: gekozen regime blijft Aanname");
   ok(t.besluitRegels().find(r=>r.id==="f").status==="aanname","besluitregel regime: Aanname");
@@ -141,7 +141,7 @@ zetJaar(2026);
   has(t.dossierTekst(),"**2029**","dossier tekst: jaren vet");
   has(t.dossierTekst(),"Bron: art. 50-0 CGI; BOI-BIC-DECLA-10-10-20 § 35 en § 50.","dossier: bronregel");
   has(t.dossierTekst(),"vanaf **2029** régime réel","dossier: dezelfde waarschuwing");
-  ok(tel(tx,"vanaf 2029")===1,"één waarschuwing");
+  ok(tel(tx,"vanaf 2029")===2,"v23: de korte regel in het Kort antwoord en de volledige waarschuwing met bron, elk één keer");
   // Onder de grens, of eigen keuze voor réel: geen waarschuwing.
   const b=boot();scenario(b.t,{},{soort:"meuble",classificatie:"geclassificeerd",activiteit:"meuble_classe"});b.t.renderAll();
   ok(b.t.startjaarMicroWaarschuwing()===null,"onder de grens van een geclassificeerd meublé: geen waarschuwing");
@@ -185,7 +185,7 @@ zetJaar(2026);
   // Bij invoervoortgang onder 100 geeft de dossierkop dezelfde zin; de voortgang staat er apart bij.
   hasNot(dos.split("Waar sta je")[0],"Dit dossier bevat nog niet alle bevestigde invoer","oude kopzin vervangen");
   ok(/Zelf ingevuld: \d+ van \d+ velden/.test(dos)||!/zelf ingevuld/i.test(dos.split("Waar sta je")[0]),"zelf-ingevuld-maat als extra, apart");
-  hasNot(dash+dos.split("Waar sta je")[0],"open punten","geen 'open punten' meer die anders telt");
+  hasNot((dash+dos.split("Waar sta je")[0]).split("Bekijk open punten").join(""),"open punten","geen 'open punten' meer die anders telt");
   has(dash,"Open beslissingen ("+nb+")","Open beslissingen: dezelfde aantal");
   has(dos,"nog "+nb+" open beslissing","dossier Waar sta je: dezelfde aantal");
   const dashVolgorde=[...el("dashOpen").innerHTML.matchAll(/data-besluit="([^"]+)"/g)].map(m=>m[1]);
