@@ -129,6 +129,25 @@ try {
       const dd = await dims();
       ok(dd.sh <= dd.ch + 1, w + ": na sluiten krimpt de iframe weer, geen scrollbalk");
     }
+    // Taak 2A: onderaan stap 4 staan Vorige stap en Naar het stappenoverzicht; beide sturen een bericht boven en geven geen horizontale scroll.
+    {
+      await gaNaarStap(fr, 4); await rust();
+      const b0 = await page.evaluate(() => window.__boven);
+      const vorige = fr.locator('#stap-4 [data-stap-vorige="4"]'), overzicht = fr.locator("#stap-4 [data-stap-overzicht]");
+      ok(await vorige.isVisible() && await overzicht.isVisible(), w + ": stap 4: Vorige stap en Naar het stappenoverzicht zichtbaar");
+      for (const kn of [vorige, overzicht]) { const r = await kn.evaluate(e => e.getBoundingClientRect().height); ok(r >= 44, w + ": aanraakdoel minstens 44 px (" + r + ")"); }
+      await overzicht.click(); await rust();
+      ok(await page.evaluate(() => window.__boven) > b0, w + ": Naar het stappenoverzicht stuurt een bericht boven");
+      ok(await frame.evaluate(() => document.activeElement && document.activeElement.getAttribute("data-stap") === "4" && !!document.activeElement.closest("#nav")), w + ": focus op de knop van de huidige stap in het overzicht");
+      if (w < 700) ok(await fr.locator("#nav").isVisible() && (await fr.locator("#barBtn").getAttribute("aria-expanded")) === "true", w + ": op mobiel opent het stappenpaneel");
+      const dO = await dims(); ok(dO.sw <= dO.cw + 1, w + ": geen horizontale scroll na Naar het stappenoverzicht");
+      const b1 = await page.evaluate(() => window.__boven);
+      await vorige.click(); await rust();
+      ok(await fr.locator("#stap-3").isVisible() && !(await fr.locator("#stap-4").isVisible()), w + ": Vorige stap gaat naar stap 3");
+      ok(await page.evaluate(() => window.__boven) > b1, w + ": Vorige stap stuurt een bericht boven");
+      ok(await frame.evaluate(() => document.activeElement && document.activeElement.id === "stap-3-kop"), w + ": focus op de kop van stap 3");
+      const dV = await dims(); ok(dV.sw <= dV.cw + 1, w + ": geen horizontale scroll na Vorige stap");
+    }
     // Stap 7: de link naar de volledige pagina is zichtbaar in het iframe.
     await gaNaarStap(fr, 7); await rust();
     const lnk = fr.locator('a[href="https://gitekompas-fr.vercel.app/#stap-7"]');

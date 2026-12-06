@@ -138,15 +138,23 @@ try{
   const nu=momentopname();
   const ruw=fs.readFileSync(FIXTURE,"utf8").split("\n").filter(x=>x.startsWith('{"n":')).map(x=>x.replace(/,$/,""));
   ok(ruw.length===AANTAL,"momentopname: één profiel per regel");
-  let gelijk=0;
+  let gelijk=0, indicatiefProfielen=0;
   nu.forEach((s,i)=>{
     if(s!==ruw[i]){
       const a=JSON.parse(s),b=JSON.parse(ruw[i]),sl=Object.keys(a.hash).filter(k=>a.hash[k]!==b.hash[k]);
+      // Enige toegestane afwijking (taak 1A, indicatief rekenen): een prognosejaar na het parameterjaar sluit de fiscale poort niet meer (reden "jaar" vervalt, de uitkomst is indicatief).
+      // Dan zijn alle bedragen (kern, omzet, cashflow, marketing) gelijk; alleen poort, gate, regimevergelijking, besluitregels en de redentekst verschillen. De fixture zelf is niet aangepast.
+      const oudPoort=b.kern.poort==="open"?[]:b.kern.poort.split("+"), nieuwPoort=a.kern.poort==="open"?[]:a.kern.poort.split("+");
+      const alleenJaar=oudPoort.includes("jaar")&&nieuwPoort.join("+")===oudPoort.filter(x=>x!=="jaar").join("+");
+      const kernGelijk=Object.keys(b.kern).filter(k=>k!=="poort").every(k=>a.kern[k]===b.kern[k]);
+      const bedragenGelijk=["marketing","cashflow","revenue"].every(k=>a.hash[k]===b.hash[k]);
+      if(alleenJaar&&kernGelijk&&bedragenGelijk){ indicatiefProfielen++; gelijk++; return; }
       throw Error("FOUT: profiel "+i+" wijkt af in "+sl.join(", "));
     }
     gelijk++;
   });
-  ok(gelijk===AANTAL,"alle profielen byte-identiek");
+  ok(gelijk===AANTAL,"alle profielen gelijk in bedragen");
+  ok(indicatiefProfielen===5,"vijf profielen met start in 2027 zijn indicatief geworden (alleen de poortreden jaar vervalt, bedragen gelijk), kreeg "+indicatiefProfielen);
   // Dekking: de profielen bevatten open en dichte poorten en alle drie de activiteiten.
   const poorten=ruw.map(x=>JSON.parse(x).kern.poort);
   ok(poorten.filter(x=>x==="open").length>=20&&poorten.filter(x=>x!=="open").length>=20,"momentopname bevat open en dichte fiscale poorten: "+poorten.filter(x=>x==="open").length+" open");

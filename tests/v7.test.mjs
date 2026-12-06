@@ -82,17 +82,16 @@ zetJaar(2026);
   // Prognose blijft, fiscaal niet.
   ok(t.revenueCompute().gross===10000,"omzetprognose blijft beschikbaar");
   near(t.cashflowCompute().cash,10000-6000*184/365-10000*184/365,"cashflow blijft beschikbaar: 1.934,25");
-  ok(codes(t).join()==="jaar","enige reden: prognosejaar");
-  const reden=t.fiscalGate().reasons[0].text;
-  ok(reden==="Prognose voor 2027; de fiscale parameters in deze tool gelden voor inkomsten 2026","tekst van de prognosemelding");
-  ok(t.socialCompute().amount===null&&t.lmpCheck()===null,"sociale lasten en LMP-toets niet vastgesteld");
-  has(el("taxResult").innerHTML,"Niet vastgesteld","Stap 6: Niet vastgesteld");
-  has(strip(el("taxResult").innerHTML),"Prognose voor 2027; de fiscale parameters in deze tool gelden voor inkomsten 2026","Stap 6: melding met jaren");
-  hasNot(el("taxResult").innerHTML,"6.975","Stap 6: geen belastbare basis als bedrag");
-  has(strip(sec(el("report").innerHTML,"reportKPIs")),"Belastbare basis (gekozen)Niet vastgesteld","rapport: basis Niet vastgesteld");
-  has(strip(sec(el("report").innerHTML,"reportTax")),"Niet vastgesteld","rapport belasting: Niet vastgesteld");
-  has(strip(sec(el("report").innerHTML,"reportDraft")),"Prognose voor 2027","rapport: reden bovenaan");
-  has(el("dashNote").textContent,"Niet vastgesteld","dashboard: Niet vastgesteld");
+  // Sinds taak 1A (indicatief rekenen): een prognosejaar na het parameterjaar sluit de poort niet meer; de uitkomst is indicatief en gelabeld. Uitgebreid in tests/v20.test.mjs.
+  const LABEL="Indicatief: berekend met de waarden van 2026; de waarden voor 2027 zijn nog niet vastgesteld.";
+  ok(codes(t).length===0&&t.fiscalGate().ok,"prognosejaar na het parameterjaar: geen blokkade meer");
+  ok(t.fiscalGate().indicatief&&t.fiscalGate().indicatief.tekst===LABEL,"label met parameterjaar en prognosejaar");
+  ok(t.socialCompute().amount===null&&/^Startjaar/.test(t.socialCompute().reason),"sociale lasten in het startjaar: bestaande regel (niet door de poort)");
+  has(strip(el("taxResult").innerHTML),LABEL,"Stap 6: label met jaren");
+  has(strip(el("taxResult").innerHTML),"6.975","Stap 6: belastbare basis als bedrag");
+  has(strip(sec(el("report").innerHTML,"reportKPIs")),"Belastbare basis (gekozen)€ 6.975","rapport: basis als bedrag");
+  has(strip(sec(el("report").innerHTML,"reportTax")),LABEL,"rapport belasting: label");
+  has(el("dashNote").textContent,LABEL,"dashboard: label");
   has(strip(sec(el("report").innerHTML,"reportCashflow")),"€ 1.934","rapport: cashflow-prognose blijft zichtbaar");
   // Zonder start van 'start' (365 dagen, ander jaar): eigen gebruik over 365 dagen.
   t.state.tax.startjaar="nee";t.state.context.start="2024-12";
@@ -128,8 +127,11 @@ zetJaar(2026);
   zetJaar(2027);
   {const {t}=boot();volledig(t);t.state.context.start="2025-03";t.state.tax.startjaar="nee";
     ok(t.exploitatiePeriode().jaar===2027,"klok 2027, 'nee': exploitatiejaar 2027");
-    ok(codes(t).join()==="jaar","klok 2027: alleen de prognosemelding");
-    has(t.fiscalGate().reasons[0].text,"Prognose voor 2027; de fiscale parameters in deze tool gelden voor inkomsten 2026","tekst met parameterjaar uit GK.MICRO_JAAR");}
+    ok(codes(t).length===0,"klok 2027: geen blokkade, wel indicatief");
+    has(t.fiscalGate().indicatief.tekst,"de waarden van 2026; de waarden voor 2027 zijn nog niet vastgesteld","label met parameterjaar uit GK.MICRO_JAAR");}
+  // Een prognosejaar vóór het parameterjaar blijft blokkeren.
+  {const {t}=boot();volledig(t);t.state.context.start="2025-03";t.state.tax.startjaar="start";
+    ok(codes(t).includes("jaar")&&!t.fiscalGate().ok,"prognosejaar vóór het parameterjaar blijft geblokkeerd");}
   zetJaar(2026);
 }
 

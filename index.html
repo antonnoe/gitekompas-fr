@@ -576,6 +576,9 @@
           <div id="dashOpen" class="dash-open-wrap mini"></div>
           <div class="alert dash-next"><p id="dashNext"></p><button id="dashGo" class="btn btn-primary" type="button">Ga verder met stap 1</button></div>
         </div>
+        <div class="row stap-acties stap-onder no-print">
+          <button type="button" class="btn" data-stap-overzicht="1">Naar het stappenoverzicht</button>
+        </div>
       </section>
 
       <!-- STAP 1: situatie -->
@@ -652,6 +655,8 @@
           <div class="row stap-acties">
             <button type="button" class="btn btn-primary" id="stapJa-1" data-stap-ja="1">Ja, volgende stap</button>
             <button type="button" class="btn" id="stapWijzig-1" data-stap-wijzig="1">Wijzig</button>
+            <button type="button" class="btn" data-stap-vorige="1">Vorige stap</button>
+            <button type="button" class="btn" data-stap-overzicht="1">Naar het stappenoverzicht</button>
           </div>
         </div>
       </section>
@@ -761,6 +766,8 @@
           <div class="row stap-acties">
             <button type="button" class="btn btn-primary" id="stapJa-2" data-stap-ja="2">Ja, volgende stap</button>
             <button type="button" class="btn" id="stapWijzig-2" data-stap-wijzig="2">Wijzig</button>
+            <button type="button" class="btn" data-stap-vorige="2">Vorige stap</button>
+            <button type="button" class="btn" data-stap-overzicht="1">Naar het stappenoverzicht</button>
           </div>
         </div>
       </section>
@@ -880,6 +887,8 @@
           <div class="row stap-acties">
             <button type="button" class="btn btn-primary" id="stapJa-3" data-stap-ja="3">Ja, volgende stap</button>
             <button type="button" class="btn" id="stapWijzig-3" data-stap-wijzig="3">Wijzig</button>
+            <button type="button" class="btn" data-stap-vorige="3">Vorige stap</button>
+            <button type="button" class="btn" data-stap-overzicht="1">Naar het stappenoverzicht</button>
           </div>
         </div>
       </section>
@@ -982,6 +991,8 @@
           <div class="row stap-acties">
             <button type="button" class="btn btn-primary" id="stapJa-4" data-stap-ja="4">Ja, volgende stap</button>
             <button type="button" class="btn" id="stapWijzig-4" data-stap-wijzig="4">Wijzig</button>
+            <button type="button" class="btn" data-stap-vorige="4">Vorige stap</button>
+            <button type="button" class="btn" data-stap-overzicht="1">Naar het stappenoverzicht</button>
           </div>
         </div>
       </section>
@@ -1127,6 +1138,8 @@
           <div class="row stap-acties">
             <button type="button" class="btn btn-primary" id="stapJa-5" data-stap-ja="5">Ja, volgende stap</button>
             <button type="button" class="btn" id="stapWijzig-5" data-stap-wijzig="5">Wijzig</button>
+            <button type="button" class="btn" data-stap-vorige="5">Vorige stap</button>
+            <button type="button" class="btn" data-stap-overzicht="1">Naar het stappenoverzicht</button>
           </div>
         </div>
       </section>
@@ -1245,6 +1258,8 @@
           <div class="row stap-acties">
             <button type="button" class="btn btn-primary" id="stapJa-6" data-stap-ja="6">Ja, volgende stap</button>
             <button type="button" class="btn" id="stapWijzig-6" data-stap-wijzig="6">Wijzig</button>
+            <button type="button" class="btn" data-stap-vorige="6">Vorige stap</button>
+            <button type="button" class="btn" data-stap-overzicht="1">Naar het stappenoverzicht</button>
           </div>
         </div>
       </section>
@@ -1274,6 +1289,10 @@
 
         <article class="report-wrap dossier" id="report" aria-labelledby="dossier-titel"></article>
         <p class="peil-alinea no-print" id="peilVoet" hidden></p>
+        <div class="row stap-acties stap-onder no-print">
+          <button type="button" class="btn" data-stap-vorige="7">Vorige stap</button>
+          <button type="button" class="btn" data-stap-overzicht="1">Naar het stappenoverzicht</button>
+        </div>
       </section>
     </main>
   </div>
@@ -1954,7 +1973,7 @@
   function dossierPunten(ctx){
     ctx=ctx||stapCtx();
     const p=[];
-    ctx.open.forEach(r=>{ const n=stapVanRij(r); if(n) p.push({stap:n,tekst:r.naam}); });
+    ctx.open.forEach(r=>{ const n=stapVanRij(r); if(n) p.push({stap:n,tekst:r.open?r.naam+": "+r.uitkomst:r.naam}); });
     ctx.gate.reasons.forEach(r=>p.push({stap:Object.hasOwn(GATE_STAP,r.code)?GATE_STAP[r.code]:1,tekst:r.text}));
     Object.keys(stapMelding).forEach(n=>p.push({stap:Number(n),tekst:"stap teruggezet"}));
     [1,2,3,4,5,6].forEach(n=>{ if(!stapKlaar(n,ctx) && !Object.hasOwn(stapMelding,n)) p.push({stap:n,tekst:"stap nog niet bevestigd"}); });
@@ -2148,6 +2167,15 @@
       });
     }
   }
+  // Naar het stappenoverzicht: onder 700 px opent het stappenpaneel (zelfde knop als de balk), breed staat de zijbalk er al. In beide gevallen gaat de focus naar de knop van de huidige stap; ingebed volgt een bericht boven.
+  function naarOverzicht(){
+    let smal=false;
+    try{ smal=!!(W&&W.matchMedia&&W.matchMedia("(max-width:699px)").matches); }catch(e){}
+    if(smal){ $("nav").classList.add("open"); $("barBtn").setAttribute("aria-expanded","true"); }
+    if(W){ try{ const b=document.querySelector('#navList [data-stap="'+huidig+'"]'); if(b) b.focus(); }catch(e){} }
+    planHoogte();
+    stuurBericht({bron:"gitekompas",type:"boven"});
+  }
   $("app").addEventListener("click",e=>{
     const t=e&&e.target&&e.target.closest?e.target:null;
     if(!t) return;
@@ -2156,6 +2184,10 @@
     if(ja){ const n=Number(ja.dataset.stapJa); if(stapBevestig(n)) toonStap(n+1); return; }
     const wz=t.closest("[data-stap-wijzig]");
     if(wz){ const v=eersteVeld(Number(wz.dataset.stapWijzig)); if(v) naarVeld(v); return; }
+    // Onderaan elke stap: Vorige stap gebruikt de gewone stapwissel (focus, aankondiging, bericht boven); Naar het stappenoverzicht opent op mobiel het paneel en zet de focus op de knop van de huidige stap.
+    const vo=t.closest("[data-stap-vorige]");
+    if(vo){ const n=Number(vo.dataset.stapVorige); if(n>=1&&n<=7) toonStap(n-1); return; }
+    if(t.closest("[data-stap-overzicht]")){ naarOverzicht(); return; }
     const tr=t.closest("[data-stap-terug]");
     if(tr){ if(tr.dataset.stapTerug) naarVeld(tr.dataset.stapTerug); return; }
     const b=t.closest("[data-stap]");
@@ -2820,6 +2852,19 @@
     const m = /(\d{4})/.exec(String(GK.MICRO_JAAR||""));
     return m ? Number(m[1]) : null;
   }
+  // Indicatief rekenen: ligt het prognosejaar (exploitatiejaar) na het parameterjaar van de tool, dan rekent de tool toch, met de waarden van het parameterjaar, en zegt dat bij elk bedrag.
+  // Alleen deze ene voorwaarde van de fiscale poort wordt zo omgezet; elke andere reden blijft blokkeren. Staan er ooit waarden voor het prognosejaar in peil-config.js (GK.MICRO_JAAR), dan is er geen verschil meer en rekent de tool vanzelf niet-indicatief.
+  function indicatiefJaren(){
+    const pj = inkomstenjaar(), ej = exploitatiePeriode().jaar;
+    return (pj!==null && ej!==null && ej>pj) ? {pj,ej} : null;
+  }
+  const indicatiefTekstVan = j=>`Indicatief: berekend met de waarden van ${j.pj}; de waarden voor ${j.ej} zijn nog niet vastgesteld.`;
+  // Het label alleen waar er ook echt bedragen staan (fiscale poort open); anders is er niets om te labelen.
+  function indicatiefNu(){ const j=indicatiefJaren(); return j&&fiscalGate().ok ? {...j,tekst:indicatiefTekstVan(j)} : null; }
+  function indicatiefHtml(metStatus){
+    const i=indicatiefNu();
+    return i ? `<div class="alert warn indicatief" data-indicatief="1">${escapeHtml(i.tekst)}${metStatus?" "+statusBadgeCode("aanname"):""}</div>` : "";
+  }
   // Proratie in het startjaar: alleen als het veld "startjaar" (stap 2) op "start" staat, op basis van de startmaand in stap 2
   // (startmaand t/m 31 december van het jaar van die startmaand, ongeacht welk jaar dat is). Bij "nee" of "na" nooit.
   // Eén exploitatieperiode voor omzet, kosten, financiering, afschrijving en eigen gebruik.
@@ -3026,11 +3071,15 @@
     if(startjaarConflict()) add("startjaar",GATE_STARTJAAR);
     if(state.tax.btwBasis==="incl") add("btw",GATE_BTW);
     const pj = inkomstenjaar(), ej = exploitatiePeriode().jaar;
-    if(pj!==null && ej!==null && ej!==pj) add("jaar",`Prognose voor ${ej}; de fiscale parameters in deze tool gelden voor inkomsten ${pj}`);
+    // Prognosejaar na het parameterjaar: geen blokkade maar een indicatieve berekening (zie indicatiefJaren). Een prognosejaar vóór het parameterjaar blijft blokkeren.
+    if(pj!==null && ej!==null && ej<pj) add("jaar",`Prognose voor ${ej}; de fiscale parameters in deze tool gelden voor inkomsten ${pj}`);
     // Micro-toegang: alleen als micro gekozen is of geadviseerd zou worden; een expliciet gekozen régime réel hoeft geen micro-toegang.
     const mp = microParams();
     if(mp && state.tax.regime!=="reel" && microAccess(revenueCompute().gross, mp).uncertain) add("micro","micro-toegang niet bepaald");
-    return { ok: reasons.length===0, reasons };
+    const ij = indicatiefJaren();
+    const gate = { ok: reasons.length===0, reasons };
+    if(ij) gate.indicatief = {...ij,tekst:indicatiefTekstVan(ij)};
+    return gate;
   }
   // Rode melding met de redenen; één regel per reden.
   // Bij sommige redenen staat hoe je ze oplost; de tekst van de reden zelf (en dus de bedragen en hun vingerafdruk) blijft ongewijzigd.
@@ -3226,7 +3275,7 @@
     const d=regimeRijen();
     const cel=(r,lijst,naam)=>`<td${r.r?' class="r"':""} data-label="${naam}">${lijst.map(x=>escapeHtml(x)).join("<br>")}</td>`;
     const reden=d.reden?`<p class="mini">${escapeHtml(d.reden)}</p>`:"";
-    return `<div id="regimeVergelijking"><h3>Vergelijking micro-BIC en régime réel</h3><table><caption class="mini" style="text-align:left">Zelfde aannames, alleen het regime verschilt. Geen advies.</caption><thead><tr><th scope="col">Onderdeel</th><th scope="col">Micro-BIC</th><th scope="col">Régime réel</th></tr></thead><tbody>${d.rijen.map(r=>`<tr><th scope="row" style="text-align:left;font-weight:600">${escapeHtml(r.naam)}</th>${cel(r,r.micro,"Micro-BIC")}${cel(r,r.reel,"Régime réel")}</tr>`).join("")}</tbody></table>${reden}<p class="mini"><strong>Kanttekeningen:</strong></p><ul class="mini">${REGIME_KANTTEKENINGEN.map(x=>`<li>${escapeHtml(x)}</li>`).join("")}</ul><p class="mini">${escapeHtml(REGIME_SLOT)}</p></div>`;
+    return `<div id="regimeVergelijking"><h3>Vergelijking micro-BIC en régime réel</h3>${indicatiefHtml(true)}<table><caption class="mini" style="text-align:left">Zelfde aannames, alleen het regime verschilt. Geen advies.</caption><thead><tr><th scope="col">Onderdeel</th><th scope="col">Micro-BIC</th><th scope="col">Régime réel</th></tr></thead><tbody>${d.rijen.map(r=>`<tr><th scope="row" style="text-align:left;font-weight:600">${escapeHtml(r.naam)}</th>${cel(r,r.micro,"Micro-BIC")}${cel(r,r.reel,"Régime réel")}</tr>`).join("")}</tbody></table>${reden}<p class="mini"><strong>Kanttekeningen:</strong></p><ul class="mini">${REGIME_KANTTEKENINGEN.map(x=>`<li>${escapeHtml(x)}</li>`).join("")}</ul><p class="mini">${escapeHtml(REGIME_SLOT)}</p></div>`;
   }
   function socialRegels(t=taxCompute()){
     const s=socialCompute(t),l=lmpCheck(t);
@@ -3235,7 +3284,7 @@
   }
   function socialHtml(t=taxCompute()){
     const r=socialRegels(t);
-    return "<strong>"+escapeHtml(r.check)+"</strong><br>"+escapeHtml(r.bedrag)+"<br><span class=\"mini\">"+escapeHtml(r.reden)+"</span>";
+    return (t.gate.ok?indicatiefHtml(false):"")+"<strong>"+escapeHtml(r.check)+"</strong><br>"+escapeHtml(r.bedrag)+"<br><span class=\"mini\">"+escapeHtml(r.reden)+"</span>";
   }
   function budgetCompute(){
     const f=state.financials,total=f.purchase+f.purchaseCosts+f.reserve+sumCapex(),sources=f.finEigen+f.finLening;
@@ -3262,11 +3311,12 @@
     $("dashMetrics").innerHTML=metrics.map(([k,v])=>'<div class="dash-metric"><span>'+escapeHtml(k)+'</span><strong'+(v!==null&&v<0?' class="dash-negative"':'')+'>'+(v===null?'Nog open':fmtEUR(v))+'</strong></div>').join("");
     const n=[];
     if(ready)n.push("Omzetbron: "+revenueCompute().label+".");
-    if(sc.amount!==null)n.push("Na berekende sociale heffing, vóór inkomstenbelasting en overige heffingen: "+fmtEUR(cf.cash-sc.amount)+".");
+    if(sc.amount!==null){ n.push("Na berekende sociale heffing, vóór inkomstenbelasting en overige heffingen: "+fmtEUR(cf.cash-sc.amount)+"."); }
     if(be)n.push("Indicatieve break-evenbezetting vóór heffingen: "+be.occ.toFixed(1).replace(".",",")+"%"+(be.possible?".":", niet haalbaar binnen de beschikbare nachten."));
     if(proratieTekst())n.push(proratieTekst());
     const gate=fiscalGate();
     if(!gate.ok)n.push("Fiscale en sociale uitkomsten: Niet vastgesteld ("+gateTekst(gate)+").");
+    else if(gate.indicatief) n.push(gate.indicatief.tekst);
     n.push("Netto na alle heffingen is niet vastgesteld.");
     $("dashNote").textContent=n.join(" ");
     $("hulpModus").checked=state.hulp.modus==="uit";
@@ -3427,7 +3477,7 @@
         ["Regime in de uitkomst",regel(v.zonder),regel(v.met)],["Belastbare basis",v.zonder.ok?fmtEUR(v.zonder.basis):NV,v.met.ok?fmtEUR(v.met.basis):NV],
         ["Sociale lasten (indicatief)",v.zonder.sociaal!==null?fmtEUR(v.zonder.sociaal):NV,v.met.sociaal!==null?fmtEUR(v.met.sociaal):NV]];
       const reden=v.zonder.ok?"":`<p class="mini">${escapeHtml("Bedragen niet vastgesteld: "+v.zonder.reden+".")}</p>`;
-      return `<table><caption class="mini" style="text-align:left">Zelfde aannames, alleen de classificatie verschilt</caption><thead><tr><th scope="col">Onderdeel</th><th scope="col" class="r">Niet geclassificeerd</th><th scope="col" class="r">Geclassificeerd ${statusBadgeCode("voorgenomen")}</th></tr></thead><tbody>${rows.map(r=>`<tr><th scope="row" style="text-align:left;font-weight:600">${escapeHtml(r[0])}</th><td class="r">${escapeHtml(r[1])}</td><td class="r">${escapeHtml(r[2])}</td></tr>`).join("")}</tbody></table>${reden}<p class="mini">De kolom Geclassificeerd is niet in de berekening: pas een besluit maakt het classement verworven. Parameters komen uit Peil (${escapeHtml(GK.peilStandNl())}); de tool geeft geen advies om wel of niet te classificeren.</p>`;
+      return indicatiefHtml(false)+`<table><caption class="mini" style="text-align:left">Zelfde aannames, alleen de classificatie verschilt</caption><thead><tr><th scope="col">Onderdeel</th><th scope="col" class="r">Niet geclassificeerd</th><th scope="col" class="r">Geclassificeerd ${statusBadgeCode("voorgenomen")}</th></tr></thead><tbody>${rows.map(r=>`<tr><th scope="row" style="text-align:left;font-weight:600">${escapeHtml(r[0])}</th><td class="r">${escapeHtml(r[1])}</td><td class="r">${escapeHtml(r[2])}</td></tr>`).join("")}</tbody></table>${reden}<p class="mini">De kolom Geclassificeerd is niet in de berekening: pas een besluit maakt het classement verworven. Parameters komen uit Peil (${escapeHtml(GK.peilStandNl())}); de tool geeft geen advies om wel of niet te classificeren.</p>`;
     },
     // Scenario resident versus niet-resident met identieke aannames (alleen de residentie verschilt, via runAs). Geen vaststelling.
     residentieScenario(){
@@ -3438,7 +3488,7 @@
         ["Minimumheffing niet-residenten (art. 197 A CGI)","Niet van toepassing",non.ok&&non.min!==null?fmtEUR(non.min):NV],
         ["Sociale lasten (indicatief)",fr.soc!==null?fmtEUR(fr.soc):NV,non.soc!==null?fmtEUR(non.soc):NV]];
       const reden=fr.ok?"":`<p class="mini">${escapeHtml("Bedragen niet vastgesteld: "+fr.reden+".")}</p>`;
-      return `<table><caption class="mini" style="text-align:left">Scenario: zelfde aannames, alleen de residentie verschilt</caption><thead><tr><th scope="col">Onderdeel</th><th scope="col" class="r">Inwoner van Frankrijk</th><th scope="col" class="r">Niet-resident</th></tr></thead><tbody>${rows.map(r=>`<tr><th scope="row" style="text-align:left;font-weight:600">${escapeHtml(r[0])}</th><td class="r">${escapeHtml(r[1])}</td><td class="r">${escapeHtml(r[2])}</td></tr>`).join("")}</tbody></table>${reden}<p class="mini">Dit zijn twee scenario&rsquo;s, geen vaststelling: pas na je klik op &ldquo;Gebruik dit&rdquo; rekent de tool met één residentie. Voor een inwoner van Frankrijk toont de tool geen inkomstenbelasting over je totale inkomen. Parameters komen uit Peil (${escapeHtml(GK.peilStandNl())}).</p>`;
+      return indicatiefHtml(false)+`<table><caption class="mini" style="text-align:left">Scenario: zelfde aannames, alleen de residentie verschilt</caption><thead><tr><th scope="col">Onderdeel</th><th scope="col" class="r">Inwoner van Frankrijk</th><th scope="col" class="r">Niet-resident</th></tr></thead><tbody>${rows.map(r=>`<tr><th scope="row" style="text-align:left;font-weight:600">${escapeHtml(r[0])}</th><td class="r">${escapeHtml(r[1])}</td><td class="r">${escapeHtml(r[2])}</td></tr>`).join("")}</tbody></table>${reden}<p class="mini">Dit zijn twee scenario&rsquo;s, geen vaststelling: pas na je klik op &ldquo;Gebruik dit&rdquo; rekent de tool met één residentie. Voor een inwoner van Frankrijk toont de tool geen inkomstenbelasting over je totale inkomen. Parameters komen uit Peil (${escapeHtml(GK.peilStandNl())}).</p>`;
     },
     // LMNP/LMP: de uitkomst van lmpAfleiding() met de gegevens waarop ze rust en wat ontbreekt. Geen eigen berekening.
     lmpToets(){
@@ -3448,7 +3498,7 @@
       const afw=a.status&&a.status!==state.tax.status?`<p class="mini"><strong>Je gekozen status wijkt af van de uitkomst van de toets.</strong> Er is niets overschreven; controleer wat klopt.</p>`:"";
       const ont=a.ontbreekt.length?`<p class="mini"><strong>Wat ontbreekt:</strong></p><ul class="mini">${a.ontbreekt.map(x=>`<li>${escapeHtml(x)}</li>`).join("")}</ul>`:"";
       const res=state.context.residentie==="non"?`<p class="mini">Je staat als niet-resident ingevoerd: neem sinds de inkomsten van 2026 ook activiteitsinkomen mee dat in je woonstaat aan een vergelijkbare inkomstenbelasting is onderworpen (BOI-BIC-CHAMP-40-10 § 165).</p>`:state.context.residentie==="unknown"?`<p class="mini">Je residentie is niet vastgesteld; voor niet-residenten telt ook inkomen uit de woonstaat mee (nog te verifiëren).</p>`:"";
-      return `<table><caption class="mini" style="text-align:left">${escapeHtml(a.reden)}</caption><thead><tr><th scope="col">Onderdeel</th><th scope="col" class="r">Waarde</th></tr></thead><tbody>${rows.map(r=>`<tr><th scope="row" style="text-align:left;font-weight:600">${escapeHtml(r[0])}</th><td class="r">${escapeHtml(r[1])}</td></tr>`).join("")}</tbody></table>${ont}${afw}${res}`;
+      return (a.status?indicatiefHtml(true):"")+`<table><caption class="mini" style="text-align:left">${escapeHtml(a.reden)}</caption><thead><tr><th scope="col">Onderdeel</th><th scope="col" class="r">Waarde</th></tr></thead><tbody>${rows.map(r=>`<tr><th scope="row" style="text-align:left;font-weight:600">${escapeHtml(r[0])}</th><td class="r">${escapeHtml(r[1])}</td></tr>`).join("")}</tbody></table>${ont}${afw}${res}`;
     },
     // ZFRR: wat de bestaande zfrrBlokkade() nu doet (alleen lezen, geen eigen regel).
     zfrrStand(){
@@ -3557,6 +3607,8 @@
         if(t.gate.ok){ status="aanname"; uitkomst="Nog niet gekozen. De tool rekent voorlopig met "+(t.chosen==="micro"?"micro-BIC":"régime réel")+" op grond van de vergelijking van de grondslag; dat is een vergelijking en geen keuze."; }
         else { status="onbekend"; uitkomst="Nog niet gekozen en niet vastgesteld zolang de fiscale poort dicht staat."; }
       }
+      // Indicatieve berekening (prognosejaar na het parameterjaar): ook een gekozen regime is dan een aanname, nooit bevestigd of feitelijk.
+      if(id==="f"){ const ind=indicatiefNu(); if(ind){ status="aanname"; uitkomst=uitkomst.replace(/\.$/,"")+". "+ind.tekst; } }
     }
     return {id,soort:"hulp",naam:b.naam,stap:b.stap,mount:h.mount,veldId:VELD_ID[b.velden[0]]||VELD_EXTRA_ID[b.velden[0]]||"",status,uitkomst,bronnen:h.bron.map(x=>({t:x.t,d:x.d}))};
   }
@@ -3574,9 +3626,12 @@
       bronnen:[{t:"Eigen invoer in stap 4",d:""}]});
     const dg=proratieDagen();
     if(dg!==null) rijen.push({id:"dagen",soort:"feit",naam:"Exploitatiedagen in het startjaar",stap:2,mount:"",veldId:"start",status:"bevestigd",uitkomst:dg+" dagen, afgeleid uit je eigen startmaand",bronnen:[{t:"Afgeleid uit je invoer: de startmaand in stap 2",d:nowISO()}]});
+    // Prognosejaar na het parameterjaar: de uitkomst is indicatief en telt als open punt (status Aanname, wel open), in dashboard, Open beslissingen en dossier via deze ene bron.
+    const ij=indicatiefNu();
+    if(ij) rijen.push({id:"indicatief",soort:"indicatief",naam:"Indicatieve berekening: waarden van "+ij.pj+" voor prognosejaar "+ij.ej,stap:6,mount:"",veldId:"",status:"aanname",open:true,uitkomst:indicatiefTekstVan(ij),bronnen:[{t:"Fiscale parameters van de tool (Peil)",d:""}]});
     return rijen;
   }
-  const besluitOpen=rijen=>rijen.filter(r=>r.status==="onbekend"||r.status==="voorgenomen");
+  const besluitOpen=rijen=>rijen.filter(r=>r.open||r.status==="onbekend"||r.status==="voorgenomen");
   // Eén statusregel: naam en label. Dashboard en dossier gebruiken precies deze functie.
   function besluitKortHtml(r){ return `<span class="besluit-naam">${escapeHtml(r.naam)}</span> ${statusBadgeCode(r.status)}`; }
   function besluitBronTekst(r){
@@ -4070,7 +4125,7 @@
     const zTxt = (t.zP>0) ? `ZFRR vrijstelling: ${(t.zP*100).toFixed(0)}% (bedrag ${fo?fmtEUR(t.zExemptAmt):NV} op real-basis vóór vrijstelling).` : (state.tax.zfrrOk==="yes" ? ({voorwaarden:"ZFRR niet toegepast: niet opgericht of overgenomen tussen 1 juli 2024 en 31 december 2029, of 11 werknemers of meer.", periode:"ZFRR niet toegepast: startmaand buiten de oprichtingsperiode 1 juli 2024 tot en met 31 december 2029.", diensten:"ZFRR niet toegepast: geen hotelachtige diensten."}[zfrrBlokkade()] || "ZFRR niet toegepast.") : "ZFRR niet toegepast.");
 
     const nonResTxt = (c.residentie==="non")
-      ? `<div class="alert warn"><strong>Niet-resident, minimumheffing (art. 197 A CGI):</strong> ${fo ? `<b>${fmtEUR(t.minTax.amount)}</b> inkomstenbelasting over de belastbare basis. ${minTaxUitleg(t.minTax)}` : `<b>${NV}</b>. ${escapeHtml(minTaxBeperkingen())}`}</div><div class="alert warn"><strong>Woonstaat:</strong> ${escapeHtml(NIETRES_REGEL)}</div>`
+      ? `<div class="alert warn"><strong>Niet-resident, minimumheffing (art. 197 A CGI):</strong> ${fo ? `<b>${fmtEUR(t.minTax.amount)}</b> inkomstenbelasting over de belastbare basis. ${minTaxUitleg(t.minTax)}${indicatiefNu()?" <em>"+escapeHtml(indicatiefNu().tekst)+"</em>":""}` : `<b>${NV}</b>. ${escapeHtml(minTaxBeperkingen())}`}</div><div class="alert warn"><strong>Woonstaat:</strong> ${escapeHtml(NIETRES_REGEL)}</div>`
       : "";
     const rc = t.rc;
     const verliesTxt = (fo && rc.verlies>0)
@@ -4137,9 +4192,11 @@
     $("taxResult").innerHTML = `
       <div class="mini"><b>Activiteit:</b> ${escapeHtml(actLabel)}<br>${escapeHtml(microLine)}<br><b>Micro status:</b> ${escapeHtml(microAllowedTxt)}<br><b>${escapeHtml(zTxt)}</b></div>
       ${voorgenomenNoot()?`<div class="alert warn" id="classificatieNoot"><strong>Voorgenomen:</strong> ${escapeHtml(voorgenomenNoot())}</div>`:""}${gateHtml(gate)}
+      ${indicatiefHtml(true)}
       ${adviceBox}
       ${regimeVergelijkingHtml()}
       ${warnHtml}
+      ${indicatiefHtml(false)}
       ${baseTable}
       ${carryTxt}
       ${verliesTxt}
@@ -4303,6 +4360,7 @@
     const qs=qualityScore(), dossierStil=dossierPunten(ctx).length===0;
     const eur=(ok,v)=>ok?fmtEUR(v):"Nog open";
     const fx=v=>taxOk?fmtEUR(v):NV;
+    const ind=indicatiefNu(), indSt=ind?"aanname":undefined, indTxt=ind?ind.tekst:"";
     const opex=sumOpexJaar(), capex=sumCapex();
     const loanM=loanMonthlyPayment(Number(f.finLening||0),Number(f.finRente||0),Number(f.finJaren||1)), loanY=loanM*12;
     const G=(id,kop,niveau,blokken)=>({t:"groep",id,kop:kop||"",niveau:niveau||3,blokken:blokken.filter(Boolean)});
@@ -4343,9 +4401,10 @@
     groepen.push(G("reportKPIs","Samenvatting (kerncijfers)",3,[{t:"kv",rijen:[
       {l:proratieDagen()!==null?"Omzet (exploitatiedagen)":"Omzet (jaar)",w:eur(revOk,tax.omzet)},
       {l:"Belastbare basis (gekozen)",w:fx(tax.chosenBase)},
+      ind?{l:"Let op",w:indTxt}:null,
       {l:"Kosten en investeringen",w:costOk?`${fmtEUR(opex)} OPEX · ${fmtEUR(capex)} CAPEX`:"Nog open"},
       {l:"Leninglast (scenario)",w:costOk?`${fmtEUR(loanM)} / maand (${fmtEUR(loanY)} / jaar)`:"Nog open"}
-    ]}]));
+    ].filter(Boolean)}]));
 
     // Per stap: doel, bevestiging, antwoorden met status, open punten en de cijfers van die stap.
     const stapGroep=n=>{
@@ -4401,23 +4460,24 @@
         bl.push(G("reportTax","Belasting en sociale lasten in bedragen",4,[
           !cijfers ? P("Niet vastgesteld: bedragen voor belasting en sociale lasten volgen zodra de eerdere stappen zijn ingevuld en bevestigd.") : null,
           cijfers&&!taxOk ? P("Niet vastgesteld zolang: "+gateTekst(gate)+".") : null,
-          cijfers ? {t:"lijst",items:[{tekst:soc.check},{tekst:soc.bedrag},{tekst:soc.reden}]} : null,
+          cijfers&&ind ? MEL("warn","",indTxt) : null,
+          cijfers ? {t:"lijst",items:[{tekst:soc.check},{tekst:soc.bedrag+(ind&&soc.bedrag.indexOf("niet vastgesteld")<0?" ("+indTxt+")":""),status:ind&&soc.bedrag.indexOf("niet vastgesteld")<0?"aanname":undefined},{tekst:soc.reden}]} : null,
           cijfers ? {t:"lijst",items:[
-            {l:"Vergelijking belastbare grondslag (geen definitief advies)",tekst:(taxOk?(tax.advice.recommended==="micro"?"Micro-BIC":"Régime réel"):NV)+" · "+(taxOk?tax.advice.reason:"Niet vastgesteld: "+gateTekst(gate)+".")},
-            {l:"Gekozen regime",tekst:taxOk?(tax.chosen==="micro"?"Micro-BIC":"Régime réel"):NV}]} : null,
+            {l:"Vergelijking belastbare grondslag (geen definitief advies)",tekst:(taxOk?(tax.advice.recommended==="micro"?"Micro-BIC":"Régime réel"):NV)+" · "+(taxOk?tax.advice.reason:"Niet vastgesteld: "+gateTekst(gate)+".")+(ind?" "+indTxt:""),status:indSt},
+            {l:"Gekozen regime",tekst:(taxOk?(tax.chosen==="micro"?"Micro-BIC":"Régime réel"):NV)+(ind?" ("+indTxt+")":""),status:indSt}]} : null,
           cijfers ? {t:"lijst",items:[{tekst:microLine},{tekst:zLine}]} : null,
-          cijfers ? {t:"tabel",caption:"Belastbare basis, indicatief",kop:["Basis","Bedrag"],rechts:[false,true],rijen:[
+          cijfers ? {t:"tabel",caption:"Belastbare basis, indicatief"+(ind?". "+indTxt:""),kop:["Basis","Bedrag"],rechts:[false,true],rijen:[
             ["Micro-BIC belastbare basis",fx(tax.microBase)],["Régime réel basis vóór ZFRR",fx(tax.realBaseRaw)],["Régime réel basis na ZFRR",fx(tax.realBase)],{cellen:["Belastbare basis (gekozen)",fx(tax.chosenBase)],vet:true}]} : null,
           taxOk&&tax.rc.depCarry>0 ? P(`Afschrijving die doorschuift: ${fmtEUR(tax.rc.depCarry)} gaat niet verloren, maar schuift door naar volgende jaren (art. 39 C, II, 3 CGI).`) : null,
           tax.microAccess.note ? P("Micro-grens: "+tax.microAccess.note) : null,
-          c.residentie==="non" ? P(`Niet-resident, minimumheffing (art. 197 A CGI): ${fx(tax.minTax.amount)}. ${taxOk?minTaxUitlegTekst(tax.minTax):minTaxBeperkingen()}`) : null,
+          c.residentie==="non" ? P(`Niet-resident, minimumheffing (art. 197 A CGI): ${fx(tax.minTax.amount)}.${ind?" "+indTxt:""} ${taxOk?minTaxUitlegTekst(tax.minTax):minTaxBeperkingen()}`) : null,
           c.residentie==="non" ? P("Woonstaat: "+NIETRES_REGEL) : null,
           proratieTekst() ? P("Startjaar: "+proratieTekst()) : null,
           ...btwWaarschuwingen(tax).map(w=>MEL(w.soort,w.kop,w.tekst)),
           P(BTW_REGEL),
           x.zfrrOk==="yes" ? P(ZFRR_EXTRA) : null,
           cijfers ? K("Vergelijking micro-BIC en régime réel",5) : null,
-          cijfers ? {t:"tabel",caption:"Zelfde aannames, alleen het regime verschilt. Geen advies.",kop:["Onderdeel","Micro-BIC","Régime réel"],rechts:[false,false,false],rijen:rv.rijen.map(r=>[r.naam,r.micro.join("; "),r.reel.join("; ")])} : null,
+          cijfers ? {t:"tabel",caption:"Zelfde aannames, alleen het regime verschilt. Geen advies."+(ind?" Status: Aanname. "+indTxt:""),kop:["Onderdeel","Micro-BIC","Régime réel"],rechts:[false,false,false],rijen:rv.rijen.map(r=>[r.naam,r.micro.join("; "),r.reel.join("; ")])} : null,
           cijfers&&rv.reden?P(rv.reden):null,
           cijfers ? P("Kanttekeningen:",true) : null,
           cijfers ? {t:"lijst",items:REGIME_KANTTEKENINGEN.map(t=>({tekst:t}))} : null,
@@ -4466,6 +4526,7 @@
     const scw=startjaarConflict(); if(scw) miss.push(scw);
     const jaarReden=gate.reasons.find(r=>r.code==="jaar");
     if(jaarReden) miss.push(jaarReden.text+".");
+    if(ind) miss.push(indTxt);
     if(proratieTekst()) miss.push(proratieTekst());
     if(tax.mp&&tax.mp.aanname) miss.push("Aanname: verhuur van de eigen woning rekent met het tarief voor een niet-geclassificeerd meublé.");
     if(tax.microAccess.uncertain) miss.push("Toegang tot micro-BIC is onzeker.");

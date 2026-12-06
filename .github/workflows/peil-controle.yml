@@ -64,6 +64,8 @@ jobs:
           npx playwright install --with-deps chromium
       - name: V13 regressiecontroles (btw-grenzen uit één bron, uitleg prélèvements sociaux)
         run: node tests/v13.test.mjs
+      - name: V20 regressiecontroles (indicatief rekenen bij een later prognosejaar, Vorige stap en Naar het stappenoverzicht)
+        run: node tests/v20.test.mjs
       - name: Browsertest (echte Chromium)
         run: node tests/browser.test.mjs
       - name: Iframe-test (inbedden op 390 en 1280 px, localStorage geblokkeerd)

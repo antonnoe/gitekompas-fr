@@ -178,9 +178,10 @@ try {
     ok(await p7.locator("#taxResult .alert.danger").first().isVisible() && (await p7.locator("#startjaar").inputValue()) === "na", "melding is rood zichtbaar en het veld is niet gewijzigd");
     await laad({ context: { start: "2027-03" }, tax: { startjaar: "start" } });
     tx = await p7.locator("#taxResult").innerText();
-    ok(tx.includes("Prognose voor 2027; de fiscale parameters in deze tool gelden voor inkomsten 2026") && tx.includes("Niet vastgesteld"), "exploitatiejaar 2027: fiscaal Niet vastgesteld");
+    // Sinds taak 1A: een prognosejaar na het parameterjaar is indicatief (bedragen met label), niet meer Niet vastgesteld.
+    ok(tx.includes("Indicatief: berekend met de waarden van 2026; de waarden voor 2027 zijn nog niet vastgesteld.") && !tx.includes("Prognose voor 2027") && !tx.includes("Niet vastgesteld:"), "exploitatiejaar 2027: indicatieve bedragen met label");
     await gaNaarStap(p7, 7);
-    ok((await p7.locator("#reportKPIs").innerText()).includes("Niet vastgesteld"), "rapport: belastbare basis Niet vastgesteld bij prognosejaar");
+    ok((await p7.locator("#reportKPIs").innerText()).includes("Indicatief: berekend met de waarden van 2026"), "rapport: belastbare basis met label bij prognosejaar");
     // Scenario 2: btw incl.
     await laad();
     await gaNaarStap(p7, 5);
