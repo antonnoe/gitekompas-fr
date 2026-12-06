@@ -1,6 +1,6 @@
 {
   "stand": "2026-12-06",
-  "registerversie": "1.18.27",
+  "registerversie": "1.18.28",
   "toelichting": "Kopie van de parameters uit Peil waarin GîteKompas FR is aangesloten (gebruikt_in). Per parameter alleen id, naam, waarde, weergave, bron en verificatiedatum. Stand is de peildatum van de registerkopie; verificatiedata staan per parameter. Tests bewaken de koppeling.",
   "parameters": [
     {
@@ -373,6 +373,32 @@
       },
       "waarde_weergave": "Logies is btw-plichtig (parahôtelier) als het verblijf wordt aangeboden voor ten hoogste 30 nachten (verlenging mag) en ten minste drie van de vier diensten worden geleverd: ontbijt, regelmatige schoonmaak, linnen en receptie",
       "bron_url": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000048827285",
+      "verificatiedatum": "2026-12-06"
+    },
+    {
+      "id": "p.fr.gite.zfrr_voorwaarden",
+      "naam": "Voorwaarden voor de vrijstelling in een FRR- of FRR+-zone",
+      "waarde": {
+        "frr": {
+          "oprichting_of_overname_van": "2024-07-01",
+          "oprichting_of_overname_tot_en_met": "2029-12-31",
+          "aangifte": "alleen régime réel (van rechtswege of op optie)",
+          "werknemers_minder_dan": 11
+        },
+        "frr_plus": {
+          "oprichting_of_overname_van": "2025-01-01",
+          "oprichting_of_overname_tot_en_met": "2029-12-31",
+          "aangifte": "ook micro (art. 50-0 CGI)",
+          "werknemers_minder_dan_bij_overname": 11,
+          "bij_oprichting": "kleine, middelgrote of micro-onderneming in de zin van bijlage I bij verordening (EU) nr. 651/2014"
+        },
+        "volledige_vrijstelling_tot": "einde van de 59e maand na de maand van oprichting of overname",
+        "afbouw": "zie p.fr.gite.degressieve_reeks",
+        "de_minimis": "verordening (EU) 2023/2831",
+        "hotelachtige_diensten": "meublé of chambre d'hôtes: minstens dagelijkse schoonmaak van de kamers en onderhoud en levering van linnengoed, niet optioneel en niet apart gefactureerd (BOFiP)"
+      },
+      "waarde_weergave": "FRR: oprichting of overname van 1 juli 2024 tot en met 31 december 2029, alleen onder een régime réel, minder dan elf werknemers. FRR+: van 1 januari 2025 tot en met 31 december 2029, ook voor wie micro (art. 50-0) aangeeft; bij overname minder dan elf werknemers, bij oprichting een kmo in de zin van verordening (EU) 651/2014. Volledige vrijstelling tot het einde van de 59e maand, daarna de afbouw van p.fr.gite.degressieve_reeks. De vrijstelling valt onder de de-minimisverordening (EU) 2023/2831. Gemeubileerde verhuur telt alleen mee met hotelachtige diensten (minstens dagelijkse schoonmaak en linnengoed, niet optioneel)",
+      "bron_url": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000053564785",
       "verificatiedatum": "2026-12-06"
     }
   ]

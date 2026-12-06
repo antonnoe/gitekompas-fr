@@ -63,6 +63,8 @@ function profielen(){
     // Startjaar volgt de startmaand (klok 2026), behalve bij ongeveer één op de zeven profielen (bewust tegenstrijdig).
     const jr=Number(p.start.slice(0,4));
     p.startjaar=r()<0.15?kies(["nee","start","na"]):(jr===2026?"start":jr===2025?"na":"nee");
+    // v23 (ZFRR): het soort zone volgt de index (geen extra willekeur, dus dezelfde profielen als in de momentopname); de momentopname kent het veld niet.
+    p.zone=["","frr","frr_plus"][i%3];
     lijst.push(p);
   }
   return lijst;
@@ -80,7 +82,7 @@ function pas(t,p){
   p.opex.forEach(([k,v,b,st])=>{s.financials[k]=v;s.financials.opexBasis[k]=b;s.financials.opexStatus[k]=v>0?"ingevuld":(OUD_GEDRAG&&st==="ingevuld"?"nul":st);});
   Object.assign(s.marketing,{confirmed:"yes",avgPrice:p.avgPrice,cleaningPerStay:p.cleaningPerStay,occLow:p.occ[0],occMid:p.occ[1],occHigh:p.occ[2],avgStayNights:p.avgStayNights,blockDays:p.blockDays,shareAirbnb:p.sh[0],shareBooking:p.sh[1],shareDirect:p.sh[2],feeAirbnb:p.fees[0],feeBooking:p.fees[1],feeDirect:p.fees[2]});
   Object.assign(s.tax,{omzetBron:p.omzetBron,omzet:p.omzet,kanaalKosten:p.kanaalKosten,omzetVorig:p.omzetVorig,omzetVorig2:p.omzetVorig2,regime:p.regime,status:p.status,startjaar:p.startjaar,householdScope:p.householdScope,otherIncome:p.otherIncome,socialMode:p.socialMode,
-    zfrrOk:p.zfrrOk,zfrrVoorwaarden:p.zfrrVoorwaarden,zfrrConfirmedV2:p.zfrrVoorwaarden==="yes",zfrrDiensten:p.zfrrDiensten,zfrrYear:p.zfrrYear,depPct:p.depPct,worldIncome:p.worldIncome,huurwaardeNacht:p.huurwaardeNacht,btwBasis:p.btwBasis});
+    zfrrOk:p.zfrrOk,zfrrZone:p.zone,zfrrVoorwaarden:p.zfrrVoorwaarden,zfrrConfirmedV2:p.zfrrVoorwaarden==="yes",zfrrDiensten:p.zfrrDiensten,zfrrYear:p.zfrrYear,depPct:p.depPct,worldIncome:p.worldIncome,huurwaardeNacht:p.huurwaardeNacht,btwBasis:p.btwBasis});
   // Pakket 3: de status Nog onbekend van btwBasis sluit nu de poort (het veld en de status zijn één keuze). De fixture bevat profielen met onbekend en een open poort; die krijgen hier Aanname (zelfde open poort), en de besluitregel wordt in uitkomst() terug genormaliseerd.
   s.hulp.status["tax.btwBasis"]=p.bevestigd==="onbekend"?"aanname":p.bevestigd;
   t.__btwOnbekend=p.bevestigd==="onbekend";
@@ -145,7 +147,7 @@ try{
   const ruw=fs.readFileSync(FIXTURE,"utf8").split("\n").filter(x=>x.startsWith('{"n":')).map(x=>x.replace(/,$/,""));
   ok(ruw.length===AANTAL,"momentopname: één profiel per regel");
   const PROFIELEN=profielen();
-  let gelijk=0, indicatiefProfielen=0, startSociaalProfielen=0, startRegimeProfielen=0;
+  let gelijk=0, indicatiefProfielen=0, startSociaalProfielen=0, startRegimeProfielen=0, frrMicroProfielen=0, frrPeriodeProfielen=0;
   nu.forEach((s,i)=>{
     if(s!==ruw[i]){
       const a=JSON.parse(s),b=JSON.parse(ruw[i]),sl=Object.keys(a.hash).filter(k=>a.hash[k]!==b.hash[k]);
@@ -156,18 +158,29 @@ try{
       // Tweede toegestane afwijking (v23, besluit 6 december 2026, sociale heffingen in het startjaar): in het startjaar was socialCompute() altijd Niet vastgesteld (kern.social null);
       // nu volgt het dezelfde regels als buiten het startjaar (stelsel eea 7,5 procent, fr 18,6 procent over de belastbare basis, of cotisations micro-social over de omzet) als aanname. Alleen social (en de regimevergelijking die het bedrag toont, en de besluitregels) mogen anders zijn;
       // belastbare basis, omzet, cashflow, marketing en poort zijn gelijk, en het nieuwe bedrag is exact basis maal tarief. De fixture zelf is niet aangepast.
+      // Derde toegestane afwijking (v23, besluit 6 december 2026, ZFRR volgens Peil p.fr.gite.zfrr_voorwaarden): het soort zone is nieuw (de momentopname kent het niet). Alleen profielen in FRR+ mogen anders uitvallen:
+      // (a) bij micro-BIC geldt de vrijstelling ook (micro-grondslag min het vrijgestelde deel: microBase wordt kleiner), (b) FRR+ begint op 1 januari 2025: een start vóór die datum krijgt geen vrijstelling meer (realBase wordt niet kleiner dan voorheen; de poort blijft gelijk).
+      // Omzet, cashflow, marketing en poort blijven gelijk; het gekozen regime verandert alleen bij "Laat tool adviseren". Profielen in FRR of zonder zone blijven byte-gelijk.
+      const frr=PROFIELEN[i].zone==="frr_plus"&&(a.kern.microBase!==b.kern.microBase||a.kern.realBase!==b.kern.realBase||a.kern.chosenBase!==b.kern.chosenBase)
+        &&a.kern.microBase<=b.kern.microBase&&a.kern.realBase>=b.kern.realBase&&(a.kern.chosen===b.kern.chosen||PROFIELEN[i].regime==="advise");
+      // Tweede toegestane afwijking (v23, besluit 6 december 2026, sociale heffingen in het startjaar): in het startjaar was socialCompute() altijd Niet vastgesteld (kern.social null);
+      // nu volgt het dezelfde regels als buiten het startjaar (stelsel eea 7,5 procent, fr 18,6 procent over de belastbare basis, of cotisations micro-social over de omzet) als aanname. Alleen social (en de regimevergelijking die het bedrag toont, en de besluitregels) mogen anders zijn;
+      // belastbare basis, omzet, cashflow, marketing en poort zijn gelijk, en het nieuwe bedrag is exact basis maal tarief. De fixture zelf is niet aangepast.
       const socNu=a.kern.social!==b.kern.social;
-      const startSociaal=PROFIELEN[i].startjaar==="start"&&sl.every(k=>["social","regime","besluit"].includes(k)||(alleenJaar&&k==="gate"))&&(!socNu||(b.kern.social===null&&a.kern.social!==null&&[a.kern.chosenBase*0.075,a.kern.chosenBase*0.186,a.kern.omzet*0.06,a.kern.omzet*0.212].some(v=>Math.abs(a.kern.social-v)<1e-9)));
-      const kernGelijk=Object.keys(b.kern).filter(k=>k!=="poort"&&!(startSociaal&&k==="social")).every(k=>a.kern[k]===b.kern[k]);
-      const bedragenGelijk=["marketing","cashflow","revenue"].every(k=>a.hash[k]===b.hash[k])&&(alleenJaar||a.hash.tax===b.hash.tax);
-      if(startSociaal&&kernGelijk&&bedragenGelijk&&(alleenJaar||a.kern.poort===b.kern.poort)){ if(socNu)startSociaalProfielen++; else startRegimeProfielen++; if(alleenJaar)indicatiefProfielen++; gelijk++; return; }
+      const toegestaan=["social","regime","besluit"].concat(frr?["tax"]:[]);
+      const sociaalOk=!socNu||frr||(b.kern.social===null&&a.kern.social!==null&&[a.kern.chosenBase*0.075,a.kern.chosenBase*0.186,a.kern.omzet*0.06,a.kern.omzet*0.212].some(v=>Math.abs(a.kern.social-v)<1e-9));
+      const startSociaal=(PROFIELEN[i].startjaar==="start"||frr)&&sl.every(k=>toegestaan.includes(k)||(alleenJaar&&k==="gate"))&&sociaalOk;
+      const vrij=k=>(startSociaal&&k==="social")||(frr&&["microBase","realBase","chosenBase","chosen"].includes(k));
+      const kernGelijk=Object.keys(b.kern).filter(k=>k!=="poort"&&!vrij(k)).every(k=>a.kern[k]===b.kern[k]);
+      const bedragenGelijk=["marketing","cashflow","revenue"].every(k=>a.hash[k]===b.hash[k])&&(alleenJaar||frr||a.hash.tax===b.hash.tax);
+      if(startSociaal&&kernGelijk&&bedragenGelijk&&(alleenJaar||a.kern.poort===b.kern.poort)){ if(frr){ if(a.kern.microBase<b.kern.microBase)frrMicroProfielen++; if(a.kern.realBase>b.kern.realBase)frrPeriodeProfielen++; } else if(socNu)startSociaalProfielen++; else startRegimeProfielen++; if(alleenJaar)indicatiefProfielen++; gelijk++; return; }
       if(alleenJaar&&kernGelijk&&bedragenGelijk){ indicatiefProfielen++; gelijk++; return; }
       throw Error("FOUT: profiel "+i+" wijkt af in "+sl.join(", "));
     }
     gelijk++;
   });
   ok(gelijk===AANTAL,"alle profielen gelijk in bedragen");
-  ok(startSociaalProfielen===2&&startRegimeProfielen===24,"v23: 2 profielen krijgen in het startjaar een sociale aanname (was Niet vastgesteld; zelfde regels als buiten het startjaar) en bij 24 profielen verandert alleen de regimevergelijking (het andere regime krijgt een bedrag); kreeg "+startSociaalProfielen+" en "+startRegimeProfielen);
+  ok(startSociaalProfielen===2&&startRegimeProfielen===23&&frrMicroProfielen===2&&frrPeriodeProfielen===0,"v23: 2 profielen krijgen in het startjaar een sociale aanname (was Niet vastgesteld; zelfde regels als buiten het startjaar) en bij 23 profielen verandert alleen de regimevergelijking (het andere regime krijgt een bedrag); verder krijgen 2 profielen in FRR+ met micro-BIC de ZFRR-vrijstelling (v23) en 0 profielen verliezen haar door de latere begindatum van FRR+; kreeg "+startSociaalProfielen+", "+startRegimeProfielen+", "+frrMicroProfielen+" en "+frrPeriodeProfielen);
   ok(indicatiefProfielen===5,"vijf profielen met start in 2027 zijn indicatief geworden (alleen de poortreden jaar vervalt, bedragen gelijk), kreeg "+indicatiefProfielen);
   // Nieuwe betekenis (V22): alle bedragen en de fiscale poort zijn byte-identiek aan de oude betekenis; alleen regimevergelijking (onvolledig-tekst) en besluitregels (kosten, dagen) mogen anders zijn.
   const nieuw=momentopname();

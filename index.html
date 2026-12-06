@@ -1219,12 +1219,14 @@
               </div>
               <div>
                 <label for="zfrrYear">Exploitatiejaar (afbouw)</label>
-                <select id="zfrrYear" disabled>
-                  <option value="1">Jaar 1 t/m 5 (100%)</option>
-                  <option value="6">Jaar 6 (75%)</option>
-                  <option value="7">Jaar 7 (50%)</option>
-                  <option value="8">Jaar 8 (25%)</option>
-                  <option value="9">Jaar 9+ (0%)</option>
+                <select id="zfrrYear" disabled></select>
+              </div>
+              <div>
+                <label for="zfrrZone">Soort zone</label>
+                <select id="zfrrZone" disabled>
+                  <option value="">Nog niet gekozen</option>
+                  <option value="frr">FRR (alleen régime réel)</option>
+                  <option value="frr_plus">FRR+ (ook micro-BIC)</option>
                 </select>
               </div>
             </div>
@@ -1348,7 +1350,7 @@
     context:{residentie:["","fr","non","unknown"],sociaal:["","fr","eea","unknown"],activiteit:["","meuble_non","meuble_classe","cdh","own_home"],soort:["","meuble","cdh","own_home"],classificatie:["","geclassificeerd","voorgenomen","geen","nog_niet"],groep8:["no","yes"]},
     project:{jaarrond:["seasonal","mixed","yearround"],zwembad:["no","yes"],ev:["no","yes"],toeg:["no","yes"],huisdieren:["no","yes"],confirmed:["no","yes"]},
     financials:{confirmed:["no","yes"]},
-    tax:{regime:["advise","micro","reel"],omzetBron:["","manual","low","mid","high"],socialMode:["","patrimoine","micro","other"],householdScope:["no","yes"],startjaar:["nee","start","na"],status:["lmnp","lmp"],zfrrOk:["no","yes"],zfrrDiensten:["no","yes"],zfrrVoorwaarden:["unknown","yes","no"],zfrrYear:[1,6,7,8,9],btwBasis:["excl","incl"]},
+    tax:{regime:["advise","micro","reel"],omzetBron:["","manual","low","mid","high"],socialMode:["","patrimoine","micro","other"],householdScope:["no","yes"],startjaar:["nee","start","na"],status:["lmnp","lmp"],zfrrOk:["no","yes"],zfrrZone:["","frr","frr_plus"],zfrrDiensten:["no","yes"],zfrrVoorwaarden:["unknown","yes","no"],zfrrYear:[1,6,7,8,9],btwBasis:["excl","incl"]},
     marketing:{confirmed:["no","yes"],prijsBron:["","eigen_historie","vergelijking","platform","aanname"],bezettingBron:["","eigen_historie","vergelijking","platform","aanname"]}
   };
   const OPEX_SLEUTELS = ["opexEnergie","opexInternet","opexVerz","opexSchoon","opexOnderhoud","opexAdmin","opexCFE","opexOverig"];
@@ -1360,14 +1362,13 @@
   // Velden die een status kunnen dragen (pad = wortel.sleutel).
   const STATUSVELDEN = ["context.soort","context.classificatie","context.residentie","context.sociaal","tax.status","tax.socialMode","tax.householdScope","tax.regime","tax.zfrrVoorwaarden","tax.zfrrDiensten","tax.depPct","tax.btwBasis","marketing.prijsBron","marketing.bezettingBron"];
   // Waarden die de keuzehulp in teksten noemt. Alles wat in Peil staat komt uit peil-config.js (GK); alleen tekst, nooit in een berekening.
-  // Twee waarden staan nog niet in Peil en zijn open Peil-verzoeken (CLAUDE.md): zfrrWerknemers en btwSignaalOmzet.
+  // Een waarde staat nog niet in Peil en is een open Peil-verzoek (CLAUDE.md): btwSignaalOmzet.
   const HULP_DREMPELS = {
     cdhMaxKamers:{waarde:GK.CDH.maxKamers,bron:"Peil: p.fr.gite.cdh_max_kamers_personen (Code du tourisme art. D324-13)",datum:GK.PEIL_STAND},
     cdhMaxPersonen:{waarde:GK.CDH.maxPersonen,bron:"Peil: p.fr.gite.cdh_max_kamers_personen (Code du tourisme art. D324-13)",datum:GK.PEIL_STAND},
     classementJaren:{waarde:GK.CLASSEMENT.jaren,bron:"Peil: p.fr.gite.classement_geldigheid (Code du tourisme art. D324-4)",datum:GK.PEIL_STAND},
     vrijstellingKamer:{waarde:GK.KAMER_PASSANTEN.bedrag,bron:"Peil: p.fr.gite.vrijstelling_kamer_passanten (art. 35 bis II CGI)",datum:GK.PEIL_STAND},
-    // Alleen tekst. Open Peil-verzoek: p.fr.gite.zfrr_voorwaarden.
-    zfrrWerknemers:{waarde:11,bron:"BOFiP BOI-BIC-CHAMP-80-10-75-10 § 260 (minder dan elf werknemers)",datum:"2026-12-04"},
+    zfrrWerknemers:{waarde:GK.ZFRR.werknemersMinder,bron:"Peil: p.fr.gite.zfrr_voorwaarden (art. 44 quindecies A, V CGI; BOFiP BOI-BIC-CHAMP-80-10-75-10 § 260 (minder dan elf werknemers))",datum:GK.PEIL_STAND},
     btwParaNachten:{waarde:GK.BTW.paraNachten,bron:"Peil: p.fr.tva.parahotel_criteria (art. 261 D, 4° b CGI)",datum:GK.PEIL_STAND},
     btwParaDiensten:{waarde:GK.BTW.paraDiensten,bron:"Peil: p.fr.tva.parahotel_criteria (art. 261 D, 4° b CGI)",datum:GK.PEIL_STAND},
     btwParaDienstenTotaal:{waarde:GK.BTW.paraDienstenTotaal,bron:"Peil: p.fr.tva.parahotel_criteria (art. 261 D, 4° b CGI)",datum:GK.PEIL_STAND},
@@ -1616,10 +1617,10 @@
       links:[{kop:"Let op, twee regelingen",tekst:"GîteKompas rekent de belastingvrijstelling op winst. De sociale vrijstelling van werkgeverslasten bij aanwerving is een andere regeling.",link:LINK_ZFRR_AANWERVING}],
       vragen:[
         {id:"z1",type:"jnw",tekst:"Staat je gemeente op de officiële lijst van de zones France Ruralités Revitalisation (FRR of FRR+)?",waarom:"De vrijstelling is zonegebonden: alleen gemeenten op de lijst tellen.",controle:"Zoek je gemeente op in de officiële zonecheck, of in de arrêtés op Légifrance (FRR: arrêté van 19 juni 2024, gewijzigd op 14 april 2025; FRR+: arrêté van 9 juli 2025). De tool toetst de lijst niet; zet daarna bovenaan \"ZFRR bevestigd via officiële simulator\" op Ja.",bron:"BOI-BIC-CHAMP-80-10-75-20 § 40 tot 50"},
-        {id:"z2",type:"jnw",tekst:"Is je onderneming tussen 1 juli 2024 en 31 december 2029 opgericht of overgenomen?",waarom:"Alleen oprichting of overname binnen dit tijdvak geeft recht op de vrijstelling. Voor FRR+ gelden eigen perioden.",controle:"Kijk naar de datum van je eerste handelingen als ondernemer, niet naar de datum van inschrijving. De startmaand in stap 2 moet hierbij passen; de tool controleert die maand.",bron:"BOI-BIC-CHAMP-80-10-75-10 § 1 en 30"},
+        {id:"z2",type:"jnw",tekst:"Is je onderneming tussen {{g.ZFRR.frr.vanTekst}} en {{g.ZFRR.totEnMetTekst}} opgericht of overgenomen (voor FRR+ vanaf {{g.ZFRR.frrPlus.vanTekst}})?",waarom:"Alleen oprichting of overname binnen dit tijdvak geeft recht op de vrijstelling. FRR+ begint later dan FRR; kies hierboven het soort zone, dan toetst de tool de startmaand met de juiste begindatum.",controle:"Kijk naar de datum van je eerste handelingen als ondernemer, niet naar de datum van inschrijving. De startmaand in stap 2 moet hierbij passen; de tool controleert die maand.",bron:"BOI-BIC-CHAMP-80-10-75-10 § 1 en 30"},
         {id:"z3",type:"jnw",tekst:"Heeft je onderneming minder dan {{d.zfrrWerknemers}} werknemers?",waarom:"De vrijstelling is voor kleine ondernemingen. Voor FRR+ geldt de definitie van kleine en middelgrote ondernemingen.",controle:"Kijk in je eigen personeelsadministratie.",bron:"BOI-BIC-CHAMP-80-10-75-10 § 260"},
         {id:"z4",type:"jnw",tekst:"Zit je zetel en de gehele activiteit met alle middelen binnen de zone, zonder tweede vestiging buiten de zone in dezelfde onderneming?",waarom:"De activiteit moet volledig in de zone worden uitgeoefend.",controle:"Controleer of je onderneming geen andere vestiging of woning buiten de zone gebruikt voor dezelfde activiteit.",bron:"BOI-BIC-CHAMP-80-10-75-20 § 130"},
-        {id:"z5",type:"jnw",tekst:"Heb je vanaf de start gekozen voor het régime réel (niet later overgestapt van micro-BIC)?",waarom:"Bij gewone FRR is de vrijstelling gebonden aan het réel-regime dat bij de oprichting is gekozen. Een latere overstap van micro naar réel geeft geen recht.",controle:"Kijk of je in de eerste aangifteperiode schriftelijk voor régime réel hebt gekozen bij het SIE.",bron:"BOI-BIC-CHAMP-80-10-75-10 § 80 tot 100"},
+        {id:"z5",type:"jnw",tekst:"Heb je vanaf de start gekozen voor het régime réel (niet later overgestapt van micro-BIC)?",waarom:"Bij gewone FRR is de vrijstelling gebonden aan het réel-regime dat bij de oprichting is gekozen; een latere overstap van micro naar réel geeft geen recht. Voor FRR+ geldt dit niet: daar mag je ook micro-BIC gebruiken (kies dan Ja).",controle:"Kijk of je in de eerste aangifteperiode schriftelijk voor régime réel hebt gekozen bij het SIE.",bron:"BOI-BIC-CHAMP-80-10-75-10 § 80 tot 100"},
         {id:"z6",type:"jnw",tekst:"Is het een echt nieuwe activiteit, geen voortzetting, herstructurering of vormwijziging van een bestaande activiteit?",waarom:"Dit voorkomt misbruik: een bestaande activiteit in een nieuw jasje geeft geen recht.",controle:"Controleer of je niet een activiteit voortzet die al eerder (door jou of een ander) werd uitgeoefend.",bron:"BOI-BIC-CHAMP-80-10-75-10"},
         {id:"z7",type:"jnw",tekst:"Heb je je overzicht van ontvangen staatssteun gecontroleerd tegen de de-minimisregel (verordening EU 2023/2831)?",waarom:"De vrijstelling is staatssteun en valt onder de de-minimisregel.",controle:"Maak een overzicht van alle steun die je onderneming de laatste jaren kreeg en vergelijk dat met de officiële regel.",bron:"BOI-BIC-CHAMP-80-10-75-40 § 230"},
         {id:"d1",type:"jnw",tekst:"Biedt je verhuur hotelachtige diensten, met minstens dagelijkse schoonmaak van de kamers en onderhoud en levering van linnengoed, die niet optioneel of apart gefactureerd worden?",waarom:"Alleen verhuur met hotelachtige diensten (para-hôtellerie) is een commerciële activiteit in de zin van de vrijstelling. Seizoensverhuur zonder zulke diensten valt erbuiten.",controle:"Kijk in je prijsopbouw, je website en je boekingsvoorwaarden of deze diensten bij de prijs zitten.",bron:"BOI-BIC-CHAMP-80-10-75-10"}
@@ -1743,7 +1744,7 @@
   const BTW_INCL_TEKST = "Je hebt gekozen voor prijzen en omzet incl. btw. De tool rekent de btw niet uit: micro-BIC en réel rekenen met omzet excl. btw. De omzet en alle uitkomsten hierna zijn dan te hoog. Reken de prijzen zelf om naar excl. btw.";
   const BTW_OPVALLEND_TEKST = vulTokens("Let op, btw: bij hotelachtige diensten (ZFRR, of bij chambres d'hôtes ontbijt en linnen) of een omzet vanaf € {{d.btwSignaalOmzet}} zit je dicht bij of boven de btw-franchise voor logies. De tool rekent de btw niet uit; laat de btw-plicht en het tarief door een comptable vaststellen.");
   const NIETRES_REGEL = "Je aangifte in je woonstaat is apart nodig en niet gemodelleerd; de Franse inkomsten tellen daar mee voor het tarief (verdrag Nederland-Frankrijk art. 6 en 24 A; verdrag België-Frankrijk art. 3 en 19 A). Woon je niet in Nederland of België, raadpleeg dan het verdrag van jouw woonstaat of een adviseur.";
-  const ZFRR_EXTRA = "Let op: bij gewone FRR is de vrijstelling gebonden aan het réel-regime dat bij de oprichting is gekozen (BOI-BIC-CHAMP-80-10-75-10 § 80). De de-minimisregel (verordening EU 2023/2831) geldt (BOI-BIC-CHAMP-80-10-75-40 § 230). De tool toetst de gemeente niet aan de lijst (arrêté van 19 juni 2024, gewijzigd op 14 april 2025).";
+  const ZFRR_EXTRA = "Let op: bij gewone FRR is de vrijstelling gebonden aan het réel-regime dat bij de oprichting is gekozen (BOI-BIC-CHAMP-80-10-75-10 § 80). Onder FRR+ geldt de vrijstelling ook bij micro-BIC; de tool rekent dat alleen als je het soort zone op FRR+ zet. De de-minimisregel (verordening EU 2023/2831) geldt (BOI-BIC-CHAMP-80-10-75-40 § 230). De tool toetst de gemeente niet aan de lijst (arrêté van 19 juni 2024, gewijzigd op 14 april 2025).";
   const nowISO = ()=>new Date().toISOString().slice(0,10);
 
   // --- Config ---
@@ -1770,7 +1771,7 @@
     tax: {
       omzet:20000, regime:"advise", omzetBron:"", kanaalKosten:0, socialMode:"", householdScope:"no", otherIncome:null,
       omzetVorig:null, omzetVorig2:null,
-      zfrrOk:"no", zfrrDiensten:"no", zfrrVoorwaarden:"unknown", zfrrYear:1, zfrrConfirmedV2:false,
+      zfrrOk:"no", zfrrZone:"", zfrrDiensten:"no", zfrrVoorwaarden:"unknown", zfrrYear:1, zfrrConfirmedV2:false,
       startjaar:"nee", status:"lmnp", huurwaardeNacht:null, btwBasis:"excl",
       depPct:0, worldIncome:0
     },
@@ -1869,7 +1870,7 @@
       vragen:[
         {letter:"a",kop:"Btw",veldIds:[],hulpen:["btw"],rijen:["btw"]},
         {letter:"b",kop:"Verhuurstatus en regime",veldIds:["verhuurStatus","regime"],hulpen:["e","f"],rijen:["e","f"]},
-        {letter:"c",kop:"ZFRR",veldIds:["zfrrOk","zfrrYear","zfrrVoorwaarden","zfrrDiensten"],hulpen:["zfrr"],rijen:["zfrr"]},
+        {letter:"c",kop:"ZFRR",veldIds:["zfrrOk","zfrrZone","zfrrYear","zfrrVoorwaarden","zfrrDiensten"],hulpen:["zfrr"],rijen:["zfrr"]},
         {letter:"d",kop:"Sociale lasten",veldIds:["socialMode"],hulpen:["d2"],rijen:["d2"]}]},
     {nr:7,naam:"Dossier",regel:"Je dossier: alles op één plek, met open punten, bronnen en cijfers.",
       doel:"Alles op één plek: samenvatting, beslissingen met status, aannames, cijfers, compliance en tijdlijn.",
@@ -2503,7 +2504,10 @@
       renderAll();
     });
   });
+  // De opties van het exploitatiejaar komen uit de afbouwreeks in peil-config.js (Peil: p.fr.gite.degressieve_reeks), niet uit vaste tekst.
+  $("zfrrYear").innerHTML=[[1,"Jaar 1 t/m 5",GK.ZFRR_REEKS.jaar1tm5],[6,"Jaar 6",GK.ZFRR_REEKS.jaar6],[7,"Jaar 7",GK.ZFRR_REEKS.jaar7],[8,"Jaar 8",GK.ZFRR_REEKS.jaar8],[9,"Jaar 9+",GK.ZFRR_REEKS.daarna]].map(([v,l,x])=>`<option value="${v}">${l} (${Math.round(x*100)}%)</option>`).join("");
   bind("zfrrYear","tax.zfrrYear", v=>Number(v||1));
+  bind("zfrrZone","tax.zfrrZone");
   bind("depPct","tax.depPct", v=>Number(v||0));
   bind("worldIncome","tax.worldIncome", v=>Number(v||0));
 
@@ -2931,11 +2935,16 @@
     if(t.zfrrOk !== "yes") return "zone";
     if(t.zfrrVoorwaarden !== "yes" || !t.zfrrConfirmedV2 || !hasLocation() || !state.context.start) return "voorwaarden";
     const st = String(state.context.start||"");
-    if(/^\d{4}-\d{2}$/.test(st) && (st < "2024-07" || st > "2029-12")) return "periode";
+    if(/^\d{4}-\d{2}$/.test(st) && (st < zfrrVan() || st > GK.ZFRR.totEnMet)) return "periode";
     if(t.zfrrDiensten !== "yes") return "diensten";
     return null;
   }
 
+  // Begin van de oprichtingsperiode per soort zone (Peil: p.fr.gite.zfrr_voorwaarden): FRR+ begint later dan FRR; zonder gekozen zone geldt FRR.
+  function zfrrVan(){ return state.tax.zfrrZone==="frr_plus" ? GK.ZFRR.frrPlus.van : GK.ZFRR.frr.van; }
+  // Onder FRR+ geldt de vrijstelling ook bij micro-BIC (art. 44 quindecies A, I B; art. 50-0 CGI): het deel van de micro-grondslag dat vrijgesteld is. Onder FRR of zonder gekozen zone nooit bij micro.
+  function zfrrMicroPercent(){ return state.tax.zfrrZone==="frr_plus" ? zfrrPercent() : 0; }
+  const zfrrAfbouwTekst = [GK.ZFRR_REEKS.jaar6,GK.ZFRR_REEKS.jaar7,GK.ZFRR_REEKS.jaar8].map(x=>Math.round(x*100)).join(", ").replace(/, (\d+)$/," en $1");
   function zfrrPercent(){
     if(zfrrBlokkade()) return 0;
     // Afbouw na de vrijstelling: art. 44 quindecies A I E CGI.
@@ -3155,7 +3164,7 @@
     const mp = microParams();
     const factoren = REGIME_KANTTEKENINGEN;
     if(!mp) return { recommended:"micro", reason:"Geen micro-parameters bekend; de tool rekent met micro-BIC.", factoren };
-    const microBase = microBaseFor(omzet, mp);
+    const microBase = microBaseFor(omzet, mp)*(1-zfrrMicroPercent());
     const realBase = realCompute(omzet, opexTotal).real;
     const acc = microAccess(omzet, mp);
     if(!acc.allowed) return { recommended:"reel", reason:acc.note, factoren };
@@ -3251,7 +3260,9 @@
 
     const access = microAccess(omzet, mp);
     const microAllowed = access.allowed;
-    const microBase = microBaseFor(omzet, mp);
+    const microVoorZfrr = microBaseFor(omzet, mp);
+    const zMicro = zfrrMicroPercent();
+    const microBase = microVoorZfrr*(1-zMicro);
 
     const realBaseRaw = rc.raw;
     const realBase = rc.real;
@@ -3271,7 +3282,7 @@
 
     return {
       omzet, mp, opex, capex, dep, rev,
-      microAllowed, microAccess: access, microBase,
+      microAllowed, microAccess: access, microBase, ...(zMicro>0?{microVoorZfrr,zMicro}:{}),
       realBaseRaw, realBase, rc,
       zP, zExemptAmt,
       advice, chosen, chosenBase,
@@ -4188,6 +4199,7 @@
   function renderZFrrControls(){
     const ok = state.tax.zfrrOk==="yes";
     $("zfrrYear").disabled = !ok;
+    $("zfrrZone").disabled = !ok;
     $("zfrrDiensten").disabled = true;
     $("zfrrVoorwaarden").disabled = true;
     const note = $("zfrrNote");
@@ -4199,14 +4211,14 @@
     } else if(blok === "voorwaarden" || blok === "periode"){
       note.className="alert warn";
       note.innerHTML = blok === "periode"
-        ? `<strong>ZFRR niet toegepast:</strong> de startmaand in stap 2 (${escapeHtml(state.context.start)}) valt buiten de oprichtingsperiode van 1 juli 2024 tot en met 31 december 2029 (art. 44 quindecies A, I B CGI).`
-        : "<strong>ZFRR niet toegepast:</strong> de vrijstelling geldt alleen voor een onderneming die tussen 1 juli 2024 en 31 december 2029 is opgericht of overgenomen en minder dan 11 werknemers heeft (art. 44 quindecies A, I B en V CGI).";
+        ? `<strong>ZFRR niet toegepast:</strong> de startmaand in stap 2 (${escapeHtml(state.context.start)}) valt buiten de oprichtingsperiode van ${state.tax.zfrrZone==="frr_plus"?GK.ZFRR.frrPlus.vanTekst:GK.ZFRR.frr.vanTekst} tot en met ${GK.ZFRR.totEnMetTekst} (art. 44 quindecies A, I B CGI).`
+        : `<strong>ZFRR niet toegepast:</strong> de vrijstelling geldt alleen voor een onderneming die tussen ${state.tax.zfrrZone==="frr_plus"?GK.ZFRR.frrPlus.vanTekst:GK.ZFRR.frr.vanTekst} en ${GK.ZFRR.totEnMetTekst} is opgericht of overgenomen en minder dan ${GK.ZFRR.werknemersMinder} werknemers heeft (art. 44 quindecies A, I B en V CGI).`;
     } else if(state.tax.zfrrDiensten !== "yes"){
       note.className="alert warn";
       note.innerHTML = "<strong>ZFRR niet toegepast:</strong> de vrijstelling geldt voor verhuur met hotelachtige diensten (minstens dagelijkse schoonmaak van de kamers en onderhoud en levering van linnengoed, niet optioneel of apart gefactureerd). Seizoensverhuur zonder zulke diensten valt erbuiten (art. 44 quindecies A CGI; BOFiP BOI-BIC-CHAMP-80-10-75-10).";
     } else {
       note.className="alert ok";
-      note.innerHTML = "<strong>ZFRR actief:</strong> vrijstellingspercentage wordt toegepast in régime réel (indicatief), volgens het gekozen exploitatiejaar: volledig tot en met jaar 5, daarna 75, 50 en 25 procent (art. 44 quindecies A, I B en I E CGI). Voorwaarden: oprichting of overname tussen 1 juli 2024 en 31 december 2029, minder dan 11 werknemers en hotelachtige diensten. De wet telt in maanden (tot het einde van de 59e maand na de maand van oprichting); bij een start op 1 januari valt dat samen met de jaren in deze tool.";
+      note.innerHTML = `<strong>ZFRR actief:</strong> vrijstellingspercentage wordt toegepast in régime réel${state.tax.zfrrZone==="frr_plus"?" en, onder FRR+, ook bij micro-BIC":""} (indicatief), volgens het gekozen exploitatiejaar: volledig tot en met jaar 5, daarna ${zfrrAfbouwTekst} procent (art. 44 quindecies A, I B en I E CGI). Voorwaarden: oprichting of overname tussen ${state.tax.zfrrZone==="frr_plus"?GK.ZFRR.frrPlus.vanTekst:GK.ZFRR.frr.vanTekst} en ${GK.ZFRR.totEnMetTekst}, minder dan ${GK.ZFRR.werknemersMinder} werknemers en hotelachtige diensten. De wet telt in maanden (tot het einde van de ${GK.ZFRR.volledigMaanden}e maand na de maand van oprichting); bij een start op 1 januari valt dat samen met de jaren in deze tool.`;
     }
     if(ok) note.innerHTML += extra;
   }
@@ -4281,7 +4293,7 @@
       ? `<tr><td>Indicatief scenario régime réel (geen fiscaal resultaat)</td><td class="r">${fmtEUR(t.realBase)}</td></tr>` : "";
 
     const microAllowedTxt = t.microAccess.startjaar ? "Micro is toegestaan: startjaar of jaar na het startjaar." : !t.microAllowed ? "Micro is niet toegestaan: régime réel nodig." : (t.microAccess.uncertain ? "Micro is onzeker, zie de melding." : "Micro lijkt toegestaan (omzet vorig jaar of twee jaar geleden binnen de grens).");
-    const zTxt = (t.zP>0) ? `ZFRR vrijstelling: ${(t.zP*100).toFixed(0)}% (bedrag ${fo?fmtEUR(t.zExemptAmt):NV} op real-basis vóór vrijstelling).` : (state.tax.zfrrOk==="yes" ? ({voorwaarden:"ZFRR niet toegepast: niet opgericht of overgenomen tussen 1 juli 2024 en 31 december 2029, of 11 werknemers of meer.", periode:"ZFRR niet toegepast: startmaand buiten de oprichtingsperiode 1 juli 2024 tot en met 31 december 2029.", diensten:"ZFRR niet toegepast: geen hotelachtige diensten."}[zfrrBlokkade()] || "ZFRR niet toegepast.") : "ZFRR niet toegepast.");
+    const zTxt = (t.zP>0) ? `ZFRR vrijstelling: ${(t.zP*100).toFixed(0)}% (bedrag ${fo?fmtEUR(t.zExemptAmt):NV} op real-basis vóór vrijstelling).` : (state.tax.zfrrOk==="yes" ? ({voorwaarden:`ZFRR niet toegepast: niet opgericht of overgenomen tussen ${GK.ZFRR.frr.vanTekst} en ${GK.ZFRR.totEnMetTekst}, of ${GK.ZFRR.werknemersMinder} werknemers of meer.`, periode:`ZFRR niet toegepast: startmaand buiten de oprichtingsperiode ${state.tax.zfrrZone==="frr_plus"?GK.ZFRR.frrPlus.vanTekst:GK.ZFRR.frr.vanTekst} tot en met ${GK.ZFRR.totEnMetTekst}.`, diensten:"ZFRR niet toegepast: geen hotelachtige diensten."}[zfrrBlokkade()] || "ZFRR niet toegepast.") : "ZFRR niet toegepast.");
 
     const nonResTxt = (c.residentie==="non")
       ? `<div class="alert warn"><strong>Niet-resident, minimumheffing (art. 197 A CGI):</strong> ${fo ? `<b>${fmtEUR(t.minTax.amount)}</b> inkomstenbelasting over de belastbare basis. ${minTaxUitleg(t.minTax)}${indicatiefStatusHtml()}` : `<b>${NV}</b>. ${escapeHtml(minTaxBeperkingen())}`}</div><div class="alert warn"><strong>Woonstaat:</strong> ${escapeHtml(NIETRES_REGEL)}</div>`
@@ -4313,7 +4325,8 @@
           <tr><td><b>Régime réel basis vóór ZFRR</b></td><td class="r">${fx(t.realBaseRaw)}</td></tr>
           <tr><td>ZFRR-vrijstelling</td><td class="r">${fo?"- "+fmtEUR(t.zExemptAmt):NV}</td></tr>
           <tr><td><b>Régime réel basis (na ZFRR)</b></td><td class="r">${fx(t.realBase)}</td></tr>
-          <tr><td>Micro-BIC basis</td><td class="r">${fx(t.microBase)}</td></tr>
+          ${t.zMicro>0?`<tr><td>ZFRR-vrijstelling micro-BIC (FRR+, ${(t.zMicro*100).toFixed(0)}%)</td><td class="r">${fo?"- "+fmtEUR(t.microVoorZfrr*t.zMicro):NV}</td></tr>`:""}
+          <tr><td>Micro-BIC basis${t.zMicro>0?" (na ZFRR)":""}</td><td class="r">${fx(t.microBase)}</td></tr>
           ${scenarioRij}
           <tr><td style="border-top:2px solid rgba(128,0,0,.25)"><b>Gekozen regime</b></td><td class="r" style="border-top:2px solid rgba(128,0,0,.25)">${fo?(t.chosen==="micro"?"Micro-BIC":"Régime réel"):NV}${fo?indicatiefStatusHtml():""}</td></tr>
           <tr><td><b>Belastbare basis (gekozen)</b></td><td class="r"><b>${fx(t.chosenBase)}</b></td></tr>
@@ -4657,7 +4670,7 @@
       }
       if(n===6){
         const microLine = tax.mp ? `Micro: abattement ${(tax.mp.abatt*100).toFixed(0)}% · grens ${fmtEUR(tax.mp.limit)} (${GK.MICRO_JAAR})${tax.mp.aanname ? ". Aanname: verhuur van de eigen woning rekent met het tarief voor een niet-geclassificeerd meublé" : ""}` : "Micro parameters: niet vastgesteld";
-        const zLine = !taxOk ? "ZFRR: Niet vastgesteld." : tax.zP>0 ? `ZFRR toegepast: ${(tax.zP*100).toFixed(0)}% vrijstelling (bedrag ${fmtEUR(tax.zExemptAmt)} op real-basis vóór vrijstelling).${(tax.zP>0 && tax.zP<1) ? " Afbouw 75, 50 en 25 procent volgens art. 44 quindecies A, I E CGI." : ""}` : "ZFRR: niet toegepast.";
+        const zLine = !taxOk ? "ZFRR: Niet vastgesteld." : tax.zP>0 ? `ZFRR toegepast: ${(tax.zP*100).toFixed(0)}% vrijstelling (bedrag ${fmtEUR(tax.zExemptAmt)} op real-basis vóór vrijstelling).${(tax.zP>0 && tax.zP<1) ? " Afbouw "+zfrrAfbouwTekst+" procent volgens art. 44 quindecies A, I E CGI." : ""}` : "ZFRR: niet toegepast.";
         const cijfers=begonnen||hasTab1()||revOk;
         const soc=socialRegels(tax), rv=regimeRijen(undefined,!taxOk);
         bl.push(G("reportTax","Belasting en sociale lasten in bedragen",4,[
@@ -5001,6 +5014,7 @@
     if($("regime").value !== state.tax.regime) $("regime").value = state.tax.regime;
     if($("zfrrOk").value !== state.tax.zfrrOk) $("zfrrOk").value = state.tax.zfrrOk;
     if(String($("zfrrYear").value) !== String(state.tax.zfrrYear)) $("zfrrYear").value = String(state.tax.zfrrYear);
+    if($("zfrrZone").value !== state.tax.zfrrZone) $("zfrrZone").value = state.tax.zfrrZone;
     setNum("depPct", state.tax.depPct);
     setNum("worldIncome", state.tax.worldIncome);
 

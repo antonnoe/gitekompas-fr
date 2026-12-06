@@ -129,6 +129,26 @@ const KOPPELING = {
   },
   "p.fr.pv.terugname_afschrijvingen_vanaf": { constante: "TERUGNAME.vanaf", vergelijk: (w) => [["terugname vanaf", C.TERUGNAME.vanaf, nlDatum(w)]] },
   "p.fr.formaliteiten.guichet_unique": { constante: "GUICHET.site", vergelijk: (w) => [["site guichet unique", C.GUICHET.site, w && w.site]] },
+  "p.fr.gite.zfrr_voorwaarden": {
+    constante: "ZFRR (art. 44 quindecies A CGI)",
+    vergelijk: (w) => {
+      const f = w && w.frr, fp = w && w.frr_plus;
+      return [
+        ["FRR: oprichting of overname vanaf", C.ZFRR.frr.van, f && f.oprichting_of_overname_van.slice(0, 7)],
+        ["FRR+: oprichting of overname vanaf", C.ZFRR.frrPlus.van, fp && fp.oprichting_of_overname_van.slice(0, 7)],
+        ["FRR: tot en met", C.ZFRR.totEnMet, f && f.oprichting_of_overname_tot_en_met.slice(0, 7)],
+        ["FRR+: tot en met", C.ZFRR.totEnMet, fp && fp.oprichting_of_overname_tot_en_met.slice(0, 7)],
+        ["FRR: alleen régime réel", C.ZFRR.frr.alleenReel, !!(f && /alleen régime réel/.test(f.aangifte))],
+        ["FRR+: ook micro", !C.ZFRR.frrPlus.alleenReel, !!(fp && /ook micro/.test(fp.aangifte))],
+        ["minder dan werknemers (FRR)", C.ZFRR.werknemersMinder, f && f.werknemers_minder_dan],
+        ["minder dan werknemers (FRR+ bij overname)", C.ZFRR.werknemersMinder, fp && fp.werknemers_minder_dan_bij_overname],
+        ["volledige vrijstelling in maanden (zie ook de degressieve reeks)", C.ZFRR.volledigMaanden, 59],
+        ["datum FRR in tekst", C.ZFRR.frr.vanTekst, nlDatum(f && f.oprichting_of_overname_van)],
+        ["datum FRR+ in tekst", C.ZFRR.frrPlus.vanTekst, nlDatum(fp && fp.oprichting_of_overname_van)],
+        ["einddatum in tekst", C.ZFRR.totEnMetTekst, nlDatum(f && f.oprichting_of_overname_tot_en_met)],
+      ];
+    },
+  },
   "p.fr.gite.degressieve_reeks": {
     constante: "ZFRR_REEKS (art. 44 quindecies A, I E CGI)",
     vergelijk: (w, kop) => [
@@ -139,7 +159,7 @@ const KOPPELING = {
       ["periode van twaalf maanden", 12, w && w.periode_maanden],
       ["status in waarden.json is vastgesteld (geen status)", undefined, kop.status],
       ["tool noemt de reeks geen aanname meer", false, /nog niet bij de bron geverifieerd|is een aanname van deze tool en nog niet/.test(indexHtml)],
-      ["tool noemt de wettelijke grondslag (zfrrNote)", true, /75, 50 en 25 procent \(art\. 44 quindecies A, I B en I E CGI\)/.test(indexHtml)],
+      ["tool noemt de wettelijke grondslag (zfrrNote)", true, /procent \(art\. 44 quindecies A, I B en I E CGI\)/.test(indexHtml)],
       ["config noemt de wettelijke grondslag", true, /art\. 44 quindecies A, I B en I E CGI/.test(configCode)],
       ["reeks in de config", { jaar1tm5: 1, jaar6: 0.75, jaar7: 0.5, jaar8: 0.25, daarna: 0 }, C.ZFRR_REEKS],
     ],
@@ -179,6 +199,21 @@ const KOPPELING = {
   if (uit.peilRegelHtml() !== "" || uit.peilRegelMd() !== "" || uit.peilVoetHtml() !== "") fout("Met PEIL_LABEL_AAN false moet het label volledig verdwijnen.");
 }
 
+// ---- Mutatieproef ZFRR: een afwijkende constante moet door de koppeling worden gezien (en weer ongedaan).
+{
+  const gemuteerd = laad(configCode.replace('van: "2025-01", vanTekst: "1 januari 2025"', 'van: "2025-02", vanTekst: "1 januari 2025"'));
+  const k = KOPPELING["p.fr.gite.zfrr_voorwaarden"];
+  const w = (WAARDEN.parameters || []).find((p) => p.id === "p.fr.gite.zfrr_voorwaarden");
+  const Corig = C;
+  if (!w) fout("mutatieproef: p.fr.gite.zfrr_voorwaarden ontbreekt in waarden.json.");
+  else {
+    const afwijkend = k.vergelijk.call(null, w.waarde, w).filter(([, a, p]) => !gelijk(a, p)).length;
+    if (afwijkend !== 0) fout("mutatieproef: de ongemuteerde constante hoort geen afwijking te geven.");
+    if (gemuteerd.ZFRR.frrPlus.van === Corig.ZFRR.frrPlus.van) fout("mutatieproef: de mutatie is niet toegepast.");
+    else if (gemuteerd.ZFRR.frrPlus.van === (w.waarde.frr_plus.oprichting_of_overname_van || "").slice(0, 7)) fout("mutatieproef: de gemuteerde constante wordt niet als afwijking gezien.");
+  }
+}
+
 // ---- Rekenvoorbeeld op de config: micro-BIC basis = omzet x (1 - abattement)
 {
   const basis = (omzet, mp) => Math.round(omzet * (1 - mp.abatt));
@@ -211,7 +246,7 @@ for (const p of WAARDEN.parameters || []) {
 }
 // Geen losse Peil-getallen of -data meer in index.html: alles loopt via peil-config.js (GK).
 {
-  const los = [/\b(29\.579|85\.000|93\.500|37\.500|41\.250|23\.000|6\.248|83\.600|77\.700|11\.600|84\.577|181\.917)\b/, /waarde:\s*(760|85000|93500|37500|41250)\b/, /15 februari 2025|20 mei 2026|1 januari 2034|31 december 2026|120 dagen|verlagen tot 90|minstens 305|maximaal 5 kamers/, /\bminstens 3 van de 4\b/];
+  const los = [/1 juli 2024|1 januari 2025|31 december 2029|\"2024-07\"|\"2029-12\"/, /\b(29\.579|85\.000|93\.500|37\.500|41\.250|23\.000|6\.248|83\.600|77\.700|11\.600|84\.577|181\.917)\b/, /waarde:\s*(760|85000|93500|37500|41250)\b/, /15 februari 2025|20 mei 2026|1 januari 2034|31 december 2026|120 dagen|verlagen tot 90|minstens 305|maximaal 5 kamers/, /\bminstens 3 van de 4\b/];
   for (const re of los) if (re.test(indexHtml)) fout(`index.html bevat een los getal of een losse datum voor een Peil-grootheid (${re}).`);
   if (/HULP_DREMPELS\s*=\s*\{[^}]*waarde:\s*\d/.test(indexHtml.split("zfrrWerknemers")[0].split("const HULP_DREMPELS")[1] || "")) fout("HULP_DREMPELS bevat een los getal vóór zfrrWerknemers.");
   if (/BOI-BIC-CHAMP-40-20 § 55/.test(indexHtml + configCode)) fout("Bron van het minimumabattement moet art. 50-0, 1 CGI en BOI-BIC-DECLA-20 § 10 zijn, niet BOI-BIC-CHAMP-40-20 § 55.");

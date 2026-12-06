@@ -181,6 +181,26 @@ zetJaar(2026);
   has(html,"BOI-BIC-CHAMP-40-20 § 60 en § 170","bron bij de kamervrijstelling");
   ok(tel(html,"de façon habituelle")===1,"de Franse term staat één keer in de tool");
 }
+
+// 7. ZFRR volgens Peil p.fr.gite.zfrr_voorwaarden: onder FRR+ ook bij micro-BIC, onder FRR alleen réel; FRR+ begint op 1 januari 2025.
+{
+  const basis=(o,cl)=>{ const b=boot();scenario(b.t,{...LAAG,startjaar:"nee",regime:"micro",zfrrOk:"yes",zfrrVoorwaarden:"yes",zfrrDiensten:"yes",zfrrYear:1,...o},{residentie:"fr",start:"2025-03",...cl});b.t.state.tax.zfrrConfirmedV2=true;b.t.renderAll();return b.t; };
+  const t0=basis({zfrrZone:""}), tf=basis({zfrrZone:"frr"}), tp=basis({zfrrZone:"frr_plus"});
+  const micro=t0.taxCompute().microBase;
+  ok(micro>0&&t0.taxCompute().zMicro===undefined&&tf.taxCompute().microBase===micro,"zonder zone of onder FRR: micro-BIC krijgt geen ZFRR-vrijstelling");
+  ok(tp.taxCompute().microBase===0&&tp.taxCompute().zMicro===1&&tp.taxCompute().chosenBase===0,"FRR+ jaar 1 tot en met 5: micro-grondslag volledig vrijgesteld");
+  const j6=basis({zfrrZone:"frr_plus",zfrrYear:6});
+  ok(Math.abs(j6.taxCompute().microBase-micro*0.25)<1e-9&&Math.abs(j6.taxCompute().chosenBase-micro*0.25)<1e-9,"FRR+ jaar 6: 75 procent vrijgesteld (afbouw uit Peil)");
+  const rl=basis({zfrrZone:"frr_plus",regime:"reel"}), rf=basis({zfrrZone:"frr",regime:"reel"});
+  ok(rl.taxCompute().chosenBase===rf.taxCompute().chosenBase,"régime réel: FRR en FRR+ geven dezelfde vrijstelling");
+  has(strip(tp.antwoordHtml("x")),"Belastbaar bedrag","antwoordblok bij FRR+ micro");
+  const vroeg=basis({zfrrZone:"frr_plus"},{start:"2024-10"}), vroegF=basis({zfrrZone:"frr"},{start:"2024-10"});
+  ok(vroeg.taxCompute().zP===0&&vroegF.taxCompute().zP>=0,"FRR+: een start vóór 1 januari 2025 valt buiten de periode");
+  const na=basis({zfrrZone:"frr_plus"},{start:"2030-01"});
+  ok(na.taxCompute().zP===0,"start na 31 december 2029: geen vrijstelling");
+  hasNot(html,"Jaar 6 (75%)","afbouwpercentages niet meer vast in de html");
+  has(html,'id="zfrrZone"',"veld Soort zone");
+}
 }finally{globalThis.Date=RealDate;}
 console.log("GîteKompas V23 deel 1: "+n+" controles geslaagd.");
 

@@ -34,6 +34,9 @@
   // Afbouw van de ZFRR-vrijstelling per exploitatiejaar: volledig tot het einde van de 59e maand, daarna belast voor een kwart, de helft en driekwart, dus vrijgesteld 75, 50 en 25 procent (art. 44 quindecies A, I B en I E CGI, LEGIARTI000053564785, gelezen 26-10-2026). In Peil vastgesteld als p.fr.gite.degressieve_reeks (sinds Peil 1.11.0).
   const ZFRR_REEKS = { jaar1tm5: 1.0, jaar6: 0.75, jaar7: 0.50, jaar8: 0.25, daarna: 0 };
 
+  // ZFRR-voorwaarden (Peil: p.fr.gite.zfrr_voorwaarden; art. 44 quindecies A, I A, I B, V en IX CGI; BOI-BIC-CHAMP-80-10-75-10 § 150). FRR: oprichting of overname vanaf 1 juli 2024, alleen onder een régime réel. FRR+: vanaf 1 januari 2025, ook onder micro-BIC (art. 50-0 CGI). Beide tot en met 31 december 2029 en minder dan elf werknemers; volledige vrijstelling tot het einde van de 59e maand (afbouw: ZFRR_REEKS).
+  const ZFRR = { frr: { van: "2024-07", vanTekst: "1 juli 2024", alleenReel: true }, frrPlus: { van: "2025-01", vanTekst: "1 januari 2025", alleenReel: false }, totEnMet: "2029-12", totEnMetTekst: "31 december 2029", werknemersMinder: 11, volledigMaanden: 59 };
+
   // Waarden die de tool alleen als tekst noemt (nooit in een berekening). Elke constante is een Peil-parameter; tests/peil.test.mjs koppelt ze aan peil/waarden.json.
   // Btw logies: p.fr.tva.parahotel_criteria (aanbod van verblijven tot 30 nachten), p.fr.tva.franchise_drempels (diensten en logies, 2026), p.fr.tva.tarif_intermediaire.
   const BTW = { paraNachten: 30, paraDiensten: 3, paraDienstenTotaal: 4, franchiseLogies: 85000, franchiseLogiesLopend: 93500, franchiseDiensten: 37500, franchiseDienstenLopend: 41250, tarief: 10 };
@@ -89,5 +92,5 @@
     return `${PEIL_MERK}<strong>Over de bedragen in deze tool.</strong> Alle wettelijke tarieven, bedragen en grenzen komen uit Peil, het register waarin wij deze gegevens bijhouden. Stand van de gebruikte registerkopie: ${escapeHtml(peilStandNl())}; de afzonderlijke verificatiedata kunnen verschillen. Waar de tool met een aanname of schatting rekent, staat dat bij de uitkomst. <a href="${PEIL_UITLEG_URL}" target="_blank" rel="noopener">Lees in ons manifest hoe wij werken</a>`;
   }
 
-  g.GK_CONFIG = { MICRO, MICRO_JAAR, MICRO_MIN_ABATT, MICRO_MIN_BRON, BTW, CDH, CLASSEMENT, KAMER_PASSANTEN, HOOFDVERBLIJF, REGISTRATIE, DPE, SEJOUR, CFE, TERUGNAME, GUICHET, MINHEFFING, IR_SCHIJVEN, ZFRR_REEKS, SOCIAL, PEIL_STAND, PEIL_LABEL_AAN, PEIL_UITLEG_URL, PEIL_KAART_URL, peilStandNl, peilStandKort, peilRegelHtml, peilRegelMd, peilVoetHtml };
+  g.GK_CONFIG = { MICRO, MICRO_JAAR, MICRO_MIN_ABATT, MICRO_MIN_BRON, BTW, CDH, CLASSEMENT, KAMER_PASSANTEN, HOOFDVERBLIJF, REGISTRATIE, DPE, SEJOUR, CFE, TERUGNAME, GUICHET, MINHEFFING, IR_SCHIJVEN, ZFRR_REEKS, ZFRR, SOCIAL, PEIL_STAND, PEIL_LABEL_AAN, PEIL_UITLEG_URL, PEIL_KAART_URL, peilStandNl, peilStandKort, peilRegelHtml, peilRegelMd, peilVoetHtml };
 })(typeof window !== "undefined" ? window : globalThis);
