@@ -1344,31 +1344,31 @@
   const STATUS = {feit:"Feitelijk vastgesteld",bevestigd:"Door gebruiker bevestigd",aanname:"Aanname",voorgenomen:"Voorgenomen",onbekend:"Nog onbekend",nvt:"Niet van toepassing"};
   // Velden die een status kunnen dragen (pad = wortel.sleutel).
   const STATUSVELDEN = ["context.soort","context.classificatie","context.residentie","context.sociaal","tax.status","tax.socialMode","tax.householdScope","tax.regime","tax.zfrrVoorwaarden","tax.zfrrDiensten","tax.depPct","tax.btwBasis","marketing.prijsBron","marketing.bezettingBron"];
-  // Indicatieve waarden die de keuzehulp in teksten noemt en die (nog) niet in peil-config.js staan. Alleen tekst: nooit in een berekening.
-  // Verzoek aan de Peil-agent: opnemen als p.fr.cdh.max_kamers_personen, p.fr.classement.geldigheid en p.fr.ir.vrijstelling_kamer_passanten.
+  // Waarden die de keuzehulp in teksten noemt. Alles wat in Peil staat komt uit peil-config.js (GK); alleen tekst, nooit in een berekening.
+  // Twee waarden staan nog niet in Peil en zijn open Peil-verzoeken (CLAUDE.md): zfrrWerknemers en btwSignaalOmzet.
   const HULP_DREMPELS = {
-    cdhMaxKamers:{waarde:5,bron:"Code du tourisme art. D324-13 (Légifrance LEGIARTI000006813408)",datum:"2026-12-05"},
-    cdhMaxPersonen:{waarde:15,bron:"Code du tourisme art. D324-13 (Légifrance LEGIARTI000006813408)",datum:"2026-12-05"},
-    classementJaren:{waarde:5,bron:"Code du tourisme art. D324-4 (Légifrance LEGIARTI000025846064)",datum:"2026-12-05"},
-    vrijstellingKamer:{waarde:760,bron:"Service-Public F32744 (vérifié 15-4-2026) en art. 35 bis CGI",datum:"2026-12-05"},
-    // WP5 (alleen tekst, nooit in een berekening). Verzoek aan de Peil-agent: p.fr.gite.zfrr_voorwaarden, p.fr.tva.parahotel_criteria, p.fr.tva.franchise_logies en p.fr.tva.taux_logies.
+    cdhMaxKamers:{waarde:GK.CDH.maxKamers,bron:"Peil: p.fr.gite.cdh_max_kamers_personen (Code du tourisme art. D324-13)",datum:GK.PEIL_STAND},
+    cdhMaxPersonen:{waarde:GK.CDH.maxPersonen,bron:"Peil: p.fr.gite.cdh_max_kamers_personen (Code du tourisme art. D324-13)",datum:GK.PEIL_STAND},
+    classementJaren:{waarde:GK.CLASSEMENT.jaren,bron:"Peil: p.fr.gite.classement_geldigheid (Code du tourisme art. D324-4)",datum:GK.PEIL_STAND},
+    vrijstellingKamer:{waarde:GK.KAMER_PASSANTEN.bedrag,bron:"Peil: p.fr.gite.vrijstelling_kamer_passanten (art. 35 bis II CGI)",datum:GK.PEIL_STAND},
+    // Alleen tekst. Open Peil-verzoek: p.fr.gite.zfrr_voorwaarden.
     zfrrWerknemers:{waarde:11,bron:"BOFiP BOI-BIC-CHAMP-80-10-75-10 § 260 (minder dan elf werknemers)",datum:"2026-12-04"},
-    btwParaNachten:{waarde:30,bron:"BOFiP BOI-TVA-CHAMP-10-10-50-20 § 40",datum:"2026-12-05"},
-    btwParaDiensten:{waarde:3,bron:"BOFiP BOI-TVA-CHAMP-10-10-50-20 § 60 tot 100",datum:"2026-12-05"},
-    btwParaDienstenTotaal:{waarde:4,bron:"BOFiP BOI-TVA-CHAMP-10-10-50-20 § 60 tot 100",datum:"2026-12-05"},
-    btwFranchiseLogies:{waarde:85000,bron:"Service-Public F17452 (vérifié 21-5-2026) en art. 293 B CGI",datum:"2026-12-05"},
-    btwFranchiseLogiesLopend:{waarde:93500,bron:"Service-Public F17452 (vérifié 21-5-2026) en art. 293 B CGI",datum:"2026-12-05"},
-    btwTarief:{waarde:10,bron:"Service-Public F17452 (vérifié 21-5-2026)",datum:"2026-12-05"},
-    // Btw-regel en signaal (tekst en signaalgrens, nooit in een btw-berekening; de tool rekent geen btw). Bron en datum zoals in BTW_REGEL en de eigen audit (CLAUDE.md).
-    btwFranchiseDiensten:{waarde:37500,bron:"BOFiP BOI-TVA-CHAMP-10-10-50-20 en Service-Public F21746 (eigen audit)",datum:"2026-12-05"},
-    btwFranchiseDienstenLopend:{waarde:41250,bron:"BOFiP BOI-TVA-CHAMP-10-10-50-20 en Service-Public F21746 (eigen audit)",datum:"2026-12-05"},
+    btwParaNachten:{waarde:GK.BTW.paraNachten,bron:"Peil: p.fr.tva.parahotel_criteria (art. 261 D, 4° b CGI)",datum:GK.PEIL_STAND},
+    btwParaDiensten:{waarde:GK.BTW.paraDiensten,bron:"Peil: p.fr.tva.parahotel_criteria (art. 261 D, 4° b CGI)",datum:GK.PEIL_STAND},
+    btwParaDienstenTotaal:{waarde:GK.BTW.paraDienstenTotaal,bron:"Peil: p.fr.tva.parahotel_criteria (art. 261 D, 4° b CGI)",datum:GK.PEIL_STAND},
+    btwFranchiseLogies:{waarde:GK.BTW.franchiseLogies,bron:"Peil: p.fr.tva.franchise_drempels (art. 293 B CGI)",datum:GK.PEIL_STAND},
+    btwFranchiseLogiesLopend:{waarde:GK.BTW.franchiseLogiesLopend,bron:"Peil: p.fr.tva.franchise_drempels (art. 293 B CGI)",datum:GK.PEIL_STAND},
+    btwTarief:{waarde:GK.BTW.tarief,bron:"Peil: p.fr.tva.tarif_intermediaire",datum:GK.PEIL_STAND},
+    btwFranchiseDiensten:{waarde:GK.BTW.franchiseDiensten,bron:"Peil: p.fr.tva.franchise_drempels (art. 293 B CGI)",datum:GK.PEIL_STAND},
+    btwFranchiseDienstenLopend:{waarde:GK.BTW.franchiseDienstenLopend,bron:"Peil: p.fr.tva.franchise_drempels (art. 293 B CGI)",datum:GK.PEIL_STAND},
+    // Eigen signaalgrens onder de franchise voor logies, geen wettelijke waarde en geen Peil-grootheid (open Peil-verzoek: btw-signaalgrens).
     btwSignaalOmzet:{waarde:80000,bron:"Eigen signaalgrens onder de franchise voor logies, geen wettelijke waarde",datum:"2026-12-05"}
   };
-  // Eén vulfunctie voor tokens {{d.SLEUTEL}} (HULP_DREMPELS) en {{g.PAD}} (GK_CONFIG); geen escaping, de aanroeper escapet.
+  // Eén vulfunctie voor tokens {{d.SLEUTEL}} (HULP_DREMPELS) en {{g.PAD}} (GK_CONFIG; getal of tekst); geen escaping, de aanroeper escapet.
   function vulTokens(t){
     return t.replace(/\{\{([dg])\.([A-Za-z0-9_.]+)\}\}/g,(m,soort,pad)=>{
       const v=soort==="d" ? (Object.hasOwn(HULP_DREMPELS,pad)?HULP_DREMPELS[pad].waarde:undefined) : pad.split(".").reduce((o,k)=>o&&Object.hasOwn(o,k)?o[k]:undefined,GK);
-      return Number.isFinite(v) ? v.toLocaleString("nl-NL") : "?";
+      return Number.isFinite(v) ? v.toLocaleString("nl-NL") : (typeof v==="string" ? v : "?");
     });
   }
   const JNW = [{v:"ja",l:"Ja"},{v:"nee",l:"Nee"},{v:"weet_niet",l:"Weet ik niet"}];
@@ -1409,7 +1409,7 @@
       uitkomsten:{
         cdh:{kop:"Chambre d’hôtes",tekst:"Je antwoorden passen bij een chambre d’hôtes in de zin van art. D324-13 van de Code du tourisme: kamers in het huis waar je zelf woont, ontbijt in de prijs en binnen het maximum van {{d.cdhMaxKamers}} kamers en {{d.cdhMaxPersonen}} gasten. De tool toetst dit niet zelf.",status:"bevestigd",onzeker:false,doorgifte:[{pad:"context.soort",waarde:"cdh",veld:"Type activiteit"}]},
         buiten:{kop:"Buiten de rekenmotor van deze tool",tekst:"Boven het maximum van {{d.cdhMaxKamers}} kamers of {{d.cdhMaxPersonen}} gasten is het geen chambre d’hôtes meer. Andere regels (bijvoorbeeld hotel- en veiligheidsregels) zijn van toepassing en de tool kan hier niet voor rekenen. Vraag een adviseur of de mairie.",status:"nvt",onzeker:false,doorgifte:[]},
-        own_home:{kop:"Verhuur eigen woning (incidenteel)",tekst:"Je eigen hoofdverblijf tijdelijk verhuren valt onder een eigen regime met een maximum aantal verhuurdagen (zie stap 7, het dossier; art. L324-1-1 IV Code du tourisme). Of de woning je hoofdverblijf is (art. 2 loi n° 89-462) toetst de tool niet, daarom geldt dit als aanname. Verhuur je af en toe een kamer in je hoofdverblijf met kleine ontvangsten, dan kan een vrijstelling gelden (art. 35 bis CGI, grens € {{d.vrijstellingKamer}} per jaar inclusief belastingen; Service-Public F32744). De tool rekent die vrijstelling niet.",status:"aanname",onzeker:true,doorgifte:[{pad:"context.soort",waarde:"own_home",veld:"Type activiteit"}]},
+        own_home:{kop:"Verhuur eigen woning (incidenteel)",tekst:"Je eigen hoofdverblijf tijdelijk verhuren valt onder een eigen regime met een maximum aantal verhuurdagen (zie stap 7, het dossier; art. L324-1-1 IV Code du tourisme). Of de woning je hoofdverblijf is (art. 2 loi n° 89-462) toetst de tool niet, daarom geldt dit als aanname. Verhuur je af en toe een kamer in je hoofdverblijf met kleine ontvangsten, dan kan een vrijstelling gelden (art. 35 bis CGI, grens € {{d.vrijstellingKamer}} per jaar, voor verhuur tot en met {{g.KAMER_PASSANTEN.totEnMet}}; voor daarna is de regel nog niet bevestigd). De tool rekent die vrijstelling niet.",status:"aanname",onzeker:true,doorgifte:[{pad:"context.soort",waarde:"own_home",veld:"Type activiteit"}]},
         meuble:{kop:"Meublé de tourisme",tekst:"Een woning of ruimte die de gast voor zich alleen heeft en die niet je hoofdverblijf is, rekent de tool als meublé de tourisme. Kies daarna ook de classificatie; de tool werkt zonder besluit met niet geclassificeerd.",status:"bevestigd",onzeker:false,doorgifte:[{pad:"context.soort",waarde:"meuble",veld:"Type activiteit"}]},
         onbekend:{kop:"Nog geen voorstel",tekst:"Je weet het nog niet zeker, dus doet de hulp geen voorstel en vult niets in. Zoek de gegevens op (zie \"Zo controleer je dit\" bij de vraag) of vraag een adviseur. Tot dan blijft je veld ongewijzigd.",status:"onbekend",onzeker:false,doorgifte:[]},
         open:{kop:"Nog geen uitkomst",tekst:"Beantwoord de vragen hierboven om een voorstel te krijgen.",status:"onbekend",onzeker:false,doorgifte:[]}
@@ -1450,10 +1450,10 @@
     c:{mount:"hulp-c",uitkomstMount:"hulp-c-uitkomst",titel:"Help mij kiezen: fiscale residentie",bron:BRON_C,
       intro:"Fiscale residentie hangt af van feitelijke omstandigheden; één criterium volstaat om volgens Frans recht inwoner van Frankrijk te zijn. Weet je het niet zeker, kies dan \"Weet ik niet\": de hulp doet dan geen voorstel en de tool toont geen belasting- of sociale bedragen (Niet vastgesteld). Dit is een voorlopige inschatting; de belastingdienst beslist. Er wordt niets ingevuld zonder je klik op \"Gebruik dit\".",
       vragen:[
-        {id:"q1",type:"jnw",tekst:"Woont je gezin (partner, minderjarige kinderen) duurzaam in Frankrijk? (foyer)",waarom:"Een duurzaam gezinsverband of tehuis in Frankrijk is een van de vier criteria voor een fiscaal domicilie in Frankrijk.",controle:"Kijk waar je gezin het grootste deel van het jaar woont en waar je een woning ter beschikking hebt.",bron:"Art. 4 B CGI; BOI-IR-CHAMP-10"},
-        {id:"q2",type:"jnw",toon:{v:"q1",is:"nee"},tekst:"Verblijf je zelf het grootste deel van het jaar in Frankrijk? (lieu de séjour principal)",waarom:"Zonder gezin in Frankrijk telt je hoofdverblijfplaats. De bron noemt als vuistregel een verblijf van meer dan de helft van het jaar; dat is een richtlijn, geen absolute grens.",controle:"Tel je verblijfsdagen in Frankrijk over het hele jaar, bijvoorbeeld met je agenda of reisbewijzen.",bron:"BOI-IR-CHAMP-10, § 130 tot 150"},
+        {id:"q1",type:"jnw",tekst:"Woont je gezin (partner, minderjarige kinderen) duurzaam in Frankrijk? (foyer)",waarom:"Een duurzaam gezinsverband of tehuis in Frankrijk valt onder het eerste van de drie criteria van art. 4 B CGI voor een fiscaal domicilie in Frankrijk (foyer of, zonder gezin, lieu de séjour principal).",controle:"Kijk waar je gezin het grootste deel van het jaar woont en waar je een woning ter beschikking hebt.",bron:"Art. 4 B CGI; BOI-IR-CHAMP-10"},
+        {id:"q2",type:"jnw",toon:{v:"q1",is:"nee"},tekst:"Verblijf je zelf het grootste deel van het jaar in Frankrijk? (lieu de séjour principal)",waarom:"Dit hoort bij hetzelfde eerste criterium: zonder gezin in Frankrijk telt je hoofdverblijfplaats. De bron noemt als vuistregel een verblijf van meer dan de helft van het jaar; dat is een richtlijn, geen absolute grens.",controle:"Tel je verblijfsdagen in Frankrijk over het hele jaar, bijvoorbeeld met je agenda of reisbewijzen.",bron:"BOI-IR-CHAMP-10, § 130 tot 150"},
         {id:"q3",type:"jnw",tekst:"Werk je in Frankrijk (loondienst of zelfstandig), anders dan bijkomstig? (activité professionnelle)",waarom:"Een hoofdzakelijk in Frankrijk uitgeoefende beroepsactiviteit is een tweede criterium. Of de verhuur zelf je hoofdactiviteit is, kan de tool niet vaststellen; vraag dat een adviseur.",controle:"Kijk waar je werkt en of dat je hoofdactiviteit is of een bijzaak.",bron:"BOI-IR-CHAMP-10, § 10 en 170"},
-        {id:"q4",type:"jnw",tekst:"Ligt het zwaartepunt van je inkomen of vermogen in Frankrijk? (centre des intérêts économiques)",waarom:"De plaats van je belangrijkste investeringen, bezittingen en inkomensbronnen is het vierde criterium.",controle:"Vergelijk waar je grootste vermogen en je belangrijkste inkomsten zitten.",bron:"BOI-IR-CHAMP-10, § 10 en 230"},
+        {id:"q4",type:"jnw",tekst:"Ligt het zwaartepunt van je inkomen of vermogen in Frankrijk? (centre des intérêts économiques)",waarom:"De plaats van je belangrijkste investeringen, bezittingen en inkomensbronnen is het derde criterium.",controle:"Vergelijk waar je grootste vermogen en je belangrijkste inkomsten zitten.",bron:"BOI-IR-CHAMP-10, § 10 en 230"},
         {id:"q5",type:"keuze",toon:{any:[{v:"q1",is:"ja"},{v:"q2",is:"ja"},{v:"q3",is:"ja"},{v:"q4",is:"ja"}]},tekst:"Ben je volgens de regels van een ander land ook daar inwoner?",opties:[{v:"nee",l:"Nee, alleen van Frankrijk"},{v:"nl",l:"Ja, ook van Nederland"},{v:"ander",l:"Ja, ook van een ander land dan Nederland"},{v:"weet_niet",l:"Weet ik niet"}],waarom:"Wie in twee landen inwoner is, valt onder de verdragsregels. Het verdrag gaat voor het nationale recht.",controle:"Kijk of je in je andere woonstaat als inwoner of belastingplichtige staat ingeschreven en of je daar aangifte doet.",bron:"Verdrag Nederland-Frankrijk art. 4; BOI-IR-CHAMP-10, § 10"},
         {id:"q6",type:"keuze",toon:{v:"q5",is:"nl"},tekst:"Verdragstoets, stap 1: waar heb je een duurzaam tehuis ter beschikking? (foyer d'habitation permanent)",opties:[{v:"fr",l:"Alleen in Frankrijk"},{v:"nl",l:"Alleen in Nederland"},{v:"beide",l:"In beide landen"},{v:"geen",l:"In geen van beide"},{v:"weet_niet",l:"Weet ik niet"}],waarom:"Het verdrag kijkt eerst naar het duurzame tehuis. Alleen in één land: dat land. In beide: stap 2.",controle:"Een tehuis dat je het hele jaar continu kunt gebruiken telt; een kort verblijf niet.",bron:"Verdrag Nederland-Frankrijk art. 4 lid 3"},
         {id:"q7",type:"keuze",toon:{v:"q6",is:"beide"},tekst:"Verdragstoets, stap 2: waar ligt het centrum van je levensbelangen?",opties:[{v:"fr",l:"In Frankrijk"},{v:"nl",l:"In Nederland"},{v:"niet_te_bepalen",l:"Niet te bepalen"},{v:"weet_niet",l:"Weet ik niet"}],waarom:"Met een tehuis in beide landen telt het land waar je persoonlijke en economische banden het sterkst zijn.",controle:"Kijk naar gezin, werk, vermogen, sociale banden en de plek waar je zaken beheert.",bron:"Verdrag Nederland-Frankrijk art. 4 lid 3"},
@@ -1472,7 +1472,7 @@
       uitkomsten:{
         fr:{kop:"Voorlopige inschatting: inwoner van Frankrijk",tekst:"Je antwoorden wijzen op een fiscaal domicilie in Frankrijk. Bij een woonplaats in twee landen geeft het verdrag Nederland-Frankrijk (art. 4 lid 3) de doorslag en dat gaat voor het nationale recht; de tool past dat alleen toe als tekst. Dit is een voorlopige inschatting, geen vaststelling.",status:"aanname",onzeker:true,doorgifte:[{pad:"context.residentie",waarde:"fr",veld:"Residentie"}],widget:"residentieScenario"},
         nl:{kop:"Voorlopige inschatting: niet-resident (woonstaat Nederland)",tekst:"Volgens de verdragstoets (art. 4 lid 3 verdrag Nederland-Frankrijk) is Nederland je woonstaat. Inkomsten uit Franse onroerende zaken blijven in Frankrijk belastbaar (art. 6 van het verdrag); voor niet-inwoners geldt de minimumheffing van art. 197 A CGI. Je aangifte in je woonstaat is apart nodig en niet gemodelleerd. Dit is een voorlopige inschatting, geen vaststelling.",status:"aanname",onzeker:true,doorgifte:[{pad:"context.residentie",waarde:"non",veld:"Residentie"}],widget:"residentieScenario"},
-        non:{kop:"Voorlopige inschatting: niet-resident",tekst:"Geen van de vier criteria wijst op een fiscaal domicilie in Frankrijk, dus rekent de tool als niet-resident. Inkomsten uit Franse onroerende zaken blijven in Frankrijk belastbaar. Woon je niet in Nederland of België, raadpleeg dan het verdrag van jouw woonstaat of een adviseur. Dit is een voorlopige inschatting, geen vaststelling.",status:"aanname",onzeker:true,doorgifte:[{pad:"context.residentie",waarde:"non",veld:"Residentie"}],widget:"residentieScenario"},
+        non:{kop:"Voorlopige inschatting: niet-resident",tekst:"Geen van de drie criteria wijst op een fiscaal domicilie in Frankrijk, dus rekent de tool als niet-resident. Inkomsten uit Franse onroerende zaken blijven in Frankrijk belastbaar. Woon je niet in Nederland of België, raadpleeg dan het verdrag van jouw woonstaat of een adviseur. Dit is een voorlopige inschatting, geen vaststelling.",status:"aanname",onzeker:true,doorgifte:[{pad:"context.residentie",waarde:"non",veld:"Residentie"}],widget:"residentieScenario"},
         verdrag_open:{kop:"Niet vastgesteld: de verdragstoets komt niet tot een uitkomst",tekst:"De stappen tehuis, levensbelangen en gewoon verblijf geven geen woonstaat. Daarna beslissen nationaliteit of onderling overleg tussen de belastingdiensten; dat toetst de tool niet. De tool toont daarom geen bedragen (Niet vastgesteld) tot je residentie zelf hebt vastgesteld, bijvoorbeeld met een adviseur.",status:"onbekend",onzeker:false,doorgifte:[{pad:"context.residentie",waarde:"unknown",veld:"Residentie"}]},
         ander_land:{kop:"Niet vastgesteld: ander land dan Nederland",tekst:"Voor een woonplaats in een ander land dan Nederland geeft de tool geen verdragstoets. Raadpleeg het belastingverdrag van je woonstaat of een adviseur. De tool toont daarom geen bedragen (Niet vastgesteld) tot je residentie zelf hebt vastgesteld.",status:"onbekend",onzeker:false,doorgifte:[{pad:"context.residentie",waarde:"unknown",veld:"Residentie"}]},
         onbekend:{kop:"Niet vastgesteld: nog geen voorstel",tekst:"Je weet het nog niet zeker, dus doet de hulp geen voorstel en neemt ze geen gunstige aanname. Zolang je residentie niet is vastgesteld, toont de tool geen belasting- of sociale bedragen. Zoek de gegevens op (zie \"Zo controleer je dit\") of vraag een adviseur. Je kunt \"Niet vastgesteld\" ook zelf als residentie laten invullen.",status:"onbekend",onzeker:false,doorgifte:[{pad:"context.residentie",waarde:"unknown",veld:"Residentie"}]},
@@ -1567,7 +1567,7 @@
         {kop:"RCS-inschrijving",tekst:"Inschrijving in het handelsregister (RCS) is geen voorwaarde in de toets: alleen de twee voorwaarden hierboven tellen (BOI-BIC-CHAMP-40-10 § 40). Voor een chambre d’hôtes is inschrijving als commerciële activiteit los daarvan verplicht. De tool gebruikt je RCS-inschrijving daarom niet voor de uitkomst."},
         {kop:"Wie en wat telt mee",tekst:"Het fiscale huishouden telt, niet één persoon of één woning. Woon je niet in Frankrijk, dan telt sinds de inkomsten van 2026 ook activiteitsinkomen mee dat in je woonstaat aan een vergelijkbare inkomstenbelasting is onderworpen; neem dat mee in de overige beroepsinkomsten."}
       ],
-      buitenRekenmotor:["Gevolgen van de status: LMNP-verlies is alleen verrekenbaar met LMNP-winst, LMP-verlies met het totale inkomen.","Meerwaarde bij verkoop: bij LMNP worden afschrijvingen sinds 15 februari 2025 teruggenomen, bij LMP geldt de beroepsmatige meerwaarde.","Omrekening naar een vol jaar in het startjaar.","Toepasselijkheid van de toets op chambres d’hôtes (nog te verifiëren)."]},
+      buitenRekenmotor:["Gevolgen van de status: LMNP-verlies is alleen verrekenbaar met LMNP-winst, LMP-verlies met het totale inkomen.","Meerwaarde bij verkoop: bij LMNP worden afschrijvingen sinds "+GK.TERUGNAME.vanaf+" teruggenomen, bij LMP geldt de beroepsmatige meerwaarde.","Omrekening naar een vol jaar in het startjaar.","Toepasselijkheid van de toets op chambres d’hôtes (nog te verifiëren)."]},
     f:{mount:"hulp-f",uitkomstMount:"hulp-f-uitkomst",titel:"Help mij kiezen: micro-BIC of régime réel",bron:BRON_F,
       intro:"De vergelijking hieronder (bij het fiscale resultaat) zet beide regimes naast elkaar met dezelfde aannames. De hulp kiest nooit op grondslag alleen: een lagere belastbare grondslag zegt niets over het netto voordeel. Er wordt niets ingevuld zonder je klik op \"Gebruik dit\".",
       vragen:[
@@ -1639,7 +1639,7 @@
       intro:"De tool rekent geen btw. Wel rekent ze micro-BIC en régime réel met omzet exclusief btw, dus de basis van je prijzen moet kloppen. Hieronder staat ook wat para-hôtellerie en de franchise betekenen. De prijsbasis kies je zelf in het veld bij de prijs (stap 5), met de keuze Dat weet ik nog niet als je het niet weet; dan blijven de fiscale bedragen Niet vastgesteld.",
       vragen:[
         {id:"q2",type:"jnw",toon:{all:[{s:"tax.btwBasis",is:"excl"},{not:{status:"tax.btwBasis",is:"onbekend"}}]},optioneel:true,tekst:"Bied je minstens {{d.btwParaDiensten}} van deze {{d.btwParaDienstenTotaal}} diensten aan: ontbijt, regelmatige schoonmaak, linnen, receptie (ook niet persoonlijk)?",waarom:"Met deze diensten is je verhuur para-hôtellerie en dus btw-plichtig. Aanbieden volstaat, maar het moet aantoonbaar zijn.",controle:"Kijk op je website, in je prijslijst en je contracten welke diensten erbij horen.",bron:"BOI-TVA-CHAMP-10-10-50-20 § 60 tot 100"},
-        {id:"q3",type:"jnw",toon:{all:[{s:"tax.btwBasis",is:"excl"},{not:{status:"tax.btwBasis",is:"onbekend"}}]},optioneel:true,tekst:"Kunnen gasten per nacht boeken, met een maximale verblijfsduur van {{d.btwParaNachten}} nachten?",waarom:"De duurvoorwaarde hoort bij para-hôtellerie: verhuur per nacht of kort verblijf binnen een maximumduur.",controle:"Kijk in je boekingsvoorwaarden.",bron:"BOI-TVA-CHAMP-10-10-50-20 § 40"}
+        {id:"q3",type:"jnw",toon:{all:[{s:"tax.btwBasis",is:"excl"},{not:{status:"tax.btwBasis",is:"onbekend"}}]},optioneel:true,tekst:"Bied je verblijven aan tot {{d.btwParaNachten}} nachten (verlenging mag)?",waarom:"De duurvoorwaarde hoort bij para-hôtellerie: het gaat om het aanbod van verblijven tot {{d.btwParaNachten}} nachten, niet om de feitelijke verblijfsduur van een gast; een verlenging mag.",controle:"Kijk in je boekingsvoorwaarden.",bron:"BOI-TVA-CHAMP-10-10-50-20 § 40"}
       ],
       regels:[
         {als:{status:"tax.btwBasis",is:"onbekend"},uitkomst:"basis_onbekend"},
@@ -1659,7 +1659,7 @@
       },
       poort:{code:"btwbasis",tekst:"niet bekend of prijzen en omzet incl. of excl. btw zijn (prijsbasis, stap 5)",als:{status:"tax.btwBasis",is:"onbekend"}},
       uitleg:[
-        {kop:"Para-hôtellerie",tekst:"Verhuur die per nacht of kort verblijf mogelijk maakt, met een maximumduur van {{d.btwParaNachten}} nachten, en minstens {{d.btwParaDiensten}} van de {{d.btwParaDienstenTotaal}} diensten (ontbijt, regelmatige schoonmaak, linnen, receptie) biedt, is btw-plichtig. Een classement of RCS-inschrijving speelt daarbij geen rol. Bij een chambre d’hôtes telt het ontbijt mee; er is geen aparte regeling."},
+        {kop:"Para-hôtellerie",tekst:"Verhuur die verblijven aanbiedt tot {{d.btwParaNachten}} nachten (verlenging mag), en minstens {{d.btwParaDiensten}} van de {{d.btwParaDienstenTotaal}} diensten (ontbijt, regelmatige schoonmaak, linnen, receptie) biedt, is btw-plichtig. Een classement of RCS-inschrijving speelt daarbij geen rol. Bij een chambre d’hôtes telt het ontbijt mee; er is geen aparte regeling."},
         {kop:"Franchise",tekst:"Blijft je omzet exclusief btw in het vorige jaar en in het lopende jaar onder de grenzen, dan ben je niet btw-plichtig (franchise en base, art. 293 B CGI). Voor logies zijn die grenzen {{d.btwFranchiseLogies}} euro en {{d.btwFranchiseLogiesLopend}} euro in het lopende jaar. Voor andere diensten dan logies zijn ze {{d.btwFranchiseDiensten}} euro en {{d.btwFranchiseDienstenLopend}} euro; die waarden komen uit een eigen controle en staan nog niet in Peil."},
         {kop:"Tarief",tekst:"Het tarief voor logies is {{d.btwTarief}} procent als je btw-plichtig bent. De tool rekent geen btw af en toont geen btw-bedrag."}
       ],
@@ -1715,7 +1715,7 @@
         {kop:"Afschrijving bij LMNP",tekst:"Bij LMNP mag afschrijving niet bijdragen aan een verlies: het deel dat niet kan worden afgetrokken, schuif je door naar latere jaren. De tool past dit toe."},
         {kop:"Rente en aflossing",tekst:"De rente is aftrekbaar in het régime réel (art. 39, 1 CGI); de aflossing niet, want dat is terugbetaling van je lening en geen kost. Bij een annuïteitenlening is het maandbedrag gelijk, maar het aandeel rente daalt en het aandeel aflossing stijgt. Bij een aflossingsvrije lening betaal je tot de einddatum alleen rente."},
         {kop:"Fiscale winst of cashflow",tekst:"Fiscale winst is het resultaat zoals de belasting dat ziet: omzet min aftrekbare kosten, rente en afschrijving, of omzet min het abattement bij micro-BIC. Cashflow is wat er op je rekening overblijft. Afschrijving is geen uitgave en aflossing is geen aftrekpost, dus de twee kunnen ver uit elkaar liggen."},
-        {kop:"Bij verkoop",tekst:"Bij verkoop van een LMNP-woning worden afschrijvingen sinds 15 februari 2025 teruggenomen in de meerwaarde. De tool rekent de meerwaarde niet."}
+        {kop:"Bij verkoop",tekst:"Bij verkoop van een LMNP-woning worden afschrijvingen sinds {{g.TERUGNAME.vanaf}} teruggenomen in de meerwaarde. De tool rekent de meerwaarde niet."}
       ],
       buitenRekenmotor:["Bankvoorwaarden voor niet-residenten: geen advies en geen tarieven.","Meerwaarde bij verkoop.","Verdeling van de koopprijs over onderdelen."]}
   };
@@ -1723,7 +1723,7 @@
   const HULP_LIJSTEN = ["zfrr","btw","afschr"];
   const PRIVACY_TEKST = "Privacy: je gegevens blijven in je browser; je adres gaat naar de Franse adresdienst data.geopf.fr (de gemeentecode naar het DILA-annuaire bij de mairie-opzoeking); de lettertypen worden vanaf deze site zelf geladen, niet van een externe dienst.";
   // Btw (GK-002). De tool rekent geen btw; de regel staat vast. De signaalgrens voor de extra waarschuwing (btwSignaalOmzet in HULP_DREMPELS) is een eigen signaalgrens onder de franchise voor logies, geen wettelijke waarde.
-  const BTW_REGEL = vulTokens("Btw: para-hôtellerie (minstens 3 van de 4 diensten: ontbijt, dagelijkse schoonmaak, linnen, receptie) is btw-plichtig, tegen {{d.btwTarief}}%. Franchise: logies {{d.btwFranchiseLogies}} euro ({{d.btwFranchiseLogiesLopend}}), diensten {{d.btwFranchiseDiensten}} euro ({{d.btwFranchiseDienstenLopend}}), ongewijzigd in 2026. Btw is niet gemodelleerd. Bronnen: BOI-TVA-CHAMP-10-10-50-20 en Service-Public F21746.");
+  const BTW_REGEL = vulTokens("Btw: para-hôtellerie (minstens {{d.btwParaDiensten}} van de {{d.btwParaDienstenTotaal}} diensten: ontbijt, dagelijkse schoonmaak, linnen, receptie) is btw-plichtig, tegen {{d.btwTarief}}%. Franchise: logies {{d.btwFranchiseLogies}} euro ({{d.btwFranchiseLogiesLopend}}), diensten {{d.btwFranchiseDiensten}} euro ({{d.btwFranchiseDienstenLopend}}), ongewijzigd in 2026. Btw is niet gemodelleerd. Bronnen: BOI-TVA-CHAMP-10-10-50-20 en Service-Public F21746.");
   const BTW_SIGNAAL_OMZET = HULP_DREMPELS.btwSignaalOmzet.waarde;
   const BTW_INCL_TEKST = "Je hebt gekozen voor prijzen en omzet incl. btw. De tool rekent de btw niet uit: micro-BIC en réel rekenen met omzet excl. btw. De omzet en alle uitkomsten hierna zijn dan te hoog. Reken de prijzen zelf om naar excl. btw.";
   const BTW_OPVALLEND_TEKST = vulTokens("Let op, btw: bij hotelachtige diensten (ZFRR, of bij chambres d'hôtes ontbijt en linnen) of een omzet vanaf € {{d.btwSignaalOmzet}} zit je dicht bij of boven de btw-franchise voor logies. De tool rekent de btw niet uit; laat de btw-plicht en het tarief door een comptable vaststellen.");
@@ -2930,7 +2930,7 @@
     return c.activiteit||"niet gekozen";
   }
 
-  // Belastbare basis micro-BIC: omzet min abattement, het abattement is minstens 305 euro (art. 50-0, 1 CGI).
+  // Belastbare basis micro-BIC: omzet min abattement, het abattement is minstens GK.MICRO_MIN_ABATT (art. 50-0, 1 CGI en BOI-BIC-DECLA-20 § 10).
   function microBaseFor(omzet, mp){
     if(!mp) return 0;
     const abatt = Math.max(omzet*mp.abatt, GK.MICRO_MIN_ABATT);
@@ -3121,7 +3121,7 @@
   const REGIME_KANTTEKENINGEN = [
     "De kosten zijn je eigen invoer (stap 4). Onbekende of vergeten posten maken de réel-grondslag te hoog.",
     "Régime réel vraagt een boekhouding met bewijsstukken. Kosten van een comptable staan alleen in de berekening als je ze invult.",
-    "Afschrijvingen verlagen de grondslag nu, maar verhogen later de meerwaarde bij verkoop (LMNP: herneming van afschrijvingen bij verkoop vanaf 15 februari 2025).",
+    "Afschrijvingen verlagen de grondslag nu, maar verhogen later de meerwaarde bij verkoop (LMNP: herneming van afschrijvingen bij verkoop vanaf "+GK.TERUGNAME.vanaf+").",
     "Een LMNP-verlies is alleen verrekenbaar met LMNP-winst van hetzelfde jaar en de tien volgende jaren, niet met je overige inkomen.",
     "De sociale grondslag kan anders uitvallen dan de fiscale grondslag; zie de rij sociale lasten."
   ];
@@ -4436,29 +4436,29 @@
     const c = state.context, list = [];
     list.push("Kies en documenteer je regime (micro vs réel) en houd bewijs van kosten/investeringen bij.");
     list.push("Controleer lokale regels bij de mairie (toeristische verhuur, eventuele registratie/voorwaarden per commune).");
-    list.push("Registratie van de activiteit via het guichet unique (formalites.entreprises.gouv.fr; geraadpleegd 4 december 2026).");
-    list.push("Taxe de séjour: per persoon per nacht. Platforms die als betaalintermediair optreden voor niet-professionele verhuurders innen de taxe en dragen die af voor 30 juni en 31 december (art. L2333-34 CGCT; Service-Public F31635, 1 januari 2026). Controleer als verhuurder de aangifte en afdracht bij de gemeente.");
+    list.push(vulTokens("Registratie van de activiteit via het guichet unique ({{g.GUICHET.site}}; geraadpleegd 4 december 2026)."));
+    list.push(vulTokens("Taxe de séjour: per persoon per nacht. Platforms die als betaalintermediair optreden voor niet-professionele verhuurders innen de taxe en dragen die af voor {{g.SEJOUR.afdracht}} (art. L2333-34 CGCT; Service-Public F31635, 1 januari 2026). Controleer als verhuurder de aangifte en afdracht bij de gemeente."));
     if(c.activiteit==="cdh"){
-      list.push("Chambre d’hôtes: maximaal 5 kamers en 15 personen; aangifte bij de burgemeester (art. D324-13 en D324-15 Code du tourisme; Légifrance, geraadpleegd 4 december 2026).");
+      list.push(vulTokens("Chambre d’hôtes: maximaal {{g.CDH.maxKamers}} kamers en {{g.CDH.maxPersonen}} personen; aangifte bij de burgemeester (art. D324-13 en D324-15 Code du tourisme; Légifrance, geraadpleegd 4 december 2026)."));
     }
     if(c.activiteit==="meuble_non" || c.activiteit==="meuble_classe"){
-      list.push("Registratienummer: het landelijke registratienummer voor meublés de tourisme staat sinds 20 mei 2026 in de wet (art. L324-1-1 Code du tourisme; Légifrance, consolidatie 8 juli 2026). Service-Public meldde op 27 juli 2026 dat de landelijke aanvraagdienst voor het vierde kwartaal 2026 was voorzien; controleer de actuele stand (Service-Public A18880).");
-      list.push("DPE: voor alle meublés geldt de algemene DPE-plicht pas vanaf 1 januari 2034 (art. L324-2-2 Code du tourisme; Légifrance, geraadpleegd 4 december 2026).");
-      list.push("Bij changement d’usage (art. L631-10 CCH): DPE klasse A tot en met E, vanaf 1 januari 2034 klasse A tot en met D (Légifrance, geraadpleegd 4 december 2026). Vanaf 1 januari 2034 geldt ook art. L324-2-2 Code du tourisme: de burgemeester kan een DPE opvragen; geldt niet als het meublé je hoofdverblijf is.");
+      list.push(vulTokens("Registratienummer: het landelijke registratienummer voor meublés de tourisme staat sinds {{g.REGISTRATIE.sinds}} in de wet (art. L324-1-1 Code du tourisme; Légifrance, consolidatie 8 juli 2026). Service-Public meldde op 27 juli 2026 dat de landelijke aanvraagdienst voor het vierde kwartaal 2026 was voorzien; controleer de actuele stand (Service-Public A18880)."));
+      list.push(vulTokens("DPE: voor alle meublés geldt de algemene DPE-plicht pas vanaf {{g.DPE.vanaf}} (art. L324-2-2 Code du tourisme; Légifrance, geraadpleegd 4 december 2026)."));
+      list.push(vulTokens("Bij changement d’usage (art. L631-10 CCH): DPE klasse A tot en met E, vanaf {{g.DPE.vanaf}} klasse A tot en met D (Légifrance, geraadpleegd 4 december 2026). Vanaf {{g.DPE.vanaf}} geldt ook art. L324-2-2 Code du tourisme: de burgemeester kan een DPE opvragen; geldt niet als het meublé je hoofdverblijf is."));
     }
     if(c.activiteit==="own_home"){
-      list.push("Registratie meublé de tourisme geldt ook bij verhuur van je eigen woning (art. L324-1-1 Code du tourisme, in vigueur sinds 20 mei 2026; Légifrance, consolidatie 8 juli 2026).");
-      list.push("Hoofdverblijf: maximaal 120 dagen verhuur per jaar; de gemeente kan dit verlagen tot 90 dagen (art. L324-1-1, IV Code du tourisme; Légifrance, consolidatie 8 juli 2026).");
+      list.push(vulTokens("Registratie meublé de tourisme geldt ook bij verhuur van je eigen woning (art. L324-1-1 Code du tourisme, in vigueur sinds {{g.REGISTRATIE.sinds}}; Légifrance, consolidatie 8 juli 2026)."));
+      list.push(vulTokens("Hoofdverblijf: maximaal {{g.HOOFDVERBLIJF.maxDagen}} dagen verhuur per jaar; de gemeente kan dit verlagen tot {{g.HOOFDVERBLIJF.gemeenteMin}} dagen (art. L324-1-1, IV Code du tourisme; Légifrance, consolidatie 8 juli 2026)."));
     }
     list.push("Fiche de police: voor buitenlandse gasten verplicht; zes maanden bewaren (CESEDA R814-1 en volgende; Service-Public F33458, gecontroleerd 22 januari 2025).");
     list.push("Rookmelder: verplicht in de woning (Service-Public F19950, 13 mei 2026).");
-    list.push("CFE: vrijstelling als de omzet van N-2 niet boven € 5.000 lag en in het oprichtingsjaar (Service-Public F23547, 2 april 2026).");
+    list.push(vulTokens("CFE: vrijstelling als de omzet van N-2 niet boven € {{g.CFE.vrijstellingOmzetN2}} lag en in het oprichtingsjaar (Service-Public F23547, 2 april 2026)."));
     if(state.project.zwembad==="yes"){
       list.push("Zwembadbeveiliging: het zwembad moet beveiligd zijn (CCH L134-10; Service-Public F1722, 13 februari 2026).");
     }
     const links = [
       {titel:"Changement d’usage/destination",url:"https://entreprendre.service-public.gouv.fr/vosdroits/F35336"},
-      {titel:"Guichet unique",url:"https://formalites.entreprises.gouv.fr/"},
+      {titel:"Guichet unique",url:"https://"+GK.GUICHET.site+"/"},
       {titel:"Verhuuraangifte",url:"https://entreprendre.service-public.gouv.fr/vosdroits/R14321"},
       {titel:"Taxe de séjour",url:"https://entreprendre.service-public.gouv.fr/vosdroits/F743"},
       {titel:"Fiscale en sociale regels 2026",url:"https://entreprendre.service-public.gouv.fr/vosdroits/F39451"}

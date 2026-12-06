@@ -10,7 +10,7 @@ Het permanente productieadres is https://gitekompas-fr.vercel.app/ (productie = 
 
 ## Opbouw
 - index.html: de hele tool (opmaak en script)
-- peil-config.js: vaste waarden en Peil-label (GK_CONFIG, PEIL_STAND)
+- peil-config.js: vaste waarden en Peil-label (GK_CONFIG, PEIL_STAND 2026-12-06)
 - peil/waarden.json: kopie van de waarden uit Peil, het parameterregister van Communities Abroad
 - fonts/: Poppins en Mulish als woff2 (latin en latin-ext) met OFL-licentieteksten; zelf gehost
 - .github/workflows/peil-controle.yml: draait alle tests bij elke push, wekelijks (maandag) en handmatig
@@ -97,16 +97,16 @@ GîteKompas staat als iframe in een bericht op https://infofrankrijk.com/ (slug 
 - Voorbeeldomzet: `voorbeeldOmzet()` (geen omzetbron low, mid, high, of manual met niet zelf ingevulde omzet) zet in stap 6 bij de rij Omzet "voorbeeldomzet (Aanname): kies je omzetbron in stap 5" met knop naar #omzetBron, en een toevoeging in de dossierkerncijfers. De berekening verandert niet.
 
 ## Peil-verzoeken
-Waarden die alleen als tekst in de keuzehulp staan (HULP_DREMPELS, nooit in een berekening) en die de Peil-agent moet opnemen:
-- cdhMaxKamers en cdhMaxPersonen: p.fr.cdh.max_kamers_personen (Code du tourisme D324-13)
-- classementJaren: p.fr.classement.geldigheid (D324-4)
-- vrijstellingKamer: p.fr.ir.vrijstelling_kamer_passanten (art. 35 bis CGI)
-- zfrrWerknemers: p.fr.gite.zfrr_voorwaarden
-- btwParaNachten, btwParaDiensten en btwParaDienstenTotaal: p.fr.tva.parahotel_criteria
-- btwFranchiseLogies en btwFranchiseLogiesLopend: p.fr.tva.franchise_logies
-- btwTarief: p.fr.tva.taux_logies
-- BTW_REGEL (dienstenfranchise 37.500 en 41.250) staat als tekst in index.html en is met een eigen audit geverifieerd; ook opnemen in Peil.
-Zodra een waarde in peil-config.js staat, de entry in HULP_DREMPELS vervangen door een {{g.PAD}}-token.
+Peil-ronde 6 december 2026 (registerversie 1.18.27): alle 25 parameters waarin gitekompas-fr in `gebruikt_in` staat zijn opgenomen in peil/waarden.json; de waarden staan als constanten in peil-config.js (o.a. BTW, CDH, CLASSEMENT, KAMER_PASSANTEN, HOOFDVERBLIJF, REGISTRATIE, DPE, SEJOUR, CFE, TERUGNAME, GUICHET, MICRO_MIN_ABATT) en teksten gebruiken `{{g.PAD}}`-tokens. HULP_DREMPELS verwijst naar die constanten; in index.html staat geen los getal of losse datum meer voor een Peil-grootheid (tests/peil.test.mjs bewaakt dat). tests/peil.test.mjs koppelt elk Peil-id aan een constante en faalt als een parameter in waarden.json niet is gekoppeld.
+Nog open bij Peil (staan als tekst of eigen waarde in index.html):
+- ZFRR-voorwaarden (p.fr.gite.zfrr_voorwaarden): HULP_DREMPELS.zfrrWerknemers (minder dan elf werknemers)
+- registratienummer-teleservice (landelijke aanvraagdienst, stand van de teleservice)
+- kamer-passanten 2027: de vrijstelling van 760 euro (art. 35 bis II CGI) geldt tot en met 31 december 2026; de status voor 2027 is nog niet bevestigd
+- fiche de police en rookmelder (alleen tekst in de compliancelijst)
+- zwembadbeveiliging (alleen tekst in de compliancelijst)
+- btw-signaalgrens: HULP_DREMPELS.btwSignaalOmzet (eigen signaalgrens onder de franchise, geen wettelijke waarde)
+- scenariostandaarden (standaardwaarden voor prijs, bezetting en kosten in scenario's)
+Zodra Peil een van deze heeft, de waarde in peil-config.js zetten, een koppeling in tests/peil.test.mjs toevoegen en de regel hier schrappen.
 
 ## Externe diensten en namen van omgevingsvariabelen
 - Adreszoeker data.geopf.fr (geocodage) en het DILA-annuaire (api-lannuaire.service-public.gouv.fr) voor de mairie-opzoeking
@@ -115,9 +115,9 @@ Zodra een waarde in peil-config.js staat, de entry in HULP_DREMPELS vervangen do
 - Geen omgevingsvariabelen, geen sleutels
 
 ## Regels en besluiten
-- peil-config.js (commentaar): de waarden komen uit Peil en peil/waarden.json is de kopie; bij elke controle alleen PEIL_STAND aanpassen (en peil/waarden.json); tests/peil.test.mjs bewaakt dat het bestand overeenkomt. Deze drie bestanden worden niet door bouwwerk aan de tool gewijzigd.
+- peil-config.js (commentaar): de waarden komen uit Peil en peil/waarden.json is de kopie; bij elke controle alleen PEIL_STAND aanpassen (en peil/waarden.json); tests/peil.test.mjs bewaakt dat het bestand overeenkomt. Deze drie bestanden worden niet door bouwwerk aan de tool gewijzigd, behalve in een Peil-ronde.
 - tests/peil.test.mjs (commentaar): peil/waarden.json wordt door de Peil-agent bijgewerkt; na een update laat de test zien welke constante in peil-config.js mee moet.
 - Indicatief rekenen: ligt het prognosejaar (exploitatiejaar) na het parameterjaar van de tool (GK.MICRO_JAAR), dan blijft de fiscale poort daarvoor open en rekent de tool met de waarden van het parameterjaar (indicatiefJaren, fiscalGate().indicatief). Alleen die ene poortreden; elke andere reden, ook een prognosejaar vóór het parameterjaar, blijft blokkeren. Overal waar bedragen staan (stap 6, dashboard, dossier in HTML en tekst, vergelijking, widgets) staat het label "Indicatief: berekend met de waarden van <parameterjaar>; de waarden voor <prognosejaar> zijn nog niet vastgesteld." (jaren uit de bestaande functies). Regime-advies, gekozen regime en regimevergelijking hebben dan status Aanname; besluitRegels heeft de rij indicatief (status Aanname, open) zodat Open beslissingen, Waar sta je en het dossier gelijk tellen. De rekenmotor is ongewijzigd; staan er waarden voor het prognosejaar in peil-config.js (MICRO_JAAR), dan is er geen verschil meer en verdwijnt het label vanzelf.
 - Geen nieuwe rekenregels of fiscale waarden zonder Peil; bedragen blijven byte-identiek (tests/stappen.test.mjs).
 
-Laatst nagelopen: 6 december 2026 (statussen en voortgang) (statussen waarheidsgetrouw, v22)
+Laatst nagelopen: 6 december 2026 (Peil-ronde) (statussen en voortgang) (statussen waarheidsgetrouw, v22)

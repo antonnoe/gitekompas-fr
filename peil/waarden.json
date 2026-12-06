@@ -1,8 +1,62 @@
 {
-  "stand": "2026-12-01",
-  "registerversie": "1.18.21",
-  "toelichting": "Kopie van uitsluitend de gebruikte, vastgestelde parameters uit Peil. Stand is de peildatum van de registerkopie; verificatiedata staan per parameter. Tests bewaken de koppeling.",
+  "stand": "2026-12-06",
+  "registerversie": "1.18.27",
+  "toelichting": "Kopie van de parameters uit Peil waarin GîteKompas FR is aangesloten (gebruikt_in). Per parameter alleen id, naam, waarde, weergave, bron en verificatiedatum. Stand is de peildatum van de registerkopie; verificatiedata staan per parameter. Tests bewaken de koppeling.",
   "parameters": [
+    {
+      "id": "p.fr.cfe.minimum",
+      "naam": "CFE, minimumgrondslag (base minimum) per omzetklasse",
+      "waarde": {
+        "vrijstelling_omzet_n2_tot": 5000,
+        "base_minimum_2026": [
+          {
+            "omzet_n2_tot": 10000,
+            "min": 250,
+            "max": 597
+          },
+          {
+            "omzet_n2_tot": 32600,
+            "min": 250,
+            "max": 1194
+          },
+          {
+            "omzet_n2_tot": 100000,
+            "min": 250,
+            "max": 2509
+          },
+          {
+            "omzet_n2_tot": 250000,
+            "min": 250,
+            "max": 4183
+          },
+          {
+            "omzet_n2_tot": 500000,
+            "min": 250,
+            "max": 5974
+          },
+          {
+            "omzet_n2_tot": null,
+            "min": 250,
+            "max": 7769
+          }
+        ]
+      },
+      "waarde_weergave": "Base minimum 2026, per gemeente: 250 tot 597 euro (omzet N-2 tot 10.000) oplopend tot 250 tot 7.769 euro (vanaf 500.001); vrijgesteld bij omzet N-2 tot 5.000 euro",
+      "bron_url": "https://entreprendre.service-public.gouv.fr/vosdroits/F23547",
+      "verificatiedatum": "2026-10-19"
+    },
+    {
+      "id": "p.fr.formaliteiten.guichet_unique",
+      "naam": "Guichet unique voor ondernemingsformaliteiten, verplicht sinds",
+      "waarde": {
+        "verplicht_sinds": "2023-01-01",
+        "site": "formalites.entreprises.gouv.fr",
+        "geldt_voor": "creatie, wijziging en stopzetting, ongeacht rechtsvorm of activiteit"
+      },
+      "waarde_weergave": "Sinds 1 januari 2023 lopen alle formaliteiten voor oprichting, wijziging en stopzetting van een onderneming, ongeacht rechtsvorm of activiteit, verplicht online via het guichet unique (formalites.entreprises.gouv.fr).",
+      "bron_url": "https://entreprendre.service-public.gouv.fr/actualites/A16388?profil=societe",
+      "verificatiedatum": "2026-11-12"
+    },
     {
       "id": "p.fr.gite.degressieve_reeks",
       "naam": "Afbouw van de FRR-vrijstelling na de volledige vrijstelling",
@@ -29,7 +83,20 @@
       },
       "waarde_weergave": "20 % tot 29.579 euro netto belastbaar inkomen, 30 % daarboven (inkomsten 2025)",
       "bron_url": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000037985917",
-      "verificatiedatum": "2026-10-19"
+      "verificatiedatum": "2026-12-06"
+    },
+    {
+      "id": "p.fr.ir.abattement_micro_verhuur",
+      "naam": "Abattement micro-BIC gemeubileerde verhuur (inkomsten 2025 en 2026)",
+      "waarde": {
+        "meuble_tourisme_non_classe": 0.3,
+        "meuble_tourisme_classe_en_chambres_hotes": 0.5,
+        "overige_gemeubileerde_verhuur": 0.5,
+        "minimum_eur": 305
+      },
+      "waarde_weergave": "30 procent voor niet-geclassificeerde meublés de tourisme; 50 procent voor geclassificeerde meublés, chambres d'hôtes en overige gemeubileerde verhuur (inkomsten 2025 en 2026); het abattement bedraagt minstens 305 euro",
+      "bron_url": "https://www.impots.gouv.fr/www2/fichiers/documentation/brochure/ir_2026/pdf_integral/Brochure-IR-2026.pdf",
+      "verificatiedatum": "2026-12-06"
     },
     {
       "id": "p.fr.ir.schijven",
@@ -58,6 +125,14 @@
       ],
       "waarde_weergave": "0 procent tot 11.600, 11 procent tot 29.579, 30 procent tot 84.577, 41 procent tot 181.917, 45 procent daarboven (per part, inkomsten 2025)",
       "bron_url": "https://www.impots.gouv.fr/www2/fichiers/documentation/brochure/ir_2026/pdf_integral/Brochure-IR-2026.pdf",
+      "verificatiedatum": "2026-10-19"
+    },
+    {
+      "id": "p.fr.lmp.drempel",
+      "naam": "LMP-drempel",
+      "waarde": 23000,
+      "waarde_weergave": "ontvangsten meubelverhuur boven 23.000 euro per jaar en hoger dan de overige beroepsinkomsten van het fiscale huishouden",
+      "bron_url": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000053544949",
       "verificatiedatum": "2026-10-19"
     },
     {
@@ -95,7 +170,7 @@
       },
       "waarde_weergave": "Inkomsten 2025: 15.000 euro bij 30 procent (non classé), 77.700 euro bij 50 procent (overig); inkomsten 2026: plafond overig 83.600 euro",
       "bron_url": "https://www.impots.gouv.fr/www2/fichiers/documentation/brochure/ir_2026/pdf_integral/Brochure-IR-2026.pdf",
-      "verificatiedatum": "2026-10-19"
+      "verificatiedatum": "2026-12-06"
     },
     {
       "id": "p.fr.ps.taux_lmnp",
@@ -110,20 +185,72 @@
       "verificatiedatum": "2026-10-22"
     },
     {
-      "id": "p.xb.deruyter.prelevement_solidarite",
-      "naam": "Prélèvement de solidarité bij De Ruyter",
-      "waarde": 0.075,
-      "waarde_weergave": "7,5 procent",
-      "bron_url": "https://bofip.impots.gouv.fr/bofip/7508-PGP.html/identifiant=BOI-RFPI-PVINR-20-20-20220629",
-      "verificatiedatum": "2026-10-20"
+      "id": "p.fr.pv.terugname_afschrijvingen_vanaf",
+      "naam": "Terugname afgetrokken afschrijvingen bij gemeubileerde verhuur",
+      "waarde": "2025-02-15",
+      "waarde_weergave": "geldt voor verkopen vanaf 15 februari 2025",
+      "bron_url": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000051202577",
+      "verificatiedatum": "2026-08-12"
     },
     {
-      "id": "p.fr.urssaf.drempel_meuble_tourisme",
-      "naam": "Urssaf-drempel kortetermijnverhuur gemeubeld (location meublée de courte durée)",
-      "waarde": 23000,
-      "waarde_weergave": "23.000 euro ontvangsten per jaar; erboven valt kortetermijnverhuur onder de cotisations van de Urssaf, tot en met dit bedrag alleen onder de prélèvements sociaux",
-      "bron_url": "https://www.impots.gouv.fr/www2/fichiers/documentation/brochure/ir_2026/pdf_integral/Brochure-IR-2026.pdf",
-      "verificatiedatum": "2026-10-22"
+      "id": "p.fr.sociaal.lasten_winst_verhuur",
+      "naam": "Sociale bijdragen micro-entrepreneur gemeubileerde verhuur (% van de omzet)",
+      "waarde": {
+        "location_habitation_meublee": 0.212,
+        "meubles_de_tourisme": 0.06,
+        "chambres_hotes": 0.212,
+        "ventes_en_logement": 0.123
+      },
+      "waarde_weergave": "21,2 procent van de omzet voor verhuur van een gemeubileerde woning (location d'habitation meublée) en voor chambres d'hôtes; 6 procent voor geclassificeerde meublés de tourisme (art. D613-4 I c CSS verwijst naar L324-1 Code du tourisme, dus classement); 12,3 procent voor verkoop van goederen en levering van logies buiten die categorieën. Een niet-geclassificeerd meublé de tourisme valt niet onder D613-4 I c en heeft geen micro-socialtarief",
+      "bron_url": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000052218738",
+      "verificatiedatum": "2026-12-06"
+    },
+    {
+      "id": "p.fr.tva.franchise_drempels",
+      "naam": "Btw-franchise (franchise en base): omzetdrempels",
+      "waarde": {
+        "jaar": 2026,
+        "handel_logies": {
+          "basis_n_min_1": 85000,
+          "verhoogd_lopend_jaar": 93500
+        },
+        "diensten": {
+          "basis_n_min_1": 37500,
+          "verhoogd_lopend_jaar": 41250
+        },
+        "advocaten_gereglementeerd": {
+          "basis_n_min_1": 50000,
+          "verhoogd_lopend_jaar": 55000
+        },
+        "advocaten_niet_gereglementeerd": {
+          "basis_n_min_1": 35000,
+          "verhoogd_lopend_jaar": 38500
+        },
+        "auteurs_levering_werken_en_rechten": {
+          "basis_n_min_1": 50000,
+          "verhoogd_lopend_jaar": 55000
+        },
+        "auteurs_overige_activiteiten": {
+          "basis_n_min_1": 35000,
+          "verhoogd_lopend_jaar": 38500
+        },
+        "gevolg_overschrijding_basis": "btw-plichtig vanaf 1 januari van het volgende jaar",
+        "gevolg_overschrijding_verhoogd": "btw-plichtig vanaf de dag van overschrijding",
+        "startjaar": "drempels pro rata het aantal dagen activiteit ten opzichte van 365",
+        "gemengde_activiteit": "beide drempels gelden tegelijk: totale omzet tot de drempel voor handel en logies, waarvan diensten tot de dienstendrempel",
+        "eenheidsdrempel_25000": "verlaagde drempel van 25.000 euro (lopend jaar 27.500 euro) uit art. 32 loi de finances 2025 is niet toegepast; art. 1 van loi n° 2025-1044 van 3 november 2025 heeft art. 293 B CGI aangepast en de drempels gehandhaafd"
+      },
+      "waarde_weergave": "Franchise en base de TVA 2026, omzet exclusief btw. Handel, verkoop ter plaatse en logies: 85.000 euro in het vorige jaar, 93.500 euro in het lopende jaar. Overige diensten (ook vrije beroepen): 37.500 euro, verhoogd 41.250 euro. Advocaten, gereglementeerde activiteit: 50.000 en 55.000 euro, overige activiteit 35.000 en 38.500 euro. Auteurs en uitvoerende kunstenaars, levering van werken en overdracht van auteursrechten: 50.000 en 55.000 euro, overige activiteit 35.000 en 38.500 euro. Boven de basisdrempel btw-plichtig vanaf 1 januari van het volgende jaar; boven de verhoogde drempel vanaf de dag van overschrijding. De verlaging naar één drempel van 25.000 euro uit de loi de finances 2025 is niet toegepast; de loi n° 2025-1044 van 3 november 2025 handhaaft de drempels.",
+      "bron_url": "https://bofip.impots.gouv.fr/doctrine/pgp/849-PGP",
+      "verificatiedatum": "2026-11-12"
+    },
+    {
+      "id": "p.fr.tva.tarif_intermediaire",
+      "naam": "Btw-tarief, tussentarief",
+      "waarde": 10,
+      "waarde_weergave": "10 procent",
+      "bron_url": "https://bofip.impots.gouv.fr/doctrine/BOI-TVA-LIQ-30",
+      "verificatiedatum": "2026-10-19"
     },
     {
       "id": "p.fr.urssaf.drempel_chambres_hotes",
@@ -134,36 +261,119 @@
       "verificatiedatum": "2026-11-11"
     },
     {
-      "id": "p.fr.sociaal.lasten_winst_verhuur",
-      "naam": "Sociale bijdragen micro-entrepreneur gemeubileerde verhuur (% van de omzet)",
-      "waarde": {
-        "location_habitation_meublee": 0.212,
-        "meubles_de_tourisme": 0.06,
-        "ventes_en_logement": 0.123
-      },
-      "waarde_weergave": "21,2 procent van de omzet voor verhuur van een gemeubileerde woning (location d'habitation meublée); 6 procent voor verhuur van gemeubileerde logementen voor toerisme (location de logements meublés de tourisme); 12,3 procent voor verkoop van goederen en levering van logies buiten die twee",
-      "bron_url": "https://entreprendre.service-public.gouv.fr/vosdroits/F36232",
+      "id": "p.fr.urssaf.drempel_meuble_tourisme",
+      "naam": "Urssaf-drempel kortetermijnverhuur gemeubeld (location meublée de courte durée)",
+      "waarde": 23000,
+      "waarde_weergave": "23.000 euro ontvangsten per jaar; erboven valt kortetermijnverhuur onder de cotisations van de Urssaf, tot en met dit bedrag alleen onder de prélèvements sociaux",
+      "bron_url": "https://www.impots.gouv.fr/www2/fichiers/documentation/brochure/ir_2026/pdf_integral/Brochure-IR-2026.pdf",
       "verificatiedatum": "2026-10-22"
     },
     {
-      "id": "p.fr.sociaal.lasten_winst_diensten",
-      "naam": "Sociale bijdragen micro-entrepreneur diensten (% van de omzet)",
-      "waarde": {
-        "bic_prestations": 0.212,
-        "bnc_niet_gereglementeerd": 0.256,
-        "bnc_cipav": 0.232
-      },
-      "waarde_weergave": "21,2 procent van de omzet (prestations BIC); BNC 25,6 procent, Cipav 23,2 procent",
-      "bron_url": "https://entreprendre.service-public.gouv.fr/vosdroits/F36232",
-      "verificatiedatum": "2026-10-19"
+      "id": "p.xb.deruyter.prelevement_solidarite",
+      "naam": "Prélèvement de solidarité bij De Ruyter",
+      "waarde": 0.075,
+      "waarde_weergave": "7,5 procent",
+      "bron_url": "https://bofip.impots.gouv.fr/bofip/7508-PGP.html/identifiant=BOI-RFPI-PVINR-20-20-20220629",
+      "verificatiedatum": "2026-10-20"
     },
     {
-      "id": "p.fr.lmp.drempel",
-      "naam": "LMP-drempel",
-      "waarde": 23000,
-      "waarde_weergave": "ontvangsten meubelverhuur boven 23.000 euro per jaar en hoger dan de overige beroepsinkomsten van het fiscale huishouden",
-      "bron_url": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000053544949",
-      "verificatiedatum": "2026-10-19"
+      "id": "p.fr.gite.cdh_max_kamers_personen",
+      "naam": "Chambre d'hôtes, maximaal aantal kamers en personen",
+      "waarde": {
+        "max_kamers": 5,
+        "max_personen": 15,
+        "aangifte": "burgemeester"
+      },
+      "waarde_weergave": "Een chambre d'hôtes heeft ten hoogste vijf kamers en biedt plaats aan ten hoogste vijftien personen; voorafgaande aangifte bij de burgemeester",
+      "bron_url": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000006813408",
+      "verificatiedatum": "2026-12-06"
+    },
+    {
+      "id": "p.fr.gite.classement_geldigheid",
+      "naam": "Classement meublé de tourisme, geldigheidsduur",
+      "waarde": 5,
+      "waarde_weergave": "Het classement van een meublé de tourisme wordt uitgesproken voor vijf jaar",
+      "bron_url": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000025846064",
+      "verificatiedatum": "2026-12-06"
+    },
+    {
+      "id": "p.fr.gite.vrijstelling_kamer_passanten",
+      "naam": "Vrijstelling inkomstenbelasting verhuur kamer aan passanten (art. 35 bis)",
+      "waarde": 760,
+      "waarde_weergave": "Opbrengst uit het verhuren van een of meer kamers in de eigen woning is vrijgesteld van inkomstenbelasting zolang die niet meer bedraagt dan 760 euro per jaar, voor verhuur tot en met 31 december 2026; niet te combineren met micro-BIC",
+      "bron_url": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000048844016",
+      "verificatiedatum": "2026-12-06"
+    },
+    {
+      "id": "p.fr.gite.hoofdverblijf_max_dagen",
+      "naam": "Meublé de tourisme in het hoofdverblijf, maximaal aantal dagen per jaar",
+      "waarde": {
+        "max_dagen": 120,
+        "gemeente_minimum": 90
+      },
+      "waarde_weergave": "Het hoofdverblijf mag ten hoogste 120 dagen per kalenderjaar als meublé de tourisme worden verhuurd; de gemeente kan dit verlagen tot ten minste 90 dagen",
+      "bron_url": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000050623378",
+      "verificatiedatum": "2026-12-06"
+    },
+    {
+      "id": "p.fr.gite.registratienummer_wettelijk",
+      "naam": "Registratienummer meublé de tourisme, wettelijk in werking sinds",
+      "waarde": {
+        "in_werking": "2026-05-20"
+      },
+      "waarde_weergave": "Voorafgaande aangifte met registratie via een landelijke téléservice, ook voor het hoofdverblijf; de wettekst is in werking sinds 20 mei 2026",
+      "bron_url": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000050623378",
+      "verificatiedatum": "2026-12-06"
+    },
+    {
+      "id": "p.fr.gite.dpe_eisen_meuble_tourisme",
+      "naam": "Energieprestatie meublé de tourisme (DPE), eisen vanaf 2034",
+      "waarde": {
+        "decence_vanaf": "2034-01-01",
+        "uitzondering": "hoofdverblijf van de verhuurder",
+        "changement_usage_klassen": "A tot en met E, vanaf 2034-01-01 A tot en met D",
+        "changement_usage_gebied": "alleen Europees Frankrijk",
+        "boete_max": 5000
+      },
+      "waarde_weergave": "Vanaf 1 januari 2034 moeten meublés de tourisme de energieprestatie van een logement décent halen (niet voor het hoofdverblijf van de verhuurder; boete tot 5.000 euro per woning). Bij een vergunning changement d'usage (art. L631-7 CCH, alleen Europees Frankrijk) geldt DPE-klasse A tot en met E, vanaf 1 januari 2034 A tot en met D",
+      "bron_url": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000050614567",
+      "verificatiedatum": "2026-12-06"
+    },
+    {
+      "id": "p.fr.gite.sejour_afdracht_platforms",
+      "naam": "Taxe de séjour, afdracht door platforms",
+      "waarde": {
+        "afdrachtdata": [
+          "30 juni",
+          "31 december"
+        ]
+      },
+      "waarde_weergave": "Platforms die betaalintermediair zijn voor niet-professionele verhuurders dragen de taxe de séjour twee keer per jaar af, uiterlijk 30 juni en 31 december; het tarief is gemeentelijk en staat niet in dit register",
+      "bron_url": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000053544103",
+      "verificatiedatum": "2026-12-06"
+    },
+    {
+      "id": "p.fr.cfe.vrijstelling_oprichtingsjaar",
+      "naam": "CFE, geen aanslag in het oprichtingsjaar",
+      "waarde": {
+        "verschuldigd_in_oprichtingsjaar": false,
+        "grondslag_eerste_aanslagjaar_factor": 0.5
+      },
+      "waarde_weergave": "De cotisation foncière des entreprises is niet verschuldigd voor het jaar van oprichting; in het eerste aanslagjaar wordt de grondslag gehalveerd",
+      "bron_url": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000053544711",
+      "verificatiedatum": "2026-12-06"
+    },
+    {
+      "id": "p.fr.tva.parahotel_criteria",
+      "naam": "Btw logies: parahôtelier-criteria (diensten en duur)",
+      "waarde": {
+        "diensten_minimaal": 3,
+        "diensten_totaal": 4,
+        "aanbod_verblijf_max_nachten": 30
+      },
+      "waarde_weergave": "Logies is btw-plichtig (parahôtelier) als het verblijf wordt aangeboden voor ten hoogste 30 nachten (verlenging mag) en ten minste drie van de vier diensten worden geleverd: ontbijt, regelmatige schoonmaak, linnen en receptie",
+      "bron_url": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000048827285",
+      "verificatiedatum": "2026-12-06"
     }
   ]
 }

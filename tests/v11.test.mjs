@@ -166,7 +166,7 @@ zetJaar(2026);
   t.state.hulp.status["tax.btwBasis"]="bevestigd";t.state.hulp.antw={};
   // Tekst: franchise en para-hôtellerie als uitleg, alleen getallen via tokens, geen dienstenfranchise.
   const h=strip(t.hulpHtml("btw"));
-  has(h,"85.000 euro","franchise logies via token");has(h,"93.500 euro","lopend jaar via token");has(h,"maximumduur van 30 nachten","duur via token");has(h,"minstens 3 van de 4 diensten","diensten via token");has(h,"10 procent","tarief via token");
+  has(h,"85.000 euro","franchise logies via token");has(h,"93.500 euro","lopend jaar via token");has(h,"verblijven aanbiedt tot 30 nachten","aanbod van verblijven via token");has(h,"minstens 3 van de 4 diensten","diensten via token");has(h,"10 procent","tarief via token");
   has(h,"37.500 euro","dienstenfranchise via token, gelijk aan de btw-regel");has(h,"41.250 euro","dienstenfranchise lopend via token");
   has(h,"eigen controle","de tool vermeldt dat de dienstengrenzen een eigen controle zijn en nog niet in Peil staan");
   has(h,"BOI-TVA-CHAMP-10-10-50-20","bron bij para-hôtellerie");has(h,"Service-Public F17452","bron bij franchise");

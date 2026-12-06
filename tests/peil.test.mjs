@@ -22,6 +22,8 @@ function laad(code = configCode) {
   return ctx.GK_CONFIG;
 }
 const C = laad();
+const MND = ["januari", "februari", "maart", "april", "mei", "juni", "juli", "augustus", "september", "oktober", "november", "december"];
+const nlDatum = (iso) => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || ""); return m ? `${Number(m[3])} ${MND[Number(m[2]) - 1]} ${m[1]}` : iso; };
 const gelijk = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const fouten = [];
 const fout = (m) => fouten.push(m);
@@ -66,8 +68,67 @@ const KOPPELING = {
   "p.fr.urssaf.drempel_meuble_tourisme": {constante:"SOCIAL.thresholdMeuble",vergelijk:w=>[["thresholdMeuble",C.SOCIAL.thresholdMeuble,w]]},
   "p.fr.urssaf.drempel_chambres_hotes": {constante:"SOCIAL.thresholdCdh",vergelijk:w=>[["thresholdCdh",C.SOCIAL.thresholdCdh,w]]},
   "p.fr.sociaal.lasten_winst_verhuur": {constante:"SOCIAL.microClasse",vergelijk:w=>[["microClasse",C.SOCIAL.microClasse,w.meubles_de_tourisme]]},
-  "p.fr.sociaal.lasten_winst_diensten": {constante:"SOCIAL.microCdh",vergelijk:w=>[["microCdh",C.SOCIAL.microCdh,w.bic_prestations]]},
+  "p.fr.sociaal.lasten_winst_verhuur#cdh": {id:"p.fr.sociaal.lasten_winst_verhuur",constante:"SOCIAL.microCdh",vergelijk:w=>[["microCdh",C.SOCIAL.microCdh,w.chambres_hotes]]},
   "p.fr.lmp.drempel": {constante:"SOCIAL.lmpThreshold",vergelijk:w=>[["lmpThreshold",C.SOCIAL.lmpThreshold,w]]},
+  // ---- Parameters die de tool als tekst noemt (nooit in een berekening); elke constante staat in peil-config.js en wordt hier aan Peil gekoppeld.
+  "p.fr.ir.abattement_micro_verhuur": {
+    constante: "MICRO (abattementen), MICRO_MIN_ABATT, MICRO_MIN_BRON",
+    vergelijk: (w) => [
+      ["minimumabattement", C.MICRO_MIN_ABATT, w && w.minimum_eur],
+      ["abattement niet-geclassificeerd", C.MICRO.meuble_non.abatt, w && w.meuble_tourisme_non_classe],
+      ["abattement geclassificeerd en chambre d'hôtes", C.MICRO.meuble_classe.abatt, w && w.meuble_tourisme_classe_en_chambres_hotes],
+      ["abattement overige gemeubileerde verhuur", C.MICRO.cdh.abatt, w && w.overige_gemeubileerde_verhuur],
+      ["bron minimumabattement", "art. 50-0, 1 CGI en BOI-BIC-DECLA-20 § 10", C.MICRO_MIN_BRON],
+    ],
+  },
+  "p.fr.tva.parahotel_criteria": {
+    constante: "BTW.paraDiensten, paraDienstenTotaal, paraNachten",
+    vergelijk: (w, kop) => [
+      ["minimaal aantal diensten", C.BTW.paraDiensten, w && w.diensten_minimaal],
+      ["aantal diensten in totaal", C.BTW.paraDienstenTotaal, w && w.diensten_totaal],
+      ["aanbod van verblijven tot (nachten)", C.BTW.paraNachten, w && w.aanbod_verblijf_max_nachten],
+      ["tool zegt niet meer maximale verblijfsduur", false, /maximale verblijfsduur van|maximumduur van/.test(indexHtml)],
+      ["tool zegt aanbod van verblijven tot", true, /verblijven aan tot \{\{d\.btwParaNachten\}\} nachten/.test(indexHtml) && /aanbiedt tot \{\{d\.btwParaNachten\}\} nachten/.test(indexHtml)],
+    ],
+  },
+  "p.fr.tva.franchise_drempels": {
+    constante: "BTW.franchiseLogies, franchiseLogiesLopend, franchiseDiensten, franchiseDienstenLopend",
+    vergelijk: (w) => [
+      ["logies, vorig jaar", C.BTW.franchiseLogies, w && w.handel_logies && w.handel_logies.basis_n_min_1],
+      ["logies, lopend jaar", C.BTW.franchiseLogiesLopend, w && w.handel_logies && w.handel_logies.verhoogd_lopend_jaar],
+      ["diensten, vorig jaar", C.BTW.franchiseDiensten, w && w.diensten && w.diensten.basis_n_min_1],
+      ["diensten, lopend jaar", C.BTW.franchiseDienstenLopend, w && w.diensten && w.diensten.verhoogd_lopend_jaar],
+      ["jaargang van de franchise", 2026, w && w.jaar],
+    ],
+  },
+  "p.fr.tva.tarif_intermediaire": { constante: "BTW.tarief", vergelijk: (w) => [["btw-tarief logies (procent)", C.BTW.tarief, w]] },
+  "p.fr.gite.cdh_max_kamers_personen": {
+    constante: "CDH",
+    vergelijk: (w) => [["maximaal aantal kamers", C.CDH.maxKamers, w && w.max_kamers], ["maximaal aantal personen", C.CDH.maxPersonen, w && w.max_personen]],
+  },
+  "p.fr.gite.classement_geldigheid": { constante: "CLASSEMENT.jaren", vergelijk: (w) => [["geldigheid classement (jaren)", C.CLASSEMENT.jaren, w]] },
+  "p.fr.gite.vrijstelling_kamer_passanten": {
+    constante: "KAMER_PASSANTEN",
+    vergelijk: (w, kop) => [
+      ["vrijstelling per jaar", C.KAMER_PASSANTEN.bedrag, w],
+      ["einddatum staat in de weergave van Peil", true, String(kop.waarde_weergave).includes(C.KAMER_PASSANTEN.totEnMet)],
+      ["tool toont de einddatum (token)", true, /tot en met \{\{g\.KAMER_PASSANTEN\.totEnMet\}\}/.test(indexHtml)],
+    ],
+  },
+  "p.fr.gite.hoofdverblijf_max_dagen": {
+    constante: "HOOFDVERBLIJF",
+    vergelijk: (w) => [["maximaal aantal dagen", C.HOOFDVERBLIJF.maxDagen, w && w.max_dagen], ["gemeentelijk minimum", C.HOOFDVERBLIJF.gemeenteMin, w && w.gemeente_minimum]],
+  },
+  "p.fr.gite.registratienummer_wettelijk": { constante: "REGISTRATIE.sinds", vergelijk: (w) => [["in werking sinds", C.REGISTRATIE.sinds, nlDatum(w && w.in_werking)]] },
+  "p.fr.gite.dpe_eisen_meuble_tourisme": { constante: "DPE.vanaf", vergelijk: (w) => [["DPE-eis vanaf", C.DPE.vanaf, nlDatum(w && w.decence_vanaf)]] },
+  "p.fr.gite.sejour_afdracht_platforms": { constante: "SEJOUR.afdracht", vergelijk: (w) => [["afdrachtdata", C.SEJOUR.afdracht, w && w.afdrachtdata && w.afdrachtdata.join(" en ")]] },
+  "p.fr.cfe.minimum": { constante: "CFE.vrijstellingOmzetN2", vergelijk: (w) => [["vrijstelling bij omzet N-2 tot", C.CFE.vrijstellingOmzetN2, w && w.vrijstelling_omzet_n2_tot]] },
+  "p.fr.cfe.vrijstelling_oprichtingsjaar": {
+    constante: "CFE_STARTJAAR (index.html, tekst)",
+    vergelijk: (w) => [["geen CFE in het oprichtingsjaar", false, w && w.verschuldigd_in_oprichtingsjaar], ["tool zegt vrijstelling in het oprichtingsjaar", true, /In het oprichtingsjaar geldt vrijstelling van de CFE/.test(indexHtml)]],
+  },
+  "p.fr.pv.terugname_afschrijvingen_vanaf": { constante: "TERUGNAME.vanaf", vergelijk: (w) => [["terugname vanaf", C.TERUGNAME.vanaf, nlDatum(w)]] },
+  "p.fr.formaliteiten.guichet_unique": { constante: "GUICHET.site", vergelijk: (w) => [["site guichet unique", C.GUICHET.site, w && w.site]] },
   "p.fr.gite.degressieve_reeks": {
     constante: "ZFRR_REEKS (art. 44 quindecies A, I E CGI)",
     vergelijk: (w, kop) => [
@@ -129,20 +190,37 @@ const KOPPELING = {
 // ---- Koppelingen
 const perId = new Map((WAARDEN.parameters || []).map((p) => [p.id, p]));
 if (!perId.size) fout("peil/waarden.json bevat geen parameters.");
-for (const [id, k] of Object.entries(KOPPELING)) {
+for (const [sleutel, k] of Object.entries(KOPPELING)) {
+  const id = k.id || sleutel;
   const kop = perId.get(id);
   if (!kop) { fout(`${id}: staat niet in peil/waarden.json, maar de tool gebruikt hem (${k.constante}).`); continue; }
   for (const [wat, app, peil] of k.vergelijk(kop.waarde, kop)) {
     if (!gelijk(app, peil)) fout(`${id} (${kop.naam}), ${wat}: de tool heeft ${JSON.stringify(app)}, Peil heeft ${JSON.stringify(peil)}. Constante: ${k.constante}.`);
   }
-  console.log(`ok   ${id} <-> ${k.constante}`);
+  console.log(`ok   ${sleutel} <-> ${k.constante}`);
 }
-const ongebruikt = [...perId.keys()].filter((i) => !KOPPELING[i]);
-if (ongebruikt.length) console.log(`info parameters in waarden.json die de tool niet gebruikt (niet vergeleken): ${ongebruikt.join(", ")}`);
+// Elke parameter in waarden.json moet aan een constante gekoppeld zijn, en elke koppeling moet in waarden.json staan.
+const gekoppeld = new Set(Object.entries(KOPPELING).map(([sleutel, k]) => k.id || sleutel));
+for (const i of perId.keys()) if (!gekoppeld.has(i)) fout(`${i}: staat in peil/waarden.json maar is niet aan een constante in de tool gekoppeld.`);
+// Alleen id, naam, waarde, weergave, bron en verificatiedatum (en status bij raming of te verifiëren); geen interne velden uit het register.
+const TOEGESTAAN = new Set(["id", "naam", "waarde", "waarde_weergave", "bron_url", "verificatiedatum", "status"]);
+for (const p of WAARDEN.parameters || []) {
+  for (const k of Object.keys(p)) if (!TOEGESTAAN.has(k)) fout(`${p.id}: veld ${k} hoort niet in peil/waarden.json.`);
+  for (const k of ["id", "naam", "waarde", "waarde_weergave", "bron_url", "verificatiedatum"]) if (p[k] === undefined || p[k] === null || p[k] === "") fout(`${p.id}: veld ${k} ontbreekt.`);
+  if (p.status !== undefined && !["raming", "te_verifieren"].includes(p.status)) fout(`${p.id}: status ${p.status} hoort alleen bij raming of te_verifieren.`);
+}
+// Geen losse Peil-getallen of -data meer in index.html: alles loopt via peil-config.js (GK).
+{
+  const los = [/\b(29\.579|85\.000|93\.500|37\.500|41\.250|23\.000|6\.248|83\.600|77\.700|11\.600|84\.577|181\.917)\b/, /waarde:\s*(760|85000|93500|37500|41250)\b/, /15 februari 2025|20 mei 2026|1 januari 2034|31 december 2026|120 dagen|verlagen tot 90|minstens 305|maximaal 5 kamers/, /\bminstens 3 van de 4\b/];
+  for (const re of los) if (re.test(indexHtml)) fout(`index.html bevat een los getal of een losse datum voor een Peil-grootheid (${re}).`);
+  if (/HULP_DREMPELS\s*=\s*\{[^}]*waarde:\s*\d/.test(indexHtml.split("zfrrWerknemers")[0].split("const HULP_DREMPELS")[1] || "")) fout("HULP_DREMPELS bevat een los getal vóór zfrrWerknemers.");
+  if (/BOI-BIC-CHAMP-40-20 § 55/.test(indexHtml + configCode)) fout("Bron van het minimumabattement moet art. 50-0, 1 CGI en BOI-BIC-DECLA-20 § 10 zijn, niet BOI-BIC-CHAMP-40-20 § 55.");
+  if (/\bvier criteria|vierde criterium/.test(indexHtml)) fout("Art. 4 B CGI kent drie criteria.");
+}
 
 if (fouten.length) {
   console.log(`\n${fouten.length} afwijking(en) tussen de tool en peil/waarden.json:`);
   fouten.forEach((m) => console.log(`FOUT ${m}`));
   process.exit(1);
 }
-console.log(`\nAlle ${Object.keys(KOPPELING).length} gebruikte parameters komen overeen met peil/waarden.json (stand ${C.PEIL_STAND}).`);
+console.log(`\nAlle ${gekoppeld.size} parameters uit waarden.json komen overeen met peil/waarden.json (stand ${C.PEIL_STAND}).`);

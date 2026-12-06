@@ -88,7 +88,7 @@ for(let i=0;i<30;i++){
   ok(new Set(bronnen).size===bronnen.length&&bronnen.length>3,"profiel "+i+": bronnen ontdubbeld");
   bronnen.forEach(b=>{has(ht,b,"bron in het scherm");has(mt,b,"bron in de tekst");});
   // vaste inhoud
-  for(const x of ["GîteKompas – Van eerste idee tot succesvolle exploitatie","Datum van opmaak","Stand van Peil","1 december 2026","Zo lees je dit dossier","Aannames en onzekerheden","Niet in de berekening","Compliance en vervolgstappen","Bronnen","Verder lezen","Over dit dossier","geen fiscaal of juridisch advies","Service-Public"]){has(ht,x,"profiel "+i+": scherm");has(mt,x,"profiel "+i+": tekst");}
+  for(const x of ["GîteKompas – Van eerste idee tot succesvolle exploitatie","Datum van opmaak","Stand van Peil","6 december 2026","Zo lees je dit dossier","Aannames en onzekerheden","Niet in de berekening","Compliance en vervolgstappen","Bronnen","Verder lezen","Over dit dossier","geen fiscaal of juridisch advies","Service-Public"]){has(ht,x,"profiel "+i+": scherm");has(mt,x,"profiel "+i+": tekst");}
   for(let s=1;s<=6;s++){has(ht,"Stap "+s+": ","stapkop "+s);has(mt,"## Stap "+s+": ","stapkop in tekst "+s);}
   for(const lab of Object.values(t.STATUS)){has(ht,lab,"legenda");has(mt,"["+lab+"]","legenda in tekst");}
   has(mt,"[Gîte beginnen in Frankrijk](https://infofrankrijk.com/gite-beginnen-in-frankrijk/)","verder lezen in tekst");
