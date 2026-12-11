@@ -4,8 +4,8 @@
 
 Vóór elk werk in deze repo (bouwen, keuren, pushen), ook als de vraag alleen "status" is:
 
-1. `git fetch origin`, dan `git log origin/main --since=24.hours --format='%h %ci %s %(trailers:key=Claude-Session,valueonly)'` en `git ls-remote --heads origin` voor open takken.
-2. Staan er commits of open takken van een andere sessie (een andere Claude-Session-link dan de jouwe), doe dan niets en meld Anton eerst welke sessie het werk leidt, met de link. Merge-commits van Anton en geautomatiseerde commits (cron, bots) tellen niet mee.
+1. `git fetch --depth 5 origin '+refs/heads/*:refs/remotes/origin/*'`, dan `git for-each-ref --sort=-committerdate refs/remotes/origin --format='%(committerdate:iso) %(refname:short)' | head` en `git log origin/main --since=24.hours --format='%h %ci %s %(trailers:key=Claude-Session,valueonly)'`.
+2. Staan er in de afgelopen 24 uur commits van een andere sessie (een andere Claude-Session-link dan de jouwe), op main of op een tak, doe dan niets en meld Anton eerst welke sessie het werk leidt, met de link. Oude takken zonder recente commits, merge-commits van Anton en geautomatiseerde commits (cron, bots, dependabot) tellen niet mee.
 3. Een vraag of "status" is geen opdracht om te bouwen.
 
 Aanleiding: op 9-12-2026 bouwden twee chats tegelijk aan recht-infofrankrijk en maakten elkaars werk kapot. Deze regel geldt voor elke sessie, in of buiten een claude.ai-project.
