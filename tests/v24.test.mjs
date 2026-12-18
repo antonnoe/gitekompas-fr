@@ -14,7 +14,7 @@ const script=html.match(/<script>\s*([\s\S]*?)<\/script>/)[1];
 const ids=new Set([...html.matchAll(/\bid="([^"]+)"/g)].map(x=>x[1]));
 const init='  load();\n  setTab("t1");\n  renderAll();';
 if(!script.includes(init))throw Error("test hook missing");
-const expose=script.replace(init,init+'\n  window.test={state,renderAll,socialCompute,dossierTekst,dfPeilCtx,dfPeilWaarden,dfVerzoek,dfVerstuur,dfOpslaan,dfTitel,dfInhoud,DF_PEIL};');
+const expose=script.replace(init,init+'\n  window.test={state,renderAll,socialCompute,dossierTekst,dfPeilCtx,dfPeilWaarden,dfVerzoek,dfVerstuur,dfOpslaan,dfTitel,dfInhoud,DF_PEIL,DF_ALLEEN_TEKST};');
 const RealDate=Date, RealTimeout=globalThis.setTimeout, RealFetch=globalThis.fetch;
 const zetJaar=y=>{globalThis.Date=class extends RealDate{constructor(...a){a.length?super(...a):super(RealDate.UTC(y,5,1))}static now(){return RealDate.UTC(y,5,1)}}};
 function boot(){
@@ -41,10 +41,12 @@ const cdhPlan=t=>{
   Object.assign(t.state.tax,{omzetBron:"manual",omzet:12400,kanaalKosten:0,regime:"micro",omzetVorig:12400,householdScope:"yes",socialMode:"patrimoine",startjaar:"na",btwBasis:"excl"});
   t.state.stappen.bevestigd[1]="2026-06-01";t.state.stappen.bevestigd[2]="2026-06-01";t.state.stappen.bevestigd[6]="2026-06-01";
 };
-const BASIS=["p.fr.micro.bic_verhuur","p.fr.ir.abattement_micro_verhuur","p.fr.tva.franchise_drempels","p.fr.tva.parahotel_criteria","p.fr.tva.tarif_intermediaire","p.fr.cfe.minimum","p.fr.cfe.vrijstelling_oprichtingsjaar","p.fr.formaliteiten.guichet_unique","p.fr.gite.sejour_afdracht_platforms"];
-const MEUBLE=["p.fr.urssaf.drempel_meuble_tourisme","p.fr.lmp.drempel","p.fr.pv.terugname_afschrijvingen_vanaf","p.fr.gite.dpe_eisen_meuble_tourisme","p.fr.gite.registratienummer_wettelijk"];
-const CDH=["p.fr.urssaf.drempel_chambres_hotes","p.fr.gite.cdh_max_kamers_personen"];
-const OWN=["p.fr.gite.hoofdverblijf_max_dagen","p.fr.gite.vrijstelling_kamer_passanten","p.fr.gite.registratienummer_wettelijk"];
+const BASIS=["p.fr.micro.bic_verhuur","p.fr.ir.abattement_micro_verhuur"];
+const MEUBLE=["p.fr.urssaf.drempel_meuble_tourisme","p.fr.lmp.drempel"];
+const CDH=["p.fr.urssaf.drempel_chambres_hotes"];
+const NIETRES=["p.fr.gite.minimumheffing_niet_residenten","p.fr.ir.schijven"];
+const ZFRR=["p.fr.gite.zfrr_voorwaarden","p.fr.gite.degressieve_reeks"];
+const TEKST=["p.fr.tva.franchise_drempels","p.fr.tva.parahotel_criteria","p.fr.tva.tarif_intermediaire","p.fr.cfe.minimum","p.fr.cfe.vrijstelling_oprichtingsjaar","p.fr.formaliteiten.guichet_unique","p.fr.gite.sejour_afdracht_platforms","p.fr.pv.terugname_afschrijvingen_vanaf","p.fr.gite.dpe_eisen_meuble_tourisme","p.fr.gite.registratienummer_wettelijk","p.fr.gite.classement_geldigheid","p.fr.gite.cdh_max_kamers_personen","p.fr.gite.hoofdverblijf_max_dagen","p.fr.gite.vrijstelling_kamer_passanten"];
 const sorteer=a=>[...a].sort();
 const idsVan=(ctx)=>{const p=boot0.t.dfPeilWaarden(ctx,kopie);return p?p.waarden.map(w=>w.id):[];};
 const C0={act:"",res:"",sociaal:"",soc:"",zfrr:false};
@@ -54,46 +56,44 @@ try{
 zetJaar(2026);
 boot0=boot();
 
-// 1. De tabel: elke parameter in de kopie heeft een beslissing; geen onbekende ids, geen dubbelen.
+// 1. De tabel: elke parameter in de kopie is bewust wel (rekenwaarde of grens) of niet (alleen tekst) meegestuurd; geen onbekende ids, geen dubbelen.
 {
   const tabel=boot0.t.DF_PEIL.map(r=>r.id);
   ok(new Set(tabel).size===tabel.length,"tabel: geen dubbele ids");
   const inKopie=kopie.parameters.map(p=>p.id);
   for(const id of tabel) ok(inKopie.includes(id),"tabel: "+id+" staat in peil/waarden.json");
-  for(const id of inKopie) ok(tabel.includes(id),"nieuwe parameter in de kopie zonder beslissing in DF_PEIL: "+id);
-  ok(tabel.length===26,"26 parameters in de tabel ("+tabel.length+")");
+  gelijk(sorteer(boot0.t.DF_ALLEEN_TEKST),sorteer(TEKST),"de lijst met alleen-tekst is vastgepind");
+  for(const id of TEKST) ok(inKopie.includes(id)&&!tabel.includes(id),"alleen tekst, dus niet mee: "+id);
+  for(const id of inKopie) ok(tabel.includes(id)||TEKST.includes(id),"nieuwe parameter in de kopie zonder beslissing (mee of alleen tekst): "+id);
+  ok(tabel.length===12&&TEKST.length===14,"12 mee en 14 alleen tekst");
 }
 
-// 2. Per activiteit en voorwaarde precies de juiste ids.
+// 2. Per plansoort precies de juiste ids (exacte lijsten).
 {
-  gelijk(idsVan(C0),[],"zonder activiteit: geen Peil-waarden");
-  gelijk(sorteer(idsVan({...C0,act:"cdh"})),sorteer([...BASIS,...CDH]),"chambres d'hôtes");
-  gelijk(sorteer(idsVan({...C0,act:"meuble_non"})),sorteer([...BASIS,...MEUBLE]),"meublé niet geclassificeerd");
-  gelijk(sorteer(idsVan({...C0,act:"meuble_classe"})),sorteer([...BASIS,...MEUBLE,"p.fr.gite.classement_geldigheid"]),"meublé geclassificeerd");
-  gelijk(sorteer(idsVan({...C0,act:"own_home"})),sorteer([...BASIS,...OWN]),"verhuur eigen woning");
-  const cdh=idsVan({...C0,act:"cdh"}), mb=idsVan({...C0,act:"meuble_non"});
-  ok(!cdh.includes("p.fr.urssaf.drempel_meuble_tourisme")&&!cdh.includes("p.fr.lmp.drempel")&&!cdh.includes("p.fr.gite.registratienummer_wettelijk"),"chambres d'hôtes: niet de drempel en regels voor meublés");
-  ok(!mb.includes("p.fr.urssaf.drempel_chambres_hotes")&&!mb.includes("p.fr.gite.cdh_max_kamers_personen"),"meublé: niet de drempel en het maximum voor chambres d'hôtes");
-  // Niet-resident: de minimumheffing, anders niet.
-  ok(!cdh.includes("p.fr.gite.minimumheffing_niet_residenten")&&!cdh.includes("p.fr.ir.schijven"),"resident: geen minimumheffing");
-  const non=idsVan({...C0,act:"cdh",res:"non"});
-  ok(non.includes("p.fr.gite.minimumheffing_niet_residenten")&&non.includes("p.fr.ir.schijven"),"niet-resident: minimumheffing en schijven");
-  // ZFRR alleen als de zone is bevestigd.
-  ok(!cdh.includes("p.fr.gite.zfrr_voorwaarden")&&!cdh.includes("p.fr.gite.degressieve_reeks"),"zonder ZFRR geen ZFRR-regels");
-  const z=idsVan({...C0,act:"cdh",zfrr:true});
-  ok(z.includes("p.fr.gite.zfrr_voorwaarden")&&z.includes("p.fr.gite.degressieve_reeks"),"met ZFRR de voorwaarden en de afbouw");
-  // Sociale heffing: alleen die in het bedrag zit.
-  ok(idsVan({...C0,act:"cdh",soc:"patrimoine",sociaal:"fr"}).includes("p.fr.ps.taux_lmnp"),"patrimoine en Frans stelsel: 18,6 procent");
-  const eea=idsVan({...C0,act:"cdh",soc:"patrimoine",sociaal:"eea"});
-  ok(eea.includes("p.xb.deruyter.prelevement_solidarite")&&!eea.includes("p.fr.ps.taux_lmnp"),"patrimoine en EER-stelsel: 7,5 procent, niet 18,6");
-  ok(idsVan({...C0,act:"cdh",soc:"micro",sociaal:"fr"}).includes("p.fr.sociaal.lasten_winst_verhuur"),"micro-social: de percentages van de Urssaf");
-  const geen=idsVan({...C0,act:"cdh",soc:"",sociaal:"fr"});
-  ok(!geen.includes("p.fr.ps.taux_lmnp")&&!geen.includes("p.fr.sociaal.lasten_winst_verhuur")&&!geen.includes("p.xb.deruyter.prelevement_solidarite"),"geen sociaal bedrag: geen sociale parameter");
+  const z=(o)=>sorteer(idsVan({...C0,...o}));
+  gelijk(idsVan(C0),[],"zonder activiteit: niets");
+  gelijk(z({act:"cdh",res:"fr",sociaal:"fr",soc:"patrimoine"}),sorteer([...BASIS,...CDH,"p.fr.ps.taux_lmnp"]),"chambres d'hôtes, Frans stelsel");
+  gelijk(z({act:"meuble_non",res:"fr",sociaal:"fr",soc:"patrimoine"}),sorteer([...BASIS,...MEUBLE,"p.fr.ps.taux_lmnp"]),"gewone meublé (niet geclassificeerd)");
+  gelijk(z({act:"meuble_classe",res:"fr",sociaal:"fr",soc:"patrimoine"}),sorteer([...BASIS,...MEUBLE,"p.fr.ps.taux_lmnp"]),"geclassificeerde meublé");
+  gelijk(z({act:"cdh",res:"non",sociaal:"fr",soc:"patrimoine"}),sorteer([...BASIS,...CDH,...NIETRES,"p.fr.ps.taux_lmnp"]),"niet-resident");
+  gelijk(z({act:"cdh",res:"fr",sociaal:"eea",soc:"patrimoine"}),sorteer([...BASIS,...CDH,"p.xb.deruyter.prelevement_solidarite"]),"EU-stelsel: 7,5 procent en niet 18,6");
+  gelijk(z({act:"cdh",res:"fr",sociaal:"fr",soc:"patrimoine",zfrr:true}),sorteer([...BASIS,...CDH,...ZFRR,"p.fr.ps.taux_lmnp"]),"ZFRR bevestigd");
+  gelijk(z({act:"cdh",res:"fr",sociaal:"fr",soc:"micro"}),sorteer([...BASIS,...CDH,"p.fr.sociaal.lasten_winst_verhuur"]),"micro-social");
+  gelijk(z({act:"cdh",res:"fr",sociaal:"fr",soc:""}),sorteer([...BASIS,...CDH]),"geen sociaal bedrag: geen sociale parameter");
+  gelijk(z({act:"own_home"}),sorteer(BASIS),"eigen woning: alleen micro en abattement");
+  // Nooit de tekst-ids, voor welk plan ook.
+  for(const act of ["cdh","meuble_non","meuble_classe","own_home"]) for(const res of ["fr","non"]) for(const zfrr of [false,true]) for(const [soc,sociaal] of [["patrimoine","fr"],["patrimoine","eea"],["micro","fr"],["",""]]){
+    const g=idsVan({...C0,act,res,zfrr,soc,sociaal});
+    ok(!g.some(i=>TEKST.includes(i)),"geen alleen-tekst-id in "+[act,res,zfrr,soc,sociaal].join("/"));
+    ok(act==="cdh"||!g.includes("p.fr.urssaf.drempel_chambres_hotes"),"drempel cdh alleen bij chambres d'hôtes");
+    ok(!["cdh","own_home"].includes(act)||(!g.includes("p.fr.urssaf.drempel_meuble_tourisme")&&!g.includes("p.fr.lmp.drempel")),"geen meublé-grenzen bij "+act);
+  }
 }
 
 // 3. Waarde en datum: getal als getal, samengestelde waarde als de weergave van Peil (tekst), datum is de verificatiedatum.
 {
   const p=boot0.t.dfPeilWaarden({...C0,act:"meuble_classe",res:"non",zfrr:true,soc:"patrimoine",sociaal:"fr"},kopie);
+  ok(p.waarden.length===9,"meublé, niet-resident, ZFRR: 9 waarden ("+p.waarden.length+")");
   ok(p.stand===kopie.stand,"stand uit de kopie");
   for(const w of p.waarden){
     const k=kopie.parameters.find(x=>x.id===w.id);
@@ -101,8 +101,8 @@ boot0=boot();
     if(typeof k.waarde==="number") ok(w.waarde===k.waarde&&typeof w.waarde==="number",w.id+": getal als getal");
     else ok(w.waarde===k.waarde_weergave&&typeof w.waarde==="string"&&w.waarde.length<=1000,w.id+": samengesteld als waarde_weergave");
   }
-  const lmp=p.waarden.find(w=>w.id==="p.fr.lmp.drempel"), tar=p.waarden.find(w=>w.id==="p.fr.tva.tarif_intermediaire"), mic=p.waarden.find(w=>w.id==="p.fr.micro.bic_verhuur");
-  ok(lmp.waarde===23000&&tar.waarde===10,"enkelvoudige waarden als getal");
+  const lmp=p.waarden.find(w=>w.id==="p.fr.lmp.drempel"), mic=p.waarden.find(w=>w.id==="p.fr.micro.bic_verhuur");
+  ok(lmp.waarde===23000,"enkelvoudige waarde als getal");
   ok(typeof mic.waarde==="string"&&mic.waarde.includes("15.000"),"micro-BIC: de weergave van Peil");
   // Zonder bruikbare kopie geen waarden.
   for(const k of [null,undefined,{},{parameters:"x"},{parameters:[]}]) ok(boot0.t.dfPeilWaarden({...C0,act:"cdh"},k)===null,"onbruikbare kopie geeft geen Peil-waarden: "+JSON.stringify(k));
@@ -153,6 +153,7 @@ boot0=boot();
   ok(adres==="https://www.dossierfrankrijk.nl/importeer?id=3f2c-ab%2F12%20x","link met geëncodeerde id");
   const faalt=async(f,m)=>{ let fout=null; try{ await boot0.t.dfVerstuur({},f); }catch(e){ fout=e; } ok(fout,m); };
   await faalt(async()=>({ok:false,status:500,json:async()=>({})}),"HTTP 500 is een fout");
+  await faalt(async()=>({ok:false,status:500,json:async()=>({id:"toch-een-id"})}),"HTTP 500 is een fout, ook met een id in het antwoord");
   await faalt(async()=>({ok:false,status:400,json:async()=>({error:"x"})}),"HTTP 400 is een fout");
   await faalt(async()=>({ok:true,status:200,json:async()=>({})}),"antwoord zonder id is een fout");
   await faalt(async()=>({ok:true,status:200,json:async()=>null}),"antwoord zonder inhoud is een fout");
@@ -174,10 +175,10 @@ boot0=boot();
   const [a,b]=await Promise.all([t.dfOpslaan(haalOk),t.dfOpslaan(haalOk)]);
   ok(posts.length===1,"dubbelklik: één verzoek ("+posts.length+")");
   ok(a==="https://www.dossierfrankrijk.nl/importeer?id=abc-123"&&b===null,"het tweede verzoek wacht niet op en maakt niets");
-  ok(posts[0].metadata.peil.waarden.length===12,"Peil-waarden uit de kopie meegestuurd");
+  ok(posts[0].metadata.peil.waarden.length===4,"Peil-waarden uit de kopie meegestuurd");
   const m=el("dfMelding").innerHTML;
   has(m,'href="https://www.dossierfrankrijk.nl/importeer?id=abc-123"',"link naar Mijn dossier");has(m,"Open mijn dossier","linktekst");has(m,'rel="noopener"',"rel=noopener");has(m,'target="_blank"',"nieuw tabblad");
-  has(m,"Je plan staat klaar","succesmelding in de je-vorm");has(m,"krijg je daar een melding","melding bij wijziging");
+  has(m,"Je plan staat klaar","succesmelding in de je-vorm");has(m,"dan zie je daar een rode stip","rode stip bij wijziging");hasNot(m,"Peil","geen jargon");hasNot(m,"melding","geen belofte van een bericht");
   ok(el("btnDF").disabled===false&&el("btnDF").textContent==="Opslaan in Mijn dossier","knop weer bruikbaar na succes");
   // Opnieuw klikken mag (plan gewijzigd): een tweede verzoek.
   await t.dfOpslaan(haalOk);ok(posts.length===2,"na afloop kan opnieuw worden opgeslagen");
@@ -185,7 +186,7 @@ boot0=boot();
   const zonder=[];
   await t.dfOpslaan(async(u,o)=>{ if(u==="peil/waarden.json") throw new TypeError("netwerk"); zonder.push(JSON.parse(o.body)); return {ok:true,json:async()=>({id:"z1"})}; });
   ok(zonder.length===1&&zonder[0].metadata.peil===undefined&&zonder[0].metadata.bron==="GîteKompas","zonder kopie: opgeslagen zonder Peil-waarden");
-  has(el("dfMelding").innerHTML,"geen melding bij een wijziging","melding legt uit dat de signalering ontbreekt");
+  has(el("dfMelding").innerHTML,"geen rode stip bij een wijziging","melding legt uit dat de signalering ontbreekt");
   // Kopie onbruikbaar (geen JSON, 404): ook zonder Peil-waarden.
   const z2=[];
   await t.dfOpslaan(async(u,o)=>{ if(u==="peil/waarden.json") return {ok:false,status:404}; z2.push(JSON.parse(o.body)); return {ok:true,json:async()=>({id:"z2"})}; });
@@ -235,8 +236,10 @@ boot0=boot();
   has(html,"het gaat pas het apparaat uit als jij zelf kiest voor Opslaan in Mijn dossier","dossier: Over dit dossier");
   for(const oud of ["er is geen automatische koppeling","er is niets verstuurd","niet op een server, niet in de cache en niet gedeeld met anderen. Je kunt dus altijd terugkomen.</p>"]) hasNot(html,oud,"oude bewering weg");
   // Knop en melding: bestaande stijl, niet in print, role=status; geen lange streepjes in wat dit onderdeel toevoegt.
+  has(html,"Je plan gaat naar Mijn dossier, samen met de bedragen en grenzen waarmee het is gerekend. Verandert daar later iets aan, dan zie je een rode stip in Mijn dossier.","kaart: tekst zonder jargon en zonder belofte van een bericht");
+  has(html,".btn-primary:hover{background:#5E0000;border-color:#5E0000;color:#fff;filter:none}","hover van de hoofdknop: effen donkerder rood met witte tekst");
   const blok=html.match(/<div class="card no-print" id="dfBlok"[\s\S]*?<\/div>\s*<\/div>/)[0];
-  has(blok,'class="btn btn-primary" id="btnDF"',"knop in de bestaande stijl");has(blok,'role="status"',"role=status");has(blok,"no-print","niet in print");
+  hasNot(blok,"Peil","kaart zonder het woord Peil");has(blok,'class="btn btn-primary" id="btnDF"',"knop in de bestaande stijl");has(blok,'role="status"',"role=status");has(blok,"no-print","niet in print");
   const js=script.slice(script.indexOf("// --- Opslaan in Mijn dossier"),script.indexOf("function renderSide"));
   ok(!/[—–]/.test(blok+js),"geen lange streepjes in blok en code");
   ok(!/window\.open\(/.test(html),"geen window.open (een popup kan geblokkeerd zijn): een blijvende link");
@@ -326,7 +329,12 @@ try{
     ok(await link.isVisible(),"de link blijft staan"+tag);
     ok(await geenScroll(),"geen horizontale scroll na opslaan"+tag);
     ok(await knop.isEnabled()&&(await knop.innerText())==="Opslaan in Mijn dossier","knop weer bruikbaar"+tag);
-    ok(/krijg je daar een melding/.test(await vak.innerText()),"melding over signalering"+tag);
+    ok(await hoofd.evaluate(()=>document.activeElement&&document.activeElement.id)==="dfOpen","focus staat na succes op Open mijn dossier"+tag);
+    // Hover: leesbaar (de muis staat na de klik nog op de knop).
+    await knop.hover();await hoofd.waitForTimeout(400);
+    const hv=await knop.evaluate(e=>{const c=getComputedStyle(e);return c.backgroundColor+"|"+c.color;});
+    ok(hv==="rgb(94, 0, 0)|rgb(255, 255, 255)","hover: effen #5E0000 met witte tekst ("+hv+")"+tag);
+    ok(/dan zie je daar een rode stip/.test(await vak.innerText())&&!/Peil/.test(await vak.innerText()),"melding over de rode stip"+tag);
 
     // Print: het blok staat er niet.
     await page.emulateMedia({media:"print"});
@@ -336,7 +344,7 @@ try{
     // Zonder Peil-kopie: opslaan zonder Peil-waarden.
     peilGedrag="weg";
     await knop.click();await F.locator("#dfMelding a").waitFor({state:"visible"});
-    await hoofd.waitForFunction(()=>/geen melding bij een wijziging/.test(document.getElementById("dfMelding").innerText));
+    await hoofd.waitForFunction(()=>/geen rode stip bij een wijziging/.test(document.getElementById("dfMelding").innerText));
     ok(posten.length===2&&posten[1].metadata.peil===undefined,"zonder kopie: zonder Peil-waarden"+tag);
     peilGedrag="ok";
 
@@ -352,6 +360,9 @@ try{
       ok(await F.locator("#dfMelding a").count()===0,g+": geen link bij een fout"+tag);
       ok(await F.locator("#btnPrint").isVisible()&&await F.locator("#btnKopieer").isVisible(),g+": Print / PDF en Kopieer als tekst blijven bestaan"+tag);
       ok(await knop.isEnabled(),g+": knop weer bruikbaar"+tag);
+      ok(await hoofd.evaluate(()=>document.activeElement&&document.activeElement.id)==="btnDF",g+": focus terug op de knop"+tag);
+      ok((await vak.getAttribute("role"))==="status"&&/lukt nu niet/.test(await vak.innerText()),g+": melding via role=status"+tag);
+      const hf=await knop.evaluate(e=>getComputedStyle(e).color);ok(hf==="rgb(255, 255, 255)",g+": knoptekst leesbaar na een fout ("+hf+")"+tag);
       ok(await geenScroll(),g+": geen horizontale scroll"+tag);
       const fb=await vak.boundingBox();ok(fb.x>=0&&fb.x+fb.width<=w+1,g+": melding past in de breedte"+tag);
     }

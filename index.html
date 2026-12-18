@@ -114,7 +114,7 @@
       background:var(--maroon);
       color:#fff;
     }
-    .btn-primary:hover{filter:brightness(.95)}
+    .btn-primary:hover{background:#5E0000;border-color:#5E0000;color:#fff;filter:none}
     a.btn{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;box-sizing:border-box}
     #dfMelding .alert{margin:10px 0 0}
     #dfMelding .stap-acties{margin:10px 0 0}
@@ -1298,7 +1298,7 @@
         </div>
         <div class="card no-print" id="dfBlok" aria-labelledby="dfKop">
           <h2 class="vraagkop" id="dfKop">Bewaar je plan in Mijn dossier</h2>
-          <p>Je plan gaat samen met de Peil-waarden waarmee het is gerekend naar Mijn dossier. Verandert zo&rsquo;n waarde later, dan krijg je een melding. Je invoer blijft in je browser, tot je zelf kiest voor Opslaan in Mijn dossier.</p>
+          <p>Je plan gaat naar Mijn dossier, samen met de bedragen en grenzen waarmee het is gerekend. Verandert daar later iets aan, dan zie je een rode stip in Mijn dossier. Je invoer blijft in je browser, tot je zelf kiest voor Opslaan in Mijn dossier.</p>
           <div class="row stap-acties"><button type="button" class="btn btn-primary" id="btnDF">Opslaan in Mijn dossier</button></div>
           <p class="mini muted" id="dfUitleg">Bewaren is voor abonnees van Infofrankrijk.</p>
           <div id="dfMelding" role="status" aria-live="polite"></div>
@@ -4908,29 +4908,20 @@
   const DF_TERUG_URL="https://infofrankrijk.com/gitekompas/";
   const DF_TIJD=15000;
   const DF_SOORT={meuble_non:"meublé de tourisme",meuble_classe:"meublé de tourisme",cdh:"chambres d’hôtes",own_home:"verhuur eigen woning"};
-  // Eén tabel: welke Peil-parameter gaat mee voor welk plan. Alleen wat voor dit plan echt meetelt in de berekening of als regel in het dossier staat; wanneer(c) krijgt dfPeilCtx().
-  // meublé: act is meuble_non of meuble_classe. De sociale heffing volgt de uitkomst van socialCompute (soc), dus alleen een heffing die echt in het bedrag zit.
+  // Eén tabel: welke Peil-parameter gaat mee voor welk plan. Regel: alleen een waarde waarmee de tool voor DIT plan rekent, of een grens die de uitkomst of het regime bepaalt. Samengestelde teksten die vooral anderen betreffen en loutere tekst gaan niet mee: dat zou valse rode stippen geven. wanneer(c) krijgt dfPeilCtx().
+  // Per id (nagelopen in de code): rekenwaarde of grens = mee; alleen tekst = niet mee.
+  //   micro.bic_verhuur: rekenwaarde (MICRO, grens en abattement per activiteit; de tekst bevat meerdere jaren en soorten). ir.abattement_micro_verhuur: rekenwaarde (minimumabattement 305).
+  //   urssaf.drempel_meuble_tourisme en drempel_chambres_hotes: grens in socialCompute (SOCIAL.thresholdMeuble en thresholdCdh). lmp.drempel: grens in lmpAfleiding (meublé).
+  //   minimumheffing_niet_residenten en ir.schijven: rekenwaarden van de minimumheffing (niet-resident). ps.taux_lmnp, xb.deruyter.prelevement_solidarite, sociaal.lasten_winst_verhuur: tarief in socialCompute, alleen als dat bedrag er echt in zit.
+  //   zfrr_voorwaarden en degressieve_reeks: rekenwaarden van de ZFRR-vrijstelling (alleen als bevestigd).
+  //   Alleen tekst, dus niet mee: tva.franchise_drempels, tva.parahotel_criteria, tva.tarif_intermediaire (btw wordt niet gerekend), cfe.minimum, cfe.vrijstelling_oprichtingsjaar, formaliteiten.guichet_unique, gite.sejour_afdracht_platforms, pv.terugname_afschrijvingen_vanaf, gite.dpe_eisen_meuble_tourisme, gite.registratienummer_wettelijk, gite.classement_geldigheid, gite.cdh_max_kamers_personen, gite.hoofdverblijf_max_dagen, gite.vrijstelling_kamer_passanten.
   const dfMeuble=c=>c.act==="meuble_non"||c.act==="meuble_classe";
   const DF_PEIL=[
     {id:"p.fr.micro.bic_verhuur",wanneer:c=>c.act!==""},
     {id:"p.fr.ir.abattement_micro_verhuur",wanneer:c=>c.act!==""},
-    {id:"p.fr.tva.franchise_drempels",wanneer:c=>c.act!==""},
-    {id:"p.fr.tva.parahotel_criteria",wanneer:c=>c.act!==""},
-    {id:"p.fr.tva.tarif_intermediaire",wanneer:c=>c.act!==""},
-    {id:"p.fr.cfe.minimum",wanneer:c=>c.act!==""},
-    {id:"p.fr.cfe.vrijstelling_oprichtingsjaar",wanneer:c=>c.act!==""},
-    {id:"p.fr.formaliteiten.guichet_unique",wanneer:c=>c.act!==""},
-    {id:"p.fr.gite.sejour_afdracht_platforms",wanneer:c=>c.act!==""},
     {id:"p.fr.urssaf.drempel_meuble_tourisme",wanneer:dfMeuble},
     {id:"p.fr.lmp.drempel",wanneer:dfMeuble},
-    {id:"p.fr.pv.terugname_afschrijvingen_vanaf",wanneer:dfMeuble},
-    {id:"p.fr.gite.dpe_eisen_meuble_tourisme",wanneer:dfMeuble},
-    {id:"p.fr.gite.registratienummer_wettelijk",wanneer:c=>dfMeuble(c)||c.act==="own_home"},
-    {id:"p.fr.gite.classement_geldigheid",wanneer:c=>c.act==="meuble_classe"},
     {id:"p.fr.urssaf.drempel_chambres_hotes",wanneer:c=>c.act==="cdh"},
-    {id:"p.fr.gite.cdh_max_kamers_personen",wanneer:c=>c.act==="cdh"},
-    {id:"p.fr.gite.hoofdverblijf_max_dagen",wanneer:c=>c.act==="own_home"},
-    {id:"p.fr.gite.vrijstelling_kamer_passanten",wanneer:c=>c.act==="own_home"},
     {id:"p.fr.gite.minimumheffing_niet_residenten",wanneer:c=>c.act!==""&&c.res==="non"},
     {id:"p.fr.ir.schijven",wanneer:c=>c.act!==""&&c.res==="non"},
     {id:"p.fr.ps.taux_lmnp",wanneer:c=>c.soc==="patrimoine"&&c.sociaal==="fr"},
@@ -4939,6 +4930,8 @@
     {id:"p.fr.gite.zfrr_voorwaarden",wanneer:c=>c.zfrr},
     {id:"p.fr.gite.degressieve_reeks",wanneer:c=>c.zfrr}
   ];
+  // Alle andere parameters in peil/waarden.json zijn alleen tekst in de tool en gaan bewust niet mee (v24 pint die lijst).
+  const DF_ALLEEN_TEKST=["p.fr.tva.franchise_drempels","p.fr.tva.parahotel_criteria","p.fr.tva.tarif_intermediaire","p.fr.cfe.minimum","p.fr.cfe.vrijstelling_oprichtingsjaar","p.fr.formaliteiten.guichet_unique","p.fr.gite.sejour_afdracht_platforms","p.fr.pv.terugname_afschrijvingen_vanaf","p.fr.gite.dpe_eisen_meuble_tourisme","p.fr.gite.registratienummer_wettelijk","p.fr.gite.classement_geldigheid","p.fr.gite.cdh_max_kamers_personen","p.fr.gite.hoofdverblijf_max_dagen","p.fr.gite.vrijstelling_kamer_passanten"];
   function dfPeilCtx(){
     const c=state.context;
     let soc="";
@@ -5003,12 +4996,13 @@
       const verzoek=dfVerzoek(kopie,new Date());
       metPeil=!!(verzoek.metadata&&verzoek.metadata.peil);
       adres=await dfVerstuur(verzoek,haal);
-      vak.innerHTML='<div class="alert ok"><p><strong>Je plan staat klaar.</strong> Open je dossier om het te bewaren. Dat kan tot 24 uur na nu.</p><p class="mini">'+(metPeil?"Verandert een van de Peil-waarden waarmee dit plan is gerekend, dan krijg je daar een melding.":"De Peil-waarden konden nu niet mee. Je krijgt voor dit plan dus geen melding bij een wijziging.")+'</p><div class="row stap-acties"><a class="btn btn-primary" href="'+E(adres)+'" target="_blank" rel="noopener">Open mijn dossier</a></div></div>';
+      vak.innerHTML='<div class="alert ok"><p><strong>Je plan staat klaar.</strong> Open je dossier om het te bewaren. Dat kan tot 24 uur na nu.</p><p class="mini">'+(metPeil?"Verandert er later een bedrag of grens, dan zie je daar een rode stip.":"De bedragen en grenzen konden nu niet mee. Je ziet voor dit plan dus geen rode stip bij een wijziging.")+'</p><div class="row stap-acties"><a class="btn btn-primary" id="dfOpen" href="'+E(adres)+'" target="_blank" rel="noopener">Open mijn dossier</a></div></div>';
     }catch(e){
       adres=null;
       vak.innerHTML='<div class="alert danger"><p><strong>Opslaan in Mijn dossier lukt nu niet.</strong> Er is niets kwijt: je invoer staat nog in je browser. Bewaar je plan met Print / PDF of Kopieer als tekst, of probeer het later nog eens.</p></div>';
     }finally{
       dfBezig=false; knop.disabled=false; knop.textContent="Opslaan in Mijn dossier";
+      try{ const doel=adres?$("dfOpen"):knop; if(doel&&doel.focus) doel.focus(); }catch(e){}
     }
     return adres;
   }
