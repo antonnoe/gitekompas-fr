@@ -115,6 +115,9 @@
       color:#fff;
     }
     .btn-primary:hover{filter:brightness(.95)}
+    a.btn{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;box-sizing:border-box}
+    #dfMelding .alert{margin:10px 0 0}
+    #dfMelding .stap-acties{margin:10px 0 0}
     .btn-ghost{
       border-color:transparent;
       background:transparent;
@@ -532,7 +535,7 @@
         <div class="badge" id="zelfBadge"><span id="qualityLabel">Zelf ingevuld: onbekend</span></div>
         <p class="mini muted" id="zelfUitlegNav"></p>
         <div class="card" id="sideStatus"></div>
-        <p class="save-note">Alles wat je invult blijft in de lokale opslag van je eigen browser op dit apparaat. Maak tussendoor een Print / PDF van je dossier (stap 7).</p>
+        <p class="save-note">Alles wat je invult blijft in de lokale opslag van je eigen browser op dit apparaat. Het gaat pas het apparaat uit als jij zelf kiest voor Opslaan in Mijn dossier (stap 7). Maak tussendoor een Print / PDF van je dossier.</p>
       </div>
     </nav>
 
@@ -566,7 +569,7 @@
 
         <div class="card save" role="region" aria-labelledby="optitel">
           <h2 class="vraagkop" id="optitel">Tussentijds opslaan</h2>
-          <p>Alles wat je invult, bewaart de tool automatisch in de lokale opslag van je eigen browser. Dat is opslag op dit apparaat: niet op een server, niet in de cache en niet gedeeld met anderen. Je kunt dus altijd terugkomen.</p>
+          <p>Alles wat je invult, bewaart de tool automatisch in de lokale opslag van je eigen browser. Dat is opslag op dit apparaat: niet op een server, niet in de cache en niet gedeeld met anderen. Je kunt dus altijd terugkomen. Je invoer blijft in je browser, tot je zelf kiest voor Opslaan in Mijn dossier.</p>
           <p><strong>Let op:</strong> wis je de browsergegevens of gebruik je een ander apparaat, dan is het weg. Maak daarom tussendoor een <strong>Print / PDF</strong> van je dossier in stap 7.</p>
           <p class="mini muted" id="privacyLine"></p>
           <button class="btn btn-ghost" type="button" id="btnReset">Alle ingevulde gegevens wissen</button>
@@ -1293,8 +1296,15 @@
           <button class="btn btn-primary" type="button" id="btnPrint">Print / PDF</button>
           <button class="btn" type="button" id="btnKopieer">Kopieer als tekst</button>
         </div>
+        <div class="card no-print" id="dfBlok" aria-labelledby="dfKop">
+          <h2 class="vraagkop" id="dfKop">Bewaar je plan in Mijn dossier</h2>
+          <p>Je plan gaat samen met de Peil-waarden waarmee het is gerekend naar Mijn dossier. Verandert zo&rsquo;n waarde later, dan krijg je een melding. Je invoer blijft in je browser, tot je zelf kiest voor Opslaan in Mijn dossier.</p>
+          <div class="row stap-acties"><button type="button" class="btn btn-primary" id="btnDF">Opslaan in Mijn dossier</button></div>
+          <p class="mini muted" id="dfUitleg">Bewaren is voor abonnees van Infofrankrijk.</p>
+          <div id="dfMelding" role="status" aria-live="polite"></div>
+        </div>
         <div class="mini muted no-print alleen-ingebed"><a href="https://gitekompas-fr.vercel.app/#stap-7" target="_blank" rel="noopener">Open op volledige pagina</a><br>Afdrukken werkt soms beter op een volledige pagina; je invoer is daar alleen zichtbaar als je browser die deelt.</div>
-        <p class="mini muted no-print" id="kopieerUitleg">Plak de tekst in een document of in je dossier op DossierFrankrijk; er is geen automatische koppeling.</p>
+        <p class="mini muted no-print" id="kopieerUitleg">Plak de tekst in een document, of bewaar je plan met Opslaan in Mijn dossier.</p>
         <p id="kopieerMelding" class="mini no-print" role="status" aria-live="polite"></p>
         <div class="card no-print" id="kopieerVal" hidden>
           <label for="kopieerTekst">Het dossier als tekst (markdown), om zelf te kopiëren</label>
@@ -1737,7 +1747,7 @@
   };
   // Controlelijsten: hun antwoorden zijn zelf gegevens en staan in state.hulp.antw (opgeslagen). Alle andere hulpen zijn uitleg bij één veld: hun antwoorden staan alleen in hulpWerk.
   const HULP_LIJSTEN = ["zfrr","btw","afschr"];
-  const PRIVACY_TEKST = "Privacy: je gegevens blijven in je browser; je adres gaat naar de Franse adresdienst data.geopf.fr (de gemeentecode naar het DILA-annuaire bij de mairie-opzoeking); de lettertypen worden vanaf deze site zelf geladen, niet van een externe dienst.";
+  const PRIVACY_TEKST = "Privacy: je gegevens blijven in je browser, tot je zelf kiest voor Opslaan in Mijn dossier; je adres gaat naar de Franse adresdienst data.geopf.fr (de gemeentecode naar het DILA-annuaire bij de mairie-opzoeking); de lettertypen worden vanaf deze site zelf geladen, niet van een externe dienst.";
   // Btw (GK-002). De tool rekent geen btw; de regel staat vast. De signaalgrens voor de extra waarschuwing (btwSignaalOmzet in HULP_DREMPELS) is een eigen signaalgrens onder de franchise voor logies, geen wettelijke waarde.
   const BTW_REGEL = vulTokens("Btw: para-hôtellerie (minstens {{d.btwParaDiensten}} van de {{d.btwParaDienstenTotaal}} diensten: ontbijt, dagelijkse schoonmaak, linnen, receptie) is btw-plichtig, tegen {{d.btwTarief}}%. Franchise: logies {{d.btwFranchiseLogies}} euro ({{d.btwFranchiseLogiesLopend}}), diensten {{d.btwFranchiseDiensten}} euro ({{d.btwFranchiseDienstenLopend}}), ongewijzigd in 2026. Btw is niet gemodelleerd. Bronnen: BOI-TVA-CHAMP-10-10-50-20 en Service-Public F21746.");
   const BTW_SIGNAAL_OMZET = HULP_DREMPELS.btwSignaalOmzet.waarde;
@@ -4508,7 +4518,7 @@
     "Alle bedragen zijn indicatief en rusten op jouw invoer en de aannames in dit dossier."
   ];
   const DOSSIER_OVER = [
-    "Dit dossier is indicatief en geen fiscaal of juridisch advies. Het is gemaakt in je eigen browser uit wat jij hebt ingevuld; er is niets verstuurd.",
+    "Dit dossier is indicatief en geen fiscaal of juridisch advies. Het is gemaakt in je eigen browser uit wat jij hebt ingevuld; het gaat pas het apparaat uit als jij zelf kiest voor Opslaan in Mijn dossier.",
     "Controleer de regels en bedragen bij Service-Public of bij je eigen adviseur voordat je erop beslist of aangifte doet."
   ];
   // De slotregel staat als één stuk in de bron: de scherm- en printweergave tonen precies deze html, de tekstweergave dezelfde tekst zonder opmaak. Direct erna volgt de plek van het Peil-stempel (reportPeil).
@@ -4890,6 +4900,119 @@
     voet.innerHTML = GK.peilVoetHtml();
     voet.hidden = !GK.PEIL_LABEL_AAN;
   }
+
+  // --- Opslaan in Mijn dossier (DossierFrankrijk) ---
+  // Pas na de klik gaat er iets het apparaat uit. Het plan (dossierTekst) gaat alleen in het verzoek mee, nooit in een webadres. Formaat: docs/koppelvlak-dossierfrankrijk.md in de repo dossierfrankrijk.
+  // Altijd het adres met www: zonder www stuurt DossierFrankrijk door, en een browser weigert dat bij een preflight.
+  const DF_ADRES="https://www.dossierfrankrijk.nl";
+  const DF_TERUG_URL="https://infofrankrijk.com/gitekompas/";
+  const DF_TIJD=15000;
+  const DF_SOORT={meuble_non:"meublé de tourisme",meuble_classe:"meublé de tourisme",cdh:"chambres d’hôtes",own_home:"verhuur eigen woning"};
+  // Eén tabel: welke Peil-parameter gaat mee voor welk plan. Alleen wat voor dit plan echt meetelt in de berekening of als regel in het dossier staat; wanneer(c) krijgt dfPeilCtx().
+  // meublé: act is meuble_non of meuble_classe. De sociale heffing volgt de uitkomst van socialCompute (soc), dus alleen een heffing die echt in het bedrag zit.
+  const dfMeuble=c=>c.act==="meuble_non"||c.act==="meuble_classe";
+  const DF_PEIL=[
+    {id:"p.fr.micro.bic_verhuur",wanneer:c=>c.act!==""},
+    {id:"p.fr.ir.abattement_micro_verhuur",wanneer:c=>c.act!==""},
+    {id:"p.fr.tva.franchise_drempels",wanneer:c=>c.act!==""},
+    {id:"p.fr.tva.parahotel_criteria",wanneer:c=>c.act!==""},
+    {id:"p.fr.tva.tarif_intermediaire",wanneer:c=>c.act!==""},
+    {id:"p.fr.cfe.minimum",wanneer:c=>c.act!==""},
+    {id:"p.fr.cfe.vrijstelling_oprichtingsjaar",wanneer:c=>c.act!==""},
+    {id:"p.fr.formaliteiten.guichet_unique",wanneer:c=>c.act!==""},
+    {id:"p.fr.gite.sejour_afdracht_platforms",wanneer:c=>c.act!==""},
+    {id:"p.fr.urssaf.drempel_meuble_tourisme",wanneer:dfMeuble},
+    {id:"p.fr.lmp.drempel",wanneer:dfMeuble},
+    {id:"p.fr.pv.terugname_afschrijvingen_vanaf",wanneer:dfMeuble},
+    {id:"p.fr.gite.dpe_eisen_meuble_tourisme",wanneer:dfMeuble},
+    {id:"p.fr.gite.registratienummer_wettelijk",wanneer:c=>dfMeuble(c)||c.act==="own_home"},
+    {id:"p.fr.gite.classement_geldigheid",wanneer:c=>c.act==="meuble_classe"},
+    {id:"p.fr.urssaf.drempel_chambres_hotes",wanneer:c=>c.act==="cdh"},
+    {id:"p.fr.gite.cdh_max_kamers_personen",wanneer:c=>c.act==="cdh"},
+    {id:"p.fr.gite.hoofdverblijf_max_dagen",wanneer:c=>c.act==="own_home"},
+    {id:"p.fr.gite.vrijstelling_kamer_passanten",wanneer:c=>c.act==="own_home"},
+    {id:"p.fr.gite.minimumheffing_niet_residenten",wanneer:c=>c.act!==""&&c.res==="non"},
+    {id:"p.fr.ir.schijven",wanneer:c=>c.act!==""&&c.res==="non"},
+    {id:"p.fr.ps.taux_lmnp",wanneer:c=>c.soc==="patrimoine"&&c.sociaal==="fr"},
+    {id:"p.xb.deruyter.prelevement_solidarite",wanneer:c=>c.soc==="patrimoine"&&c.sociaal==="eea"},
+    {id:"p.fr.sociaal.lasten_winst_verhuur",wanneer:c=>c.soc==="micro"},
+    {id:"p.fr.gite.zfrr_voorwaarden",wanneer:c=>c.zfrr},
+    {id:"p.fr.gite.degressieve_reeks",wanneer:c=>c.zfrr}
+  ];
+  function dfPeilCtx(){
+    const c=state.context;
+    let soc="";
+    try{ const s=socialCompute(); soc=s&&s.amount!==null&&s.amount!==undefined?s.kind:""; }catch(e){ soc=""; }
+    return {act:c.activiteit||"",res:c.residentie||"",sociaal:c.sociaal||"",soc,zfrr:state.tax.zfrrOk==="yes"};
+  }
+  // De Peil-waarden (id, waarde, datum) waarmee voor dit plan is gerekend, uit de kopie in peil/waarden.json. Een getal gaat als getal mee, een samengestelde waarde als de waarde_weergave (tekst). Zonder bruikbare kopie geen waarden.
+  function dfPeilWaarden(ctx,kopie){
+    if(!kopie||!Array.isArray(kopie.parameters)) return null;
+    const waarden=[];
+    DF_PEIL.forEach(r=>{
+      if(!r.wanneer(ctx)) return;
+      const p=kopie.parameters.find(x=>x&&x.id===r.id);
+      if(!p||p.status) return;
+      const w=typeof p.waarde==="number"&&Number.isFinite(p.waarde)?p.waarde:(typeof p.waarde_weergave==="string"&&p.waarde_weergave.length>0&&p.waarde_weergave.length<=1000?p.waarde_weergave:null);
+      if(w===null) return;
+      waarden.push({id:p.id,waarde:w,datum:/^\d{4}-\d{2}-\d{2}$/.test(String(p.verificatiedatum))?p.verificatiedatum:undefined});
+    });
+    if(!waarden.length) return null;
+    return {stand:String(kopie.stand||GK.PEIL_STAND).slice(0,40),waarden};
+  }
+  function dfTitel(){ const s=DF_SOORT[state.context.activiteit]; return "GîteKompas: plan"+(s?" "+s:""); }
+  // De inhoud is dossierTekst(), met alleen de eerste regel (de algemene toolnaam) vervangen door de titel met de soort activiteit: Mijn dossier toont en de assistent leest vooral de eerste 600 tekens, en daar moet staan om welk plan het gaat. Het Kort antwoord volgt direct daarna.
+  function dfInhoud(){ return dossierTekst().replace(/^# [^\n]*\n/,"# "+mdEsc(dfTitel())+"\n"); }
+  // Het verzoek voor POST /api/pending. metadata maximaal 20 kB; past de Peil-lijst daar niet in, dan gaat het plan zonder.
+  function dfVerzoek(kopie,nu){
+    const metadata={bron:"GîteKompas",terug_url:DF_TERUG_URL};
+    const peil=dfPeilWaarden(dfPeilCtx(),kopie);
+    if(peil) metadata.peil=peil;
+    if(JSON.stringify(metadata).length>19000) delete metadata.peil;
+    return {titel:dfTitel(),inhoud:dfInhoud(),sourceGeneratedAt:(nu||new Date()).toISOString(),promptPath:"ondernemen.gitekompas",metadata};
+  }
+  // Verstuurt het verzoek en geeft het adres waar de gebruiker het plan bewaart. Elke fout is een uitzondering. haal is de netwerkfunctie (in de tests nagebootst).
+  async function dfVerstuur(verzoek,haal){
+    const stop=typeof AbortController==="function"?new AbortController():null;
+    const klok=setTimeout(()=>{ if(stop) stop.abort(); },DF_TIJD);
+    try{
+      const wacht=new Promise((_,nee)=>setTimeout(()=>nee(new Error("time-out")),DF_TIJD));
+      const res=await Promise.race([haal(DF_ADRES+"/api/pending",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(verzoek),...(stop?{signal:stop.signal}:{})}),wacht]);
+      if(!res||!res.ok) throw new Error("HTTP "+(res&&res.status));
+      const data=await res.json();
+      if(!data||typeof data.id!=="string"||!data.id) throw new Error("geen id");
+      return DF_ADRES+"/importeer?id="+encodeURIComponent(data.id);
+    } finally { clearTimeout(klok); }
+  }
+  async function dfKopie(haal){
+    const stop=typeof AbortController==="function"?new AbortController():null;
+    const klok=setTimeout(()=>{ if(stop) stop.abort(); },5000);
+    try{ const r=await haal("peil/waarden.json",stop?{signal:stop.signal}:{}); return r&&r.ok?await r.json():null; }
+    catch(e){ return null; }
+    finally{ clearTimeout(klok); }
+  }
+  let dfBezig=false;
+  async function dfOpslaan(haal){
+    if(dfBezig) return null;
+    dfBezig=true;
+    const knop=$("btnDF"), vak=$("dfMelding"), E=escapeHtml;
+    knop.disabled=true; knop.textContent="Opslaan..."; vak.innerHTML='<p class="mini">Bezig met opslaan in Mijn dossier.</p>';
+    let adres=null, metPeil=false;
+    try{
+      const kopie=await dfKopie(haal);
+      const verzoek=dfVerzoek(kopie,new Date());
+      metPeil=!!(verzoek.metadata&&verzoek.metadata.peil);
+      adres=await dfVerstuur(verzoek,haal);
+      vak.innerHTML='<div class="alert ok"><p><strong>Je plan staat klaar.</strong> Open je dossier om het te bewaren. Dat kan tot 24 uur na nu.</p><p class="mini">'+(metPeil?"Verandert een van de Peil-waarden waarmee dit plan is gerekend, dan krijg je daar een melding.":"De Peil-waarden konden nu niet mee. Je krijgt voor dit plan dus geen melding bij een wijziging.")+'</p><div class="row stap-acties"><a class="btn btn-primary" href="'+E(adres)+'" target="_blank" rel="noopener">Open mijn dossier</a></div></div>';
+    }catch(e){
+      adres=null;
+      vak.innerHTML='<div class="alert danger"><p><strong>Opslaan in Mijn dossier lukt nu niet.</strong> Er is niets kwijt: je invoer staat nog in je browser. Bewaar je plan met Print / PDF of Kopieer als tekst, of probeer het later nog eens.</p></div>';
+    }finally{
+      dfBezig=false; knop.disabled=false; knop.textContent="Opslaan in Mijn dossier";
+    }
+    return adres;
+  }
+  $("btnDF").addEventListener("click",()=>{ dfOpslaan((u,o)=>fetch(u,o)); });
 
   function renderSide(){
     const c = state.context, p = state.project, f = state.financials, t = state.tax;

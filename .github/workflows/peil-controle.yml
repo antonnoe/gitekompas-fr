@@ -72,6 +72,8 @@ jobs:
         run: node tests/v22.test.mjs
       - name: V23 regressiecontroles (Kort antwoord in stap 6 en dossier, sociale aanname in het startjaar met uitleg, de façon habituelle, axe)
         run: node tests/v23.test.mjs
+      - name: V24 regressiecontroles (Opslaan in Mijn dossier, Peil-waarden per plan, foutafhandeling, teksten, los en in een iframe)
+        run: node tests/v24.test.mjs
       - name: Browsertest (echte Chromium)
         run: node tests/browser.test.mjs
       - name: Iframe-test (inbedden op 390 en 1280 px, localStorage geblokkeerd)

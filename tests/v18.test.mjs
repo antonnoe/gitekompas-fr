@@ -135,7 +135,7 @@ const klaar=t=>{volledig(t);schoon(t);[1,2,6].forEach(k=>t.stapBevestig(k));t.re
 // 5. Kopieer-uitleg.
 {
   const d=sectie(7);
-  ok(d.includes("Plak de tekst in een document of in je dossier op DossierFrankrijk; er is geen automatische koppeling")&&d.indexOf("btnKopieer")<d.indexOf("Plak de tekst"),"uitleg bij Kopieer als tekst");
+  ok(d.includes("Plak de tekst in een document, of bewaar je plan met Opslaan in Mijn dossier")&&d.indexOf("btnKopieer")<d.indexOf("Plak de tekst"),"uitleg bij Kopieer als tekst");
 }
 
 // 6. Reset van het sociaal regime: nooit bevestigd op een lege waarde.
